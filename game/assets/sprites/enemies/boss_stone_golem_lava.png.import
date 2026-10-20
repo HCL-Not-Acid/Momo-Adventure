@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp1j35p6cq6xo"
-path="res://.godot/imported/slime_death_spritesheet.png-7d13f4167dfa5428288bde097adb00ba.ctex"
+uid="uid://jvgp0y1qwoif"
+path="res://.godot/imported/boss_stone_golem_lava.png-266f55c36ecd3a147234141db2c9bd56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/slime_death_spritesheet.png"
-dest_files=["res://.godot/imported/slime_death_spritesheet.png-7d13f4167dfa5428288bde097adb00ba.ctex"]
+source_file="res://assets/sprites/enemies/boss_stone_golem_lava.png"
+dest_files=["res://.godot/imported/boss_stone_golem_lava.png-266f55c36ecd3a147234141db2c9bd56.ctex"]
 
 [params]
 

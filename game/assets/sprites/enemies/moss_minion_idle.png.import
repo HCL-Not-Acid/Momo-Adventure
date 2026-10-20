@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1e3vwnjo0k6q"
-path="res://.godot/imported/boar.png-db687a63c5c506a77edd81e1f4fcddee.ctex"
+uid="uid://67eph8gxjyt8"
+path="res://.godot/imported/moss_minion_idle.png-e208313372a0c529223bf050188a62d3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/enemies/boar.png"
-dest_files=["res://.godot/imported/boar.png-db687a63c5c506a77edd81e1f4fcddee.ctex"]
+source_file="res://assets/sprites/enemies/moss_minion_idle.png"
+dest_files=["res://.godot/imported/moss_minion_idle.png-e208313372a0c529223bf050188a62d3.ctex"]
 
 [params]
 
