@@ -42,41 +42,41 @@ grow_vertical = 0
 texture = ExtResource("3_logo")
 expand_mode = 1
 
-[node name="StartBtn" type="TextureButton" parent="." unique_id=2003465455]
+[node name="StartBtn" type="TextureRect" parent="." unique_id=2003465455]
 custom_minimum_size = Vector2(180, 48)
 layout_mode = 1
-offset_left = 400.0
+offset_left = 340.0
 offset_top = 170.0
-offset_right = 2255.0
-offset_bottom = 661.0
-texture_normal = ExtResource("4_start")
-texture_pressed = ExtResource("4_start")
-texture_hover = ExtResource("4_start")
+offset_right = 520.0
+offset_bottom = 218.0
+texture = ExtResource("4_start")
+expand_mode = 1
 stretch_mode = 0
+mouse_filter = 0
 
-[node name="QuitBtn" type="TextureButton" parent="." unique_id=1504413003]
-custom_minimum_size = Vector2(120, 48)
+[node name="QuitBtn" type="TextureRect" parent="." unique_id=1504413003]
+custom_minimum_size = Vector2(180, 48)
 layout_mode = 1
-offset_left = 430.0
+offset_left = 340.0
 offset_top = 235.0
-offset_right = 2204.0
-offset_bottom = 1122.0
-texture_normal = ExtResource("5_quit")
-texture_pressed = ExtResource("5_quit")
-texture_hover = ExtResource("5_quit")
+offset_right = 520.0
+offset_bottom = 283.0
+texture = ExtResource("5_quit")
+expand_mode = 1
 stretch_mode = 0
+mouse_filter = 0
 
-[node name="SettingsBtn" type="TextureButton" parent="." unique_id=187588618]
+[node name="SettingsBtn" type="TextureRect" parent="." unique_id=187588618]
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 1
-offset_left = 460.0
-offset_top = -14.0
-offset_right = 1571.0
-offset_bottom = 933.0
-texture_normal = ExtResource("6_settings")
-texture_pressed = ExtResource("6_settings")
-texture_hover = ExtResource("6_settings")
+offset_left = 588.0
+offset_top = 12.0
+offset_right = 628.0
+offset_bottom = 52.0
+texture = ExtResource("6_settings")
+expand_mode = 1
 stretch_mode = 0
+mouse_filter = 0
 
 [node name="SettingsPanel" type="Control" parent="." unique_id=1027053833]
 visible = false
@@ -243,9 +243,9 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
-[connection signal="pressed" from="StartBtn" to="." method="_on_start_pressed"]
-[connection signal="pressed" from="QuitBtn" to="." method="_on_quit_pressed"]
-[connection signal="pressed" from="SettingsBtn" to="." method="_on_settings_pressed"]
+[connection signal="gui_input" from="StartBtn" to="." method="_on_start_gui_input"]
+[connection signal="gui_input" from="QuitBtn" to="." method="_on_quit_gui_input"]
+[connection signal="gui_input" from="SettingsBtn" to="." method="_on_settings_gui_input"]
 [connection signal="pressed" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_pressed"]
 [connection signal="pressed" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_pressed"]
 [connection signal="pressed" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_pressed"]

@@ -22,7 +22,6 @@ const KNOB_TEX := preload("res://assets/ui/ui_slider_knob.png")
 
 
 func _ready() -> void:
-	_lock_layout()
 	_setup_font()
 	_setup_slider_style(sfx_slider)
 	_setup_slider_style(music_slider)
@@ -151,19 +150,16 @@ func _on_music_toggle_pressed() -> void:
 	_save_settings()
 
 
-func _lock_layout() -> void:
-	# 640x360 design space. Use IGNORE_SIZE stretch mode so TextureButton
-	# doesn't auto-expand to native texture resolution.
-	$TitleLogo.position = Vector2(340, 24)
-	$TitleLogo.size = Vector2(280, 104)
+func _on_start_gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_start_pressed()
 
-	for b in [$StartBtn, $QuitBtn, $SettingsBtn]:
-		b.stretch_mode = TextureButton.STRETCH_IGNORE_SIZE
-		b.custom_minimum_size = Vector2.ZERO
 
-	$StartBtn.size = Vector2(180, 48)
-	$StartBtn.position = Vector2(400, 170)
-	$QuitBtn.size = Vector2(120, 60)
-	$QuitBtn.position = Vector2(430, 235)
-	$SettingsBtn.size = Vector2(40, 40)
-	$SettingsBtn.position = Vector2(588, 12)
+func _on_quit_gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_quit_pressed()
+
+
+func _on_settings_gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_settings_pressed()
