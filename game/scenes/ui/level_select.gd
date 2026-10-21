@@ -98,6 +98,6 @@ func _on_victory_exit_pressed() -> void:
 
 func _on_victory_next_pressed() -> void:
 	victory_popup.visible = false
-	var next_level := min(unlocked, 3)
+	var next_level: int = mini(unlocked, 3)
 	if next_level > 1:
 		get_tree().change_scene_to_file("res://main.tscn")

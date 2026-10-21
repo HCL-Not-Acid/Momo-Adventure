@@ -52,12 +52,11 @@ func _setup_slider_style(slider: HSlider) -> void:
 	slider.add_theme_stylebox_override("track", empty)
 	slider.add_theme_stylebox_override("grabber_area", empty)
 	slider.add_theme_stylebox_override("grabber_area_highlight", empty)
-	# Scaled knob icon (source image is big)
 	var img := KNOB_TEX.get_image()
-	img.resize(20, 20, Image.INTERPOLATE_NEAREST)
-	slider.add_theme_icon_override("grabber", ImageTexture.create_from_image(img))
-	slider.add_theme_icon_override("grabber_highlight", ImageTexture.create_from_image(img))
-	slider.custom_minimum_size = Vector2(300, 28)
+	img.resize(16, 16, Image.INTERPOLATE_NEAREST)
+	var tex := ImageTexture.create_from_image(img)
+	slider.add_theme_icon_override("grabber", tex)
+	slider.add_theme_icon_override("grabber_highlight", tex)
 
 
 func _load_settings() -> void:
@@ -174,6 +173,11 @@ func _on_sfx_toggle_gui(ev: InputEvent) -> void:
 func _on_music_toggle_gui(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		_on_music_toggle_pressed()
+
+
+func _on_settings_close_gui(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_settings_close_pressed()
 
 
 func _setup_animations() -> void:

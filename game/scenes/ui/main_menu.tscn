@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://dcjonhm65rq4h" path="res://assets/ui/ui_btn_start.png" id="4_start"]
 [ext_resource type="Texture2D" uid="uid://c6ybch6un6iec" path="res://assets/ui/ui_btn_quit.png" id="5_quit"]
 [ext_resource type="Texture2D" uid="uid://dj1xpu367jd5d" path="res://assets/ui/ui_btn_settings.png" id="6_settings"]
+[ext_resource type="Texture2D" uid="uid://dpnrbhbav56no" path="res://assets/ui/ui_btn_close.png" id="7b_close"]
 [ext_resource type="Texture2D" uid="uid://df5rw8laab4r7" path="res://assets/ui/ui_panel_settings.png" id="7_panel"]
 [ext_resource type="Texture2D" uid="uid://c35ahhdsp8ojq" path="res://assets/ui/ui_toggle_on.png" id="8_tog_on"]
 [ext_resource type="Texture2D" uid="uid://ctej7q6g1byqn" path="res://assets/ui/ui_slider_vol.png" id="10_slider"]
@@ -103,55 +104,54 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("7_panel")
 expand_mode = 1
-stretch_mode = 0
 
-[node name="CloseBtn" type="Button" parent="SettingsPanel" unique_id=13173955]
+[node name="CloseBtn" type="TextureRect" parent="SettingsPanel" unique_id=13173955]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -30.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = 32.0
+offset_left = -40.0
+offset_top = 13.0
+offset_right = -8.0
+offset_bottom = 45.0
 grow_horizontal = 0
+mouse_filter = 0
 mouse_default_cursor_shape = 2
-text = "X"
-flat = true
+texture = ExtResource("7b_close")
+expand_mode = 1
 
 [node name="SfxLabel" type="Label" parent="SettingsPanel" unique_id=911948405]
 layout_mode = 1
 offset_left = 20.0
-offset_top = 30.0
+offset_top = 28.0
 offset_right = 80.0
-offset_bottom = 50.0
+offset_bottom = 48.0
 text = "音效"
 
 [node name="SfxRow" type="Control" parent="SettingsPanel" unique_id=158460683]
 layout_mode = 1
 anchors_preset = 0
 offset_left = 20.0
-offset_top = 56.0
+offset_top = 54.0
 offset_right = 280.0
-offset_bottom = 84.0
+offset_bottom = 100.0
 
 [node name="SfxToggle" type="TextureRect" parent="SettingsPanel/SfxRow" unique_id=592578168]
+custom_minimum_size = Vector2(36, 16)
 layout_mode = 1
-offset_right = 30.0
-offset_bottom = 28.0
-custom_minimum_size = Vector2(30, 28)
+offset_left = 112.0
+offset_right = 148.0
+offset_bottom = 16.0
+mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1
-stretch_mode = 0
-mouse_filter = 0
 
 [node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow" unique_id=103325192]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 40.0
-offset_top = 2.0
+offset_top = 22.0
 offset_right = 260.0
-offset_bottom = 30.0
+offset_bottom = 38.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=359748972]
 layout_mode = 1
@@ -162,26 +162,24 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
-stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1280093934]
 layout_mode = 1
-offset_left = 8.0
-offset_top = 6.0
+offset_left = 6.0
+offset_top = 4.0
 offset_right = 70.0
-offset_bottom = 22.0
+offset_bottom = 14.0
 texture = ExtResource("11_fill")
 expand_mode = 1
-stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1460608204]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-custom_minimum_size = Vector2(0, 16)
 max_value = 1.0
 step = 0.01
 value = 1.0
@@ -189,36 +187,35 @@ value = 1.0
 [node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=335579630]
 layout_mode = 1
 offset_left = 20.0
-offset_top = 100.0
+offset_top = 108.0
 offset_right = 80.0
-offset_bottom = 120.0
+offset_bottom = 128.0
 text = "音乐"
 
 [node name="MusicRow" type="Control" parent="SettingsPanel" unique_id=1336953324]
 layout_mode = 1
 anchors_preset = 0
 offset_left = 20.0
-offset_top = 126.0
+offset_top = 134.0
 offset_right = 280.0
-offset_bottom = 154.0
+offset_bottom = 180.0
 
 [node name="MusicToggle" type="TextureRect" parent="SettingsPanel/MusicRow" unique_id=1987922974]
+custom_minimum_size = Vector2(36, 16)
 layout_mode = 1
-offset_right = 30.0
-offset_bottom = 28.0
-custom_minimum_size = Vector2(30, 28)
+offset_left = 112.0
+offset_right = 148.0
+offset_bottom = 16.0
+mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1
-stretch_mode = 0
-mouse_filter = 0
 
 [node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow" unique_id=1645646108]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 40.0
-offset_top = 2.0
+offset_top = 22.0
 offset_right = 260.0
-offset_bottom = 30.0
+offset_bottom = 38.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=93349652]
 layout_mode = 1
@@ -229,26 +226,24 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
-stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=134932810]
 layout_mode = 1
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 70.0
-offset_bottom = 22.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 68.0
+offset_bottom = 14.0
 texture = ExtResource("11_fill")
 expand_mode = 1
-stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=147616752]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-custom_minimum_size = Vector2(0, 16)
 max_value = 1.0
 step = 0.01
 value = 1.0
@@ -256,6 +251,6 @@ value = 1.0
 [connection signal="gui_input" from="StartBtn" to="." method="_on_start_gui_input"]
 [connection signal="gui_input" from="QuitBtn" to="." method="_on_quit_gui_input"]
 [connection signal="gui_input" from="SettingsBtn" to="." method="_on_settings_gui_input"]
-[connection signal="pressed" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_pressed"]
+[connection signal="gui_input" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_gui"]
 [connection signal="gui_input" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_gui"]
 [connection signal="gui_input" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_gui"]
