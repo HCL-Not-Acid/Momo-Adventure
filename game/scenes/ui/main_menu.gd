@@ -22,6 +22,7 @@ const KNOB_TEX := preload("res://assets/ui/ui_slider_knob.png")
 
 
 func _ready() -> void:
+	_lock_layout()
 	_setup_font()
 	_setup_slider_style(sfx_slider)
 	_setup_slider_style(music_slider)
@@ -148,3 +149,18 @@ func _on_music_toggle_pressed() -> void:
 	_update_fill(music_fill, music_slider, music_enabled)
 	_apply_volume("Music", music_volume if music_enabled else 0.0)
 	_save_settings()
+
+
+func _lock_layout() -> void:
+	# 640x360 design space. Force fixed rects to prevent texture auto-expansion.
+	$TitleLogo.position = Vector2(340, 24)
+	$TitleLogo.size = Vector2(280, 104)
+	$StartBtn.position = Vector2(400, 170)
+	$StartBtn.size = Vector2(180, 48)
+	$StartBtn.custom_minimum_size = Vector2(180, 48)
+	$QuitBtn.position = Vector2(430, 235)
+	$QuitBtn.size = Vector2(120, 60)
+	$QuitBtn.custom_minimum_size = Vector2(120, 60)
+	$SettingsBtn.position = Vector2(588, 12)
+	$SettingsBtn.size = Vector2(40, 40)
+	$SettingsBtn.custom_minimum_size = Vector2(40, 40)
