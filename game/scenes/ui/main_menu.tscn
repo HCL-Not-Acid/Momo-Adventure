@@ -34,61 +34,76 @@ stretch_mode = 6
 
 [node name="TitleLogo" type="TextureRect" parent="."]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -500.0
-offset_top = 30.0
-offset_right = 500.0
-offset_bottom = 230.0
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -210.0
+offset_right = 420.0
+offset_bottom = -50.0
 grow_horizontal = 2
+grow_vertical = 2
 texture = ExtResource("3_logo")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="StartBtn" type="TextureButton" parent="."]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -260.0
-offset_top = 265.0
-offset_right = 260.0
-offset_bottom = 385.0
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -30.0
+offset_right = 200.0
+offset_bottom = 60.0
 grow_horizontal = 2
+grow_vertical = 2
 texture_normal = ExtResource("4_start")
 texture_pressed = ExtResource("4_start")
 texture_hover = ExtResource("4_start")
+expand_mode = 1
 stretch_mode = 5
 
 [node name="QuitBtn" type="TextureButton" parent="."]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -200.0
-offset_top = 410.0
-offset_right = 200.0
-offset_bottom = 505.0
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = 80.0
+offset_right = 150.0
+offset_bottom = 150.0
 grow_horizontal = 2
+grow_vertical = 2
 texture_normal = ExtResource("5_quit")
 texture_pressed = ExtResource("5_quit")
 texture_hover = ExtResource("5_quit")
+expand_mode = 1
 stretch_mode = 5
 
 [node name="SettingsBtn" type="TextureButton" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
+anchor_top = 0.0
 anchor_right = 1.0
-offset_left = -100.0
-offset_top = 16.0
-offset_right = -28.0
-offset_bottom = 88.0
+anchor_bottom = 0.0
+offset_left = -90.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 90.0
 grow_horizontal = 0
+grow_vertical = 0
 texture_normal = ExtResource("6_settings")
 texture_pressed = ExtResource("6_settings")
 texture_hover = ExtResource("6_settings")
+expand_mode = 1
 stretch_mode = 5
 
 [node name="SettingsPanel" type="Control" parent="."]
@@ -149,11 +164,12 @@ offset_bottom = 175.0
 layout_mode = 1
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 130.0
+offset_right = 120.0
 offset_bottom = 56.0
 texture_normal = ExtResource("8_tog_on")
 texture_pressed = ExtResource("8_tog_on")
 texture_hover = ExtResource("8_tog_on")
+expand_mode = 1
 stretch_mode = 5
 
 [node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow"]
@@ -215,11 +231,12 @@ offset_bottom = 295.0
 layout_mode = 1
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 130.0
+offset_right = 120.0
 offset_bottom = 56.0
 texture_normal = ExtResource("8_tog_on")
 texture_pressed = ExtResource("8_tog_on")
 texture_hover = ExtResource("8_tog_on")
+expand_mode = 1
 stretch_mode = 5
 
 [node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow"]
