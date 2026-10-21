@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+﻿[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/bg_main_menu.png" id="2_bg"]
@@ -30,7 +30,7 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_bg")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="TitleLogo" type="TextureRect" parent="."]
 layout_mode = 1
@@ -47,7 +47,7 @@ grow_horizontal = 0
 grow_vertical = 0
 texture = ExtResource("3_logo")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="StartBtn" type="TextureButton" parent="."]
 layout_mode = 1
@@ -65,7 +65,7 @@ grow_vertical = 0
 texture_normal = ExtResource("4_start")
 texture_pressed = ExtResource("4_start")
 texture_hover = ExtResource("4_start")
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="QuitBtn" type="TextureButton" parent="."]
 layout_mode = 1
@@ -83,7 +83,7 @@ grow_vertical = 0
 texture_normal = ExtResource("5_quit")
 texture_pressed = ExtResource("5_quit")
 texture_hover = ExtResource("5_quit")
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="SettingsBtn" type="TextureButton" parent="."]
 layout_mode = 1
@@ -101,7 +101,7 @@ grow_vertical = 0
 texture_normal = ExtResource("6_settings")
 texture_pressed = ExtResource("6_settings")
 texture_hover = ExtResource("6_settings")
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="SettingsPanel" type="Control" parent="."]
 visible = false
@@ -127,7 +127,7 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("7_panel")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="CloseBtn" type="Button" parent="SettingsPanel"]
 layout_mode = 1
@@ -149,7 +149,7 @@ offset_left = 30.0
 offset_top = 40.0
 offset_right = 130.0
 offset_bottom = 66.0
-text = "音效"
+text = "闊虫晥"
 
 [node name="SfxRow" type="Control" parent="SettingsPanel"]
 layout_mode = 1
@@ -167,7 +167,7 @@ offset_bottom = 34.0
 texture_normal = ExtResource("8_tog_on")
 texture_pressed = ExtResource("8_tog_on")
 texture_hover = ExtResource("8_tog_on")
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow"]
 layout_mode = 1
@@ -185,7 +185,7 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider"]
 layout_mode = 1
@@ -195,7 +195,7 @@ offset_right = 90.0
 offset_bottom = 26.0
 texture = ExtResource("11_fill")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/SfxRow/SfxSlider"]
 layout_mode = 1
@@ -215,7 +215,7 @@ offset_left = 30.0
 offset_top = 130.0
 offset_right = 130.0
 offset_bottom = 156.0
-text = "音乐"
+text = "闊充箰"
 
 [node name="MusicRow" type="Control" parent="SettingsPanel"]
 layout_mode = 1
@@ -233,7 +233,7 @@ offset_bottom = 34.0
 texture_normal = ExtResource("8_tog_on")
 texture_pressed = ExtResource("8_tog_on")
 texture_hover = ExtResource("8_tog_on")
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow"]
 layout_mode = 1
@@ -251,7 +251,7 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider"]
 layout_mode = 1
@@ -261,7 +261,7 @@ offset_right = 90.0
 offset_bottom = 26.0
 texture = ExtResource("11_fill")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/MusicRow/MusicSlider"]
 layout_mode = 1
@@ -281,3 +281,4 @@ max_value = 1.0
 [connection signal="pressed" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_pressed"]
 [connection signal="pressed" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_pressed"]
 [connection signal="pressed" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_pressed"]
+
