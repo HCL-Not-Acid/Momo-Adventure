@@ -152,15 +152,18 @@ func _on_music_toggle_pressed() -> void:
 
 
 func _lock_layout() -> void:
-	# 640x360 design space. Force fixed rects to prevent texture auto-expansion.
+	# 640x360 design space. Use IGNORE_SIZE stretch mode so TextureButton
+	# doesn't auto-expand to native texture resolution.
 	$TitleLogo.position = Vector2(340, 24)
 	$TitleLogo.size = Vector2(280, 104)
-	$StartBtn.position = Vector2(400, 170)
+
+	for b in [$StartBtn, $QuitBtn, $SettingsBtn]:
+		b.stretch_mode = TextureButton.STRETCH_IGNORE_SIZE
+		b.custom_minimum_size = Vector2.ZERO
+
 	$StartBtn.size = Vector2(180, 48)
-	$StartBtn.custom_minimum_size = Vector2(180, 48)
-	$QuitBtn.position = Vector2(430, 235)
+	$StartBtn.position = Vector2(400, 170)
 	$QuitBtn.size = Vector2(120, 60)
-	$QuitBtn.custom_minimum_size = Vector2(120, 60)
-	$SettingsBtn.position = Vector2(588, 12)
+	$QuitBtn.position = Vector2(430, 235)
 	$SettingsBtn.size = Vector2(40, 40)
-	$SettingsBtn.custom_minimum_size = Vector2(40, 40)
+	$SettingsBtn.position = Vector2(588, 12)
