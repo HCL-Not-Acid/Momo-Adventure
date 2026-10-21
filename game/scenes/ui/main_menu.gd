@@ -43,7 +43,7 @@ func _setup_font() -> void:
 	f.font_names = PackedStringArray(["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC"])
 	theme = Theme.new()
 	theme.default_font = f
-	theme.default_font_size = 20
+	theme.default_font_size = 14
 
 
 func _setup_slider_style(slider: HSlider) -> void:
@@ -53,10 +53,10 @@ func _setup_slider_style(slider: HSlider) -> void:
 	slider.add_theme_stylebox_override("grabber_area_highlight", empty)
 	# Scaled knob icon (source image is big)
 	var img := KNOB_TEX.get_image()
-	img.resize(36, 36, Image.INTERPOLATE_NEAREST)
+	img.resize(20, 20, Image.INTERPOLATE_NEAREST)
 	slider.add_theme_icon_override("grabber", ImageTexture.create_from_image(img))
 	slider.add_theme_icon_override("grabber_highlight", ImageTexture.create_from_image(img))
-	slider.custom_minimum_size = Vector2(360, 44)
+	slider.custom_minimum_size = Vector2(300, 28)
 
 
 func _load_settings() -> void:
