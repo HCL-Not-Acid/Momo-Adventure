@@ -100,6 +100,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -15.0
+offset_top = 10.0
+offset_right = 25.0
+offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("7_panel")
@@ -110,10 +114,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -44.0
-offset_top = 10.0
-offset_right = -12.0
-offset_bottom = 42.0
+offset_left = -30.0
+offset_top = 35.0
+offset_right = 15.0
+offset_bottom = 75.0
 grow_horizontal = 0
 mouse_filter = 0
 mouse_default_cursor_shape = 2
@@ -123,9 +127,9 @@ expand_mode = 1
 [node name="SfxLabel" type="Label" parent="SettingsPanel" unique_id=911948405]
 layout_mode = 1
 offset_left = 40.0
-offset_top = 46.0
+offset_top = 76.0
 offset_right = 100.0
-offset_bottom = 66.0
+offset_bottom = 99.0
 text = "音效"
 
 [node name="SfxRow" type="Control" parent="SettingsPanel" unique_id=158460683]
@@ -139,9 +143,9 @@ offset_bottom = 134.0
 [node name="SfxToggle" type="TextureRect" parent="SettingsPanel/SfxRow" unique_id=592578168]
 custom_minimum_size = Vector2(48, 24)
 layout_mode = 1
-offset_left = 88.0
-offset_right = 136.0
-offset_bottom = 24.0
+offset_left = 30.0
+offset_right = 90.0
+offset_bottom = 30.0
 mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1
@@ -187,9 +191,9 @@ value = 1.0
 [node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=335579630]
 layout_mode = 1
 offset_left = 40.0
-offset_top = 148.0
+offset_top = 177.0
 offset_right = 100.0
-offset_bottom = 168.0
+offset_bottom = 200.0
 text = "音乐"
 
 [node name="MusicRow" type="Control" parent="SettingsPanel" unique_id=1336953324]
@@ -201,11 +205,11 @@ offset_right = 320.0
 offset_bottom = 236.0
 
 [node name="MusicToggle" type="TextureRect" parent="SettingsPanel/MusicRow" unique_id=1987922974]
-custom_minimum_size = Vector2(48, 24)
+custom_minimum_size = Vector2(65, 30)
 layout_mode = 1
-offset_left = 88.0
-offset_right = 136.0
-offset_bottom = 24.0
+offset_left = 30.0
+offset_right = 95.0
+offset_bottom = 31.0
 mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1

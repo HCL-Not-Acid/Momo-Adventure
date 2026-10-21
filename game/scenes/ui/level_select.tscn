@@ -41,10 +41,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -140.0
-offset_right = 280.0
-offset_bottom = 140.0
+offset_left = -260.0
+offset_top = -85.0
+offset_right = 260.0
+offset_bottom = 85.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("3_panel")
@@ -59,9 +59,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -100.0
-offset_top = -125.0
+offset_top = -120.0
 offset_right = 100.0
-offset_bottom = -100.0
+offset_bottom = -96.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_size = 18
@@ -75,20 +75,21 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -130.0
-offset_top = -80.0
-offset_right = 130.0
-offset_bottom = 100.0
+offset_left = -198.0
+offset_top = -72.0
+offset_right = 198.0
+offset_bottom = 72.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Level1" type="TextureButton" parent="LevelCards"]
+ignore_texture_size = true
 layout_mode = 1
-custom_minimum_size = Vector2(80, 100)
+custom_minimum_size = Vector2(120, 143)
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 80.0
-offset_bottom = 100.0
+offset_right = 120.0
+offset_bottom = 143.0
 texture_normal = ExtResource("4_card1")
 texture_pressed = ExtResource("4_card1")
 texture_hover = ExtResource("4_card1")
@@ -96,12 +97,13 @@ expand_mode = 1
 stretch_mode = 0
 
 [node name="Level2" type="TextureButton" parent="LevelCards"]
+ignore_texture_size = true
 layout_mode = 1
-custom_minimum_size = Vector2(80, 100)
-offset_left = 90.0
+custom_minimum_size = Vector2(120, 143)
+offset_left = 132.0
 offset_top = 0.0
-offset_right = 170.0
-offset_bottom = 100.0
+offset_right = 252.0
+offset_bottom = 143.0
 texture_normal = ExtResource("6_card2l")
 texture_pressed = ExtResource("6_card2l")
 texture_hover = ExtResource("6_card2l")
@@ -109,12 +111,13 @@ expand_mode = 1
 stretch_mode = 0
 
 [node name="Level3" type="TextureButton" parent="LevelCards"]
+ignore_texture_size = true
 layout_mode = 1
-custom_minimum_size = Vector2(80, 100)
-offset_left = 180.0
+custom_minimum_size = Vector2(120, 143)
+offset_left = 264.0
 offset_top = 0.0
-offset_right = 260.0
-offset_bottom = 100.0
+offset_right = 384.0
+offset_bottom = 143.0
 texture_normal = ExtResource("8_card3l")
 texture_pressed = ExtResource("8_card3l")
 texture_hover = ExtResource("8_card3l")
@@ -122,6 +125,7 @@ expand_mode = 1
 stretch_mode = 0
 
 [node name="BackBtn" type="TextureButton" parent="."]
+ignore_texture_size = true
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -182,6 +186,7 @@ text = "需通过前置关卡！"
 horizontal_alignment = 1
 
 [node name="OkBtn" type="TextureButton" parent="LockPopup"]
+ignore_texture_size = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -245,6 +250,7 @@ expand_mode = 1
 stretch_mode = 0
 
 [node name="ExitBtn" type="TextureButton" parent="VictoryPopup"]
+ignore_texture_size = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -265,6 +271,7 @@ expand_mode = 1
 stretch_mode = 0
 
 [node name="NextBtn" type="TextureButton" parent="VictoryPopup"]
+ignore_texture_size = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
