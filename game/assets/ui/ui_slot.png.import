@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb4wtus8ddelo"
-path="res://.godot/imported/player_attack_sword_spritesheet.png-06911401029afcd657b2b9c72ef05374.ctex"
+uid="uid://6jkofiq4jqru"
+path="res://.godot/imported/ui_slot.png-1bfb904891463e83e46dcb7ebf913fd0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player/player_attack_sword_spritesheet.png"
-dest_files=["res://.godot/imported/player_attack_sword_spritesheet.png-06911401029afcd657b2b9c72ef05374.ctex"]
+source_file="res://assets/ui/ui_slot.png"
+dest_files=["res://.godot/imported/ui_slot.png-1bfb904891463e83e46dcb7ebf913fd0.ctex"]
 
 [params]
 

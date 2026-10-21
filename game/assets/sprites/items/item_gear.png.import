@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bflxbag5upw1s"
-path="res://.godot/imported/player_attack_bow_spritesheet.png-b6b6fc04693238fe6b80f907cc1e9e81.ctex"
+uid="uid://b2jsxutqmmgme"
+path="res://.godot/imported/item_gear.png-9bf0903cece8770a2373cc57060d29c5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player/player_attack_bow_spritesheet.png"
-dest_files=["res://.godot/imported/player_attack_bow_spritesheet.png-b6b6fc04693238fe6b80f907cc1e9e81.ctex"]
+source_file="res://assets/sprites/items/item_gear.png"
+dest_files=["res://.godot/imported/item_gear.png-9bf0903cece8770a2373cc57060d29c5.ctex"]
 
 [params]
 

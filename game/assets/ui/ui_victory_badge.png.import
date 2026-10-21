@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0216wmtfjsbo"
-path="res://.godot/imported/ui_sheet.png-3202c77d3af469556141b5628732a921.ctex"
+uid="uid://bg0dl482mr6kt"
+path="res://.godot/imported/ui_victory_badge.png-1fc0e45e1066add384b4ec0a3a6a3eec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/ui_sheet.png"
-dest_files=["res://.godot/imported/ui_sheet.png-3202c77d3af469556141b5628732a921.ctex"]
+source_file="res://assets/ui/ui_victory_badge.png"
+dest_files=["res://.godot/imported/ui_victory_badge.png-1fc0e45e1066add384b4ec0a3a6a3eec.ctex"]
 
 [params]
 
