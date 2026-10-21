@@ -33,9 +33,9 @@ expand_mode = 1
 [node name="TitleLogo" type="TextureRect" parent="." unique_id=256338939]
 custom_minimum_size = Vector2(280, 104)
 layout_mode = 1
-offset_left = 340.0
+offset_left = 220.0
 offset_top = 24.0
-offset_right = 620.0
+offset_right = 500.0
 offset_bottom = 128.0
 grow_horizontal = 0
 grow_vertical = 0
@@ -48,35 +48,36 @@ layout_mode = 1
 offset_left = 340.0
 offset_top = 170.0
 offset_right = 520.0
-offset_bottom = 218.0
+offset_bottom = 230.0
+mouse_filter = 0
 texture = ExtResource("4_start")
 expand_mode = 1
-stretch_mode = 0
-mouse_filter = 0
 
 [node name="QuitBtn" type="TextureRect" parent="." unique_id=1504413003]
 custom_minimum_size = Vector2(180, 48)
 layout_mode = 1
-offset_left = 340.0
+offset_left = 330.0
 offset_top = 235.0
-offset_right = 520.0
-offset_bottom = 283.0
+offset_right = 525.0
+offset_bottom = 305.0
+mouse_filter = 0
 texture = ExtResource("5_quit")
 expand_mode = 1
-stretch_mode = 0
-mouse_filter = 0
 
 [node name="SettingsBtn" type="TextureRect" parent="." unique_id=187588618]
-custom_minimum_size = Vector2(40, 40)
+custom_minimum_size = Vector2(35, 40)
 layout_mode = 1
-offset_left = 588.0
-offset_top = 12.0
-offset_right = 628.0
-offset_bottom = 52.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = 55.0
+grow_horizontal = 0
+mouse_filter = 0
 texture = ExtResource("6_settings")
 expand_mode = 1
-stretch_mode = 0
-mouse_filter = 0
 
 [node name="SettingsPanel" type="Control" parent="." unique_id=1027053833]
 visible = false
@@ -86,10 +87,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -140.0
-offset_right = 240.0
-offset_bottom = 140.0
+offset_left = -150.0
+offset_top = -100.0
+offset_right = 150.0
+offset_bottom = 100.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -102,16 +103,17 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("7_panel")
 expand_mode = 1
+stretch_mode = 0
 
 [node name="CloseBtn" type="Button" parent="SettingsPanel" unique_id=13173955]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -40.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 40.0
+offset_left = -30.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 32.0
 grow_horizontal = 0
 mouse_default_cursor_shape = 2
 text = "X"
@@ -119,36 +121,37 @@ flat = true
 
 [node name="SfxLabel" type="Label" parent="SettingsPanel" unique_id=911948405]
 layout_mode = 1
-offset_left = 30.0
-offset_top = 40.0
-offset_right = 130.0
-offset_bottom = 66.0
-text = "闊虫晥"
+offset_left = 20.0
+offset_top = 30.0
+offset_right = 80.0
+offset_bottom = 50.0
+text = "音效"
 
 [node name="SfxRow" type="Control" parent="SettingsPanel" unique_id=158460683]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 30.0
-offset_top = 72.0
-offset_right = 450.0
-offset_bottom = 110.0
+offset_left = 20.0
+offset_top = 56.0
+offset_right = 280.0
+offset_bottom = 84.0
 
-[node name="SfxToggle" type="TextureButton" parent="SettingsPanel/SfxRow" unique_id=592578168]
+[node name="SfxToggle" type="TextureRect" parent="SettingsPanel/SfxRow" unique_id=592578168]
 layout_mode = 1
-offset_right = 70.0
-offset_bottom = 34.0
-texture_normal = ExtResource("8_tog_on")
-texture_pressed = ExtResource("8_tog_on")
-texture_hover = ExtResource("8_tog_on")
+offset_right = 30.0
+offset_bottom = 28.0
+custom_minimum_size = Vector2(30, 28)
+texture = ExtResource("8_tog_on")
+expand_mode = 1
 stretch_mode = 0
+mouse_filter = 0
 
 [node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow" unique_id=103325192]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 85.0
+offset_left = 40.0
 offset_top = 2.0
-offset_right = 420.0
-offset_bottom = 36.0
+offset_right = 260.0
+offset_bottom = 30.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=359748972]
 layout_mode = 1
@@ -159,15 +162,17 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
+stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1280093934]
 layout_mode = 1
-offset_left = 12.0
-offset_top = 8.0
-offset_right = 90.0
-offset_bottom = 26.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 70.0
+offset_bottom = 22.0
 texture = ExtResource("11_fill")
 expand_mode = 1
+stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1460608204]
 layout_mode = 1
@@ -176,42 +181,44 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+custom_minimum_size = Vector2(0, 16)
 max_value = 1.0
 step = 0.01
 value = 1.0
 
 [node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=335579630]
 layout_mode = 1
-offset_left = 30.0
-offset_top = 130.0
-offset_right = 130.0
-offset_bottom = 156.0
-text = "闊充箰"
+offset_left = 20.0
+offset_top = 100.0
+offset_right = 80.0
+offset_bottom = 120.0
+text = "音乐"
 
 [node name="MusicRow" type="Control" parent="SettingsPanel" unique_id=1336953324]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 30.0
-offset_top = 162.0
-offset_right = 450.0
-offset_bottom = 200.0
+offset_left = 20.0
+offset_top = 126.0
+offset_right = 280.0
+offset_bottom = 154.0
 
-[node name="MusicToggle" type="TextureButton" parent="SettingsPanel/MusicRow" unique_id=1987922974]
+[node name="MusicToggle" type="TextureRect" parent="SettingsPanel/MusicRow" unique_id=1987922974]
 layout_mode = 1
-offset_right = 70.0
-offset_bottom = 34.0
-texture_normal = ExtResource("8_tog_on")
-texture_pressed = ExtResource("8_tog_on")
-texture_hover = ExtResource("8_tog_on")
+offset_right = 30.0
+offset_bottom = 28.0
+custom_minimum_size = Vector2(30, 28)
+texture = ExtResource("8_tog_on")
+expand_mode = 1
 stretch_mode = 0
+mouse_filter = 0
 
 [node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow" unique_id=1645646108]
 layout_mode = 1
 anchors_preset = 0
-offset_left = 85.0
+offset_left = 40.0
 offset_top = 2.0
-offset_right = 420.0
-offset_bottom = 36.0
+offset_right = 260.0
+offset_bottom = 30.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=93349652]
 layout_mode = 1
@@ -222,15 +229,17 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_slider")
 expand_mode = 1
+stretch_mode = 0
 
 [node name="Fill" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=134932810]
 layout_mode = 1
-offset_left = 12.0
-offset_top = 8.0
-offset_right = 90.0
-offset_bottom = 26.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 70.0
+offset_bottom = 22.0
 texture = ExtResource("11_fill")
 expand_mode = 1
+stretch_mode = 0
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=147616752]
 layout_mode = 1
@@ -239,6 +248,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+custom_minimum_size = Vector2(0, 16)
 max_value = 1.0
 step = 0.01
 value = 1.0
@@ -247,5 +257,5 @@ value = 1.0
 [connection signal="gui_input" from="QuitBtn" to="." method="_on_quit_gui_input"]
 [connection signal="gui_input" from="SettingsBtn" to="." method="_on_settings_gui_input"]
 [connection signal="pressed" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_pressed"]
-[connection signal="pressed" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_pressed"]
-[connection signal="pressed" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_pressed"]
+[connection signal="gui_input" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_gui"]
+[connection signal="gui_input" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_gui"]

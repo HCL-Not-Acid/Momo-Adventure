@@ -6,8 +6,8 @@ extends Control
 const SETTINGS_PATH := "user://settings.cfg"
 
 @onready var settings_panel: Control = $SettingsPanel
-@onready var sfx_toggle: TextureButton = $SettingsPanel/SfxRow/SfxToggle
-@onready var music_toggle: TextureButton = $SettingsPanel/MusicRow/MusicToggle
+@onready var sfx_toggle: TextureRect = $SettingsPanel/SfxRow/SfxToggle
+@onready var music_toggle: TextureRect = $SettingsPanel/MusicRow/MusicToggle
 @onready var sfx_slider: HSlider = $SettingsPanel/SfxRow/SfxSlider/HSlider
 @onready var music_slider: HSlider = $SettingsPanel/MusicRow/MusicSlider/HSlider
 @onready var sfx_fill: TextureRect = $SettingsPanel/SfxRow/SfxSlider/Fill
@@ -27,6 +27,7 @@ func _ready() -> void:
 	_setup_slider_style(music_slider)
 	_load_settings()
 	_refresh_all()
+	_setup_animations()
 	sfx_slider.value_changed.connect(func(v: float) -> void:
 		sfx_volume = v
 		_apply_volume("SFX", sfx_volume if sfx_enabled else 0.0)
@@ -92,8 +93,8 @@ func _refresh_all() -> void:
 	_apply_volume("Music", music_volume if music_enabled else 0.0)
 
 
-func _set_toggle(btn: TextureButton, on: bool) -> void:
-	btn.texture_normal = preload("res://assets/ui/ui_toggle_on.png") if on \
+func _set_toggle(btn: TextureRect, on: bool) -> void:
+	btn.texture = preload("res://assets/ui/ui_toggle_on.png") if on \
 		else preload("res://assets/ui/ui_toggle_off.png")
 
 
@@ -163,3 +164,35 @@ func _on_quit_gui_input(ev: InputEvent) -> void:
 func _on_settings_gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		_on_settings_pressed()
+
+
+func _on_sfx_toggle_gui(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_sfx_toggle_pressed()
+
+
+func _on_music_toggle_gui(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		_on_music_toggle_pressed()
+
+
+func _setup_animations() -> void:
+	# Breathing logo
+	var logo := $TitleLogo
+	logo.pivot_offset = logo.size / 2
+	var tw := create_tween().set_loops()
+	tw.tween_property(logo, "scale", Vector2(1.015, 1.015), 0.7).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(logo, "scale", Vector2(1.0, 1.0), 0.7).set_ease(Tween.EASE_IN_OUT)
+
+	# Hover effect + hand cursor on main buttons
+	for b in [$StartBtn, $QuitBtn, $SettingsBtn]:
+		b.pivot_offset = b.size / 2
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.mouse_entered.connect(_on_button_hover.bind(b, true))
+		b.mouse_exited.connect(_on_button_hover.bind(b, false))
+
+
+func _on_button_hover(b: TextureRect, hovered: bool) -> void:
+	var target := Vector2(1.08, 1.08) if hovered else Vector2(1.0, 1.0)
+	var tw := create_tween()
+	tw.tween_property(b, "scale", target, 0.12).set_ease(Tween.EASE_OUT)
