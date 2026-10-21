@@ -23,8 +23,17 @@ var unlocked := 1
 
 func _ready() -> void:
 	_setup_font()
+	_lock_layout()
 	_load_progress()
 	_refresh_level_buttons()
+
+
+func _lock_layout() -> void:
+	# 640x360 design space. Force fixed sizes on TextureButtons.
+	for b in [$LevelCards/Level1, $LevelCards/Level2, $LevelCards/Level3,
+			$BackBtn, $LockPopup/OkBtn, $VictoryPopup/ExitBtn, $VictoryPopup/NextBtn]:
+		b.stretch_mode = 0
+		b.custom_minimum_size = b.size
 
 
 func _setup_font() -> void:

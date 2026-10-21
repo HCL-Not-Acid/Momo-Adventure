@@ -134,14 +134,14 @@ anchors_preset = 0
 offset_left = 20.0
 offset_top = 54.0
 offset_right = 280.0
-offset_bottom = 100.0
+offset_bottom = 116.0
 
 [node name="SfxToggle" type="TextureRect" parent="SettingsPanel/SfxRow" unique_id=592578168]
-custom_minimum_size = Vector2(36, 16)
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 1
-offset_left = 112.0
-offset_right = 148.0
-offset_bottom = 16.0
+offset_left = 108.0
+offset_right = 156.0
+offset_bottom = 24.0
 mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1
@@ -149,9 +149,9 @@ expand_mode = 1
 [node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow" unique_id=103325192]
 layout_mode = 1
 anchors_preset = 0
-offset_top = 22.0
-offset_right = 260.0
-offset_bottom = 38.0
+offset_top = 28.0
+offset_right = 250.0
+offset_bottom = 52.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=359748972]
 layout_mode = 1
@@ -166,14 +166,14 @@ expand_mode = 1
 [node name="Fill" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1280093934]
 layout_mode = 1
 offset_left = 6.0
-offset_top = 4.0
+offset_top = 6.0
 offset_right = 70.0
-offset_bottom = 14.0
+offset_bottom = 18.0
 texture = ExtResource("11_fill")
 expand_mode = 1
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1460608204]
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -187,25 +187,25 @@ value = 1.0
 [node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=335579630]
 layout_mode = 1
 offset_left = 20.0
-offset_top = 108.0
+offset_top = 120.0
 offset_right = 80.0
-offset_bottom = 128.0
+offset_bottom = 140.0
 text = "音乐"
 
 [node name="MusicRow" type="Control" parent="SettingsPanel" unique_id=1336953324]
 layout_mode = 1
 anchors_preset = 0
 offset_left = 20.0
-offset_top = 134.0
+offset_top = 142.0
 offset_right = 280.0
-offset_bottom = 180.0
+offset_bottom = 196.0
 
 [node name="MusicToggle" type="TextureRect" parent="SettingsPanel/MusicRow" unique_id=1987922974]
-custom_minimum_size = Vector2(36, 16)
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 1
-offset_left = 112.0
-offset_right = 148.0
-offset_bottom = 16.0
+offset_left = 108.0
+offset_right = 156.0
+offset_bottom = 24.0
 mouse_filter = 0
 texture = ExtResource("8_tog_on")
 expand_mode = 1
@@ -213,9 +213,9 @@ expand_mode = 1
 [node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow" unique_id=1645646108]
 layout_mode = 1
 anchors_preset = 0
-offset_top = 22.0
-offset_right = 260.0
-offset_bottom = 38.0
+offset_top = 28.0
+offset_right = 250.0
+offset_bottom = 52.0
 
 [node name="SliderBg" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=93349652]
 layout_mode = 1
@@ -230,14 +230,14 @@ expand_mode = 1
 [node name="Fill" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=134932810]
 layout_mode = 1
 offset_left = 6.0
-offset_top = 4.0
+offset_top = 6.0
 offset_right = 68.0
-offset_bottom = 14.0
+offset_bottom = 18.0
 texture = ExtResource("11_fill")
 expand_mode = 1
 
 [node name="HSlider" type="HSlider" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=147616752]
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

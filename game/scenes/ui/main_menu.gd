@@ -53,7 +53,7 @@ func _setup_slider_style(slider: HSlider) -> void:
 	slider.add_theme_stylebox_override("grabber_area", empty)
 	slider.add_theme_stylebox_override("grabber_area_highlight", empty)
 	var img := KNOB_TEX.get_image()
-	img.resize(16, 16, Image.INTERPOLATE_NEAREST)
+	img.resize(24, 24, Image.INTERPOLATE_NEAREST)
 	var tex := ImageTexture.create_from_image(img)
 	slider.add_theme_icon_override("grabber", tex)
 	slider.add_theme_icon_override("grabber_highlight", tex)
