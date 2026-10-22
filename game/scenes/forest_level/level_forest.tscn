@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://6pgwmxdteafh"]
+
+[node name="level_forest" type="Node2D" unique_id=2040196073]
+
+[node name="Floors" type="Node2D" parent="." unique_id=1513200820]
+
+[node name="Walls" type="Node2D" parent="." unique_id=1895304406]
+
+[node name="Instances" type="Node2D" parent="." unique_id=1444182635]
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
+
+[node name="FarParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=183485071]
+
+[node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1460607639]
