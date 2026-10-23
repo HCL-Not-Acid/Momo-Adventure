@@ -1,0 +1,3 @@
+[gd_scene format=3 uid="uid://bpy6rmaxm3ugv"]
+
+[node name="EnemySpawnMarker" type="Marker2D" unique_id=201632174]
