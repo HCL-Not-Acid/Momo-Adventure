@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/pickup.gd" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://scenes/combat/gfx/item_coin.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" size="Vector2(8, 8)" id="3_shape"]
+
+[node name="Pickup" type="Area2D"]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_pickup")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("3_shape")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

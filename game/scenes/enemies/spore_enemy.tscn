@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/spore_enemy.gd" id="1_spore"]
+[ext_resource type="Texture2D" path="res://scenes/enemies/gfx/spore_idle.png" id="2_idle"]
+
+[sub_resource type="RectangleShape2D" id="3_shape"]
+size = Vector2(16, 18)
+
+[node name="SporeEnemy" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_spore")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_idle")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -9)
+shape = SubResource("3_shape")
