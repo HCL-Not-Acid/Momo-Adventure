@@ -3,6 +3,38 @@ extends Node2D
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 
+class PreviewTarget extends StaticBody2D:
+	var health := 30
+	var defeated := false
+	var health_label: Label
+
+	func _ready() -> void:
+		health_label = Label.new()
+		health_label.position = Vector2(-45, -57)
+		health_label.size = Vector2(90, 20)
+		health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(health_label)
+		_update_label()
+
+	func take_damage(amount: int) -> void:
+		if defeated:
+			return
+		health = maxi(0, health - amount)
+		if health <= 0:
+			defeated = true
+			var contact_area := get_node_or_null("ContactArea") as Area2D
+			if is_instance_valid(contact_area):
+				contact_area.monitoring = false
+				contact_area.collision_mask = 0
+		_update_label()
+
+	func is_defeated() -> bool:
+		return defeated
+
+	func _update_label() -> void:
+		if is_instance_valid(health_label):
+			health_label.text = "击败" if defeated else "靶子 HP：%d" % health
+
 var player: CharacterBody2D
 var target: StaticBody2D
 var health_label: Label
@@ -78,12 +110,11 @@ func _add_block(node_name: String, block_position: Vector2, block_size: Vector2,
 
 
 func _build_target() -> void:
-	target = StaticBody2D.new()
+	target = PreviewTarget.new()
 	target.name = "StationaryTarget"
 	target.position = Vector2(670, 510)
 	target.collision_layer = 0
 	target.collision_mask = 0
-	target.set_script(load("res://scenes/test/graybox_target.gd"))
 	target.add_to_group("attack_targets")
 	add_child(target)
 	var visual := Polygon2D.new()
@@ -111,7 +142,6 @@ func _build_target() -> void:
 	contact_rect.size = Vector2(58, 64)
 	contact_shape.shape = contact_rect
 	target_contact.add_child(contact_shape)
-	target.set_meta("contact_area", target_contact)
 
 
 func _build_player() -> void:

@@ -33,6 +33,7 @@ var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
 var attack_cooldown_remaining := 0.0
+var empty_swing_lock_remaining := 0.0
 var is_attacking := false
 var attacked_target_ids: Dictionary = {}
 var hurt_invulnerability_remaining := 0.0
@@ -61,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
+	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
 	hurt_animation_remaining = maxf(0.0, hurt_animation_remaining - delta)
 	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
@@ -144,7 +146,7 @@ func player_dash_step(delta: float) -> void:
 
 
 func _try_start_attack(climbing: bool) -> void:
-	if attack_cooldown_remaining > 0.0 or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0 or hurt_animation_remaining > 0.0 or climbing:
+	if attack_cooldown_remaining > 0.0 or empty_swing_lock_remaining > 0.0 or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0 or hurt_animation_remaining > 0.0 or climbing:
 		return
 	attack_cooldown_remaining = attack_interval
 	is_attacking = true
@@ -160,12 +162,22 @@ func _update_attack() -> void:
 	if not hit_frame_active:
 		return
 	for hitbox in attack_area.get_overlapping_areas():
-		var target := hitbox.get_parent()
+		var target := hitbox.get_parent() as Node2D
+		if not is_instance_valid(target):
+			continue
 		var target_id := target.get_instance_id()
-		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage"):
+		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage") and not _is_attack_blocked(target):
 			attacked_target_ids[target_id] = true
 			target.call("take_damage", attack_damage)
 			combat_remaining = 3.0
+
+
+func _is_attack_blocked(target: Node2D) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(global_position, target.global_position)
+	query.collision_mask = collision_mask
+	query.collide_with_areas = false
+	query.exclude = [get_rid()]
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _update_locomotion_animation(horizontal: float) -> void:
@@ -192,6 +204,8 @@ func _update_locomotion_animation(horizontal: float) -> void:
 
 func _on_sprite_animation_finished() -> void:
 	if body_visual.animation == "attack":
+		if attacked_target_ids.is_empty():
+			empty_swing_lock_remaining = 0.15
 		_cancel_attack()
 		_update_locomotion_animation(Input.get_axis("move_left", "move_right"))
 
@@ -203,7 +217,7 @@ func _cancel_attack() -> void:
 
 func _update_attack_position() -> void:
 	if is_instance_valid(attack_area):
-		attack_area.position.x = 28.0 * facing
+		attack_area.position.x = 25.0 * facing
 
 
 func take_damage(amount: int) -> bool:
