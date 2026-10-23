@@ -1,0 +1,872 @@
+[gd_scene format=3 uid="uid://6pgwmxdteafh"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8dowh"]
+size = Vector2(320, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_eilq1"]
+size = Vector2(800, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v6qmt"]
+size = Vector2(240, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_71w1i"]
+size = Vector2(400, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0kyyj"]
+size = Vector2(112, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ct1b7"]
+size = Vector2(400, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j57kg"]
+size = Vector2(160, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_5txac"]
+size = Vector2(1280, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mwbeh"]
+size = Vector2(144, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_iswir"]
+size = Vector2(480, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
+size = Vector2(32, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_858gt"]
+size = Vector2(64, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6f86f"]
+size = Vector2(96, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w5fb7"]
+size = Vector2(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_18kvw"]
+size = Vector2(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jusv5"]
+size = Vector2(128, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1t1u2"]
+size = Vector2(400, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_txw6a"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p2ltp"]
+size = Vector2(64, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_llvlt"]
+size = Vector2(64, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qxan1"]
+size = Vector2(64, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nb786"]
+size = Vector2(128, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_017x6"]
+size = Vector2(128, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ilv7j"]
+size = Vector2(32, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qs4xt"]
+size = Vector2(32, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pkijm"]
+size = Vector2(480, 32)
+
+[node name="level_forest" type="Node2D" unique_id=2040196073]
+
+[node name="Floors" type="Node2D" parent="." unique_id=1513200820]
+
+[node name="T01" type="ColorRect" parent="Floors" unique_id=562063710]
+offset_top = 192.0
+offset_right = 320.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T04" type="ColorRect" parent="Floors" unique_id=1242768734]
+offset_left = 320.0
+offset_top = 192.0
+offset_right = 1120.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T06" type="ColorRect" parent="Floors" unique_id=743217709]
+offset_left = 1120.0
+offset_top = 192.0
+offset_right = 1360.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T09" type="ColorRect" parent="Floors" unique_id=1737076780]
+offset_left = 1360.0
+offset_top = 96.0
+offset_right = 1760.0
+offset_bottom = 112.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T11" type="ColorRect" parent="Floors" unique_id=2055853651]
+offset_left = 1648.0
+offset_top = 96.0
+offset_right = 1760.0
+offset_bottom = 112.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T12" type="ColorRect" parent="Floors" unique_id=1513370560]
+offset_left = 1360.0
+offset_top = 240.0
+offset_right = 1760.0
+offset_bottom = 256.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T14" type="ColorRect" parent="Floors" unique_id=853750835]
+offset_left = 1760.0
+offset_top = 192.0
+offset_right = 1920.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T15" type="ColorRect" parent="Floors" unique_id=1082858246]
+offset_left = 1920.0
+offset_top = 192.0
+offset_right = 3200.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T20" type="ColorRect" parent="Floors" unique_id=1752663759]
+offset_left = 3136.0
+offset_top = 192.0
+offset_right = 3280.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T21" type="ColorRect" parent="Floors" unique_id=478588995]
+offset_left = 3280.0
+offset_top = 192.0
+offset_right = 3760.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T01_fl" type="Node2D" parent="Floors" unique_id=2041136808]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T01_fl" unique_id=2092440057]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T01_fl/StaticBody2D" unique_id=1064348347]
+position = Vector2(160, 200)
+shape = SubResource("RectangleShape2D_8dowh")
+
+[node name="T04_fl" type="Node2D" parent="Floors" unique_id=1102997625]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T04_fl" unique_id=183368305]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T04_fl/StaticBody2D" unique_id=2095778215]
+position = Vector2(720, 200)
+shape = SubResource("RectangleShape2D_eilq1")
+
+[node name="T06_fl" type="Node2D" parent="Floors" unique_id=1676157267]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T06_fl" unique_id=689280637]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T06_fl/StaticBody2D" unique_id=1580613291]
+position = Vector2(1240, 200)
+shape = SubResource("RectangleShape2D_v6qmt")
+
+[node name="T09_fl" type="Node2D" parent="Floors" unique_id=2454375]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T09_fl" unique_id=1032815392]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T09_fl/StaticBody2D" unique_id=1268520550]
+position = Vector2(1560, 104)
+shape = SubResource("RectangleShape2D_71w1i")
+
+[node name="T11_fl" type="Node2D" parent="Floors" unique_id=1659903444]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T11_fl" unique_id=1962697365]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T11_fl/StaticBody2D" unique_id=347342809]
+position = Vector2(1704, 104)
+shape = SubResource("RectangleShape2D_0kyyj")
+
+[node name="T12_fl" type="Node2D" parent="Floors" unique_id=1694650801]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T12_fl" unique_id=1394509094]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T12_fl/StaticBody2D" unique_id=801298368]
+position = Vector2(1560, 248)
+shape = SubResource("RectangleShape2D_ct1b7")
+
+[node name="T14_fl" type="Node2D" parent="Floors" unique_id=2086608300]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T14_fl" unique_id=31345835]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T14_fl/StaticBody2D" unique_id=1681018445]
+position = Vector2(1840, 200)
+shape = SubResource("RectangleShape2D_j57kg")
+
+[node name="T15_fl" type="Node2D" parent="Floors" unique_id=1943838118]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T15_fl" unique_id=2126208202]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T15_fl/StaticBody2D" unique_id=1325819821]
+position = Vector2(2560, 200)
+shape = SubResource("RectangleShape2D_5txac")
+
+[node name="T20_fl" type="Node2D" parent="Floors" unique_id=1000255755]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T20_fl" unique_id=65767512]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T20_fl/StaticBody2D" unique_id=1461577178]
+position = Vector2(3208, 200)
+shape = SubResource("RectangleShape2D_mwbeh")
+
+[node name="T21_fl" type="Node2D" parent="Floors" unique_id=289864963]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/T21_fl" unique_id=1864280615]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/T21_fl/StaticBody2D" unique_id=2022321453]
+position = Vector2(3520, 200)
+shape = SubResource("RectangleShape2D_iswir")
+
+[node name="Walls" type="Node2D" parent="." unique_id=1895304406]
+visible = false
+
+[node name="T02" type="Node2D" parent="Walls" unique_id=1694950780]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T02" unique_id=425295923]
+offset_left = -32.0
+offset_bottom = 224.0
+color = Color(0.67279404, 0.43050703, 0.12672204, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T02" unique_id=820343469]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T02/StaticBody2D" unique_id=1647930441]
+position = Vector2(-16, 112)
+shape = SubResource("RectangleShape2D_7vhhs")
+
+[node name="T03" type="Node2D" parent="Walls" unique_id=923803506]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T03" unique_id=1125678400]
+offset_left = 256.0
+offset_top = 160.0
+offset_right = 320.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T03" unique_id=537186031]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T03/StaticBody2D" unique_id=318913254]
+position = Vector2(288, 176)
+shape = SubResource("RectangleShape2D_858gt")
+
+[node name="T05" type="Node2D" parent="Walls" unique_id=1413426581]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T05" unique_id=1560197641]
+offset_left = 640.0
+offset_top = 128.0
+offset_right = 736.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T05" unique_id=174024093]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T05/StaticBody2D" unique_id=1289051489]
+position = Vector2(688, 160)
+shape = SubResource("RectangleShape2D_6f86f")
+
+[node name="T07" type="Node2D" parent="Walls" unique_id=1560941699]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T07" unique_id=1767429099]
+offset_left = 1280.0
+offset_top = 128.0
+offset_right = 1344.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T07" unique_id=1643139704]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T07/StaticBody2D" unique_id=1449856380]
+position = Vector2(1312, 160)
+shape = SubResource("RectangleShape2D_w5fb7")
+
+[node name="T08" type="Node2D" parent="Walls" unique_id=1292579282]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T08" unique_id=866165198]
+offset_left = 1344.0
+offset_top = 64.0
+offset_right = 1408.0
+offset_bottom = 128.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T08" unique_id=876941218]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T08/StaticBody2D" unique_id=714107379]
+position = Vector2(1376, 96)
+shape = SubResource("RectangleShape2D_18kvw")
+
+[node name="T10" type="Node2D" parent="Walls" unique_id=52625904]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T10" unique_id=2079455492]
+offset_left = 1520.0
+offset_top = 160.0
+offset_right = 1648.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T10" unique_id=367743174]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T10/StaticBody2D" unique_id=1223538750]
+position = Vector2(1584, 176)
+shape = SubResource("RectangleShape2D_jusv5")
+
+[node name="T13" type="Node2D" parent="Walls" unique_id=1962232151]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T13" unique_id=432373862]
+offset_left = 1360.0
+offset_top = 192.0
+offset_right = 1760.0
+offset_bottom = 240.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T13" unique_id=899145708]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T13/StaticBody2D" unique_id=222133888]
+position = Vector2(1560, 216)
+shape = SubResource("RectangleShape2D_1t1u2")
+
+[node name="T16" type="Node2D" parent="Walls" unique_id=733119534]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T16" unique_id=1085499667]
+offset_left = 2400.0
+offset_top = 128.0
+offset_right = 2480.0
+offset_bottom = 144.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T16" unique_id=1702691724]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T16/StaticBody2D" unique_id=1671164290]
+position = Vector2(2440, 136)
+shape = SubResource("RectangleShape2D_txw6a")
+
+[node name="T17" type="Node2D" parent="Walls" unique_id=976723836]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T17" unique_id=93704576]
+offset_left = 2080.0
+offset_top = 128.0
+offset_right = 2144.0
+offset_bottom = 144.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T17" unique_id=1413337770]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T17/StaticBody2D" unique_id=2107997555]
+position = Vector2(2112, 136)
+shape = SubResource("RectangleShape2D_p2ltp")
+
+[node name="T18" type="Node2D" parent="Walls" unique_id=2035873893]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T18" unique_id=1829315121]
+offset_left = 2240.0
+offset_top = 64.0
+offset_right = 2304.0
+offset_bottom = 80.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T18" unique_id=1506040051]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T18/StaticBody2D" unique_id=502265182]
+position = Vector2(2272, 72)
+shape = SubResource("RectangleShape2D_llvlt")
+
+[node name="T19" type="Node2D" parent="Walls" unique_id=1007041985]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T19" unique_id=1322751406]
+offset_left = 2480.0
+offset_top = 64.0
+offset_right = 2544.0
+offset_bottom = 80.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T19" unique_id=332807663]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T19/StaticBody2D" unique_id=837493612]
+position = Vector2(2512, 72)
+shape = SubResource("RectangleShape2D_qxan1")
+
+[node name="T22" type="Node2D" parent="Walls" unique_id=1962125387]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T22" unique_id=22946254]
+offset_left = 3280.0
+offset_top = 128.0
+offset_right = 3408.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T22" unique_id=1904222327]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T22/StaticBody2D" unique_id=1655213222]
+position = Vector2(3344, 160)
+shape = SubResource("RectangleShape2D_nb786")
+
+[node name="T23" type="Node2D" parent="Walls" unique_id=2009914324]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T23" unique_id=1251169383]
+offset_left = 3632.0
+offset_top = 128.0
+offset_right = 3760.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T23" unique_id=219270780]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T23/StaticBody2D" unique_id=976118650]
+position = Vector2(3696, 160)
+shape = SubResource("RectangleShape2D_017x6")
+
+[node name="T24" type="Node2D" parent="Walls" unique_id=333525482]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T24" unique_id=462046545]
+offset_left = 3248.0
+offset_right = 3280.0
+offset_bottom = 224.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T24" unique_id=107502233]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T24/StaticBody2D" unique_id=2132386042]
+position = Vector2(3264, 112)
+shape = SubResource("RectangleShape2D_ilv7j")
+
+[node name="T25" type="Node2D" parent="Walls" unique_id=1204031484]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T25" unique_id=1415250072]
+offset_left = 3760.0
+offset_right = 3792.0
+offset_bottom = 224.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T25" unique_id=1259804280]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T25/StaticBody2D" unique_id=1057644968]
+position = Vector2(3776, 112)
+shape = SubResource("RectangleShape2D_qs4xt")
+
+[node name="T26" type="Node2D" parent="Walls" unique_id=298743578]
+
+[node name="ColorRect" type="ColorRect" parent="Walls/T26" unique_id=1810435947]
+offset_left = 3280.0
+offset_right = 3760.0
+offset_bottom = 32.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Walls/T26" unique_id=62016745]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/T26/StaticBody2D" unique_id=287487024]
+position = Vector2(3520, 16)
+shape = SubResource("RectangleShape2D_pkijm")
+
+[node name="Instances" type="Node2D" parent="." unique_id=1444182635]
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
+
+[node name="FarParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=183485071]
+
+[node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
+
+[node name="EnemyMarkers" type="Node2D" parent="." unique_id=1882500056]
+
+[node name="SpawnedItems" type="Node2D" parent="." unique_id=459474008]
+
+[node name="Test_Collision" type="Node2D" parent="." unique_id=1851610838]
+
+[node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1273825243]
+
+[node name="T01" type="ColorRect" parent="Test_Collision/Floors" unique_id=17060015]
+offset_top = 192.0
+offset_right = 320.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T04" type="ColorRect" parent="Test_Collision/Floors" unique_id=1416023573]
+offset_left = 320.0
+offset_top = 192.0
+offset_right = 1120.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T06" type="ColorRect" parent="Test_Collision/Floors" unique_id=1390696307]
+offset_left = 1120.0
+offset_top = 192.0
+offset_right = 1360.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T09" type="ColorRect" parent="Test_Collision/Floors" unique_id=768522000]
+offset_left = 1360.0
+offset_top = 96.0
+offset_right = 1760.0
+offset_bottom = 112.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T11" type="ColorRect" parent="Test_Collision/Floors" unique_id=846743034]
+offset_left = 1648.0
+offset_top = 96.0
+offset_right = 1760.0
+offset_bottom = 112.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T12" type="ColorRect" parent="Test_Collision/Floors" unique_id=991061109]
+offset_left = 1360.0
+offset_top = 240.0
+offset_right = 1760.0
+offset_bottom = 256.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T14" type="ColorRect" parent="Test_Collision/Floors" unique_id=97832890]
+offset_left = 1760.0
+offset_top = 192.0
+offset_right = 1920.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T15" type="ColorRect" parent="Test_Collision/Floors" unique_id=190311934]
+offset_left = 1920.0
+offset_top = 192.0
+offset_right = 3200.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T20" type="ColorRect" parent="Test_Collision/Floors" unique_id=286132106]
+offset_left = 3136.0
+offset_top = 192.0
+offset_right = 3280.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T21" type="ColorRect" parent="Test_Collision/Floors" unique_id=2084294524]
+offset_left = 3280.0
+offset_top = 192.0
+offset_right = 3760.0
+offset_bottom = 208.0
+color = Color(0.304135, 0.53650266, 0.21640149, 1)
+
+[node name="T01_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=1461404584]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T01_fl" unique_id=40443044]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T01_fl/StaticBody2D" unique_id=1855127872]
+position = Vector2(160, 200)
+shape = SubResource("RectangleShape2D_8dowh")
+
+[node name="T04_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=2121846966]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T04_fl" unique_id=374350131]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T04_fl/StaticBody2D" unique_id=816682786]
+position = Vector2(720, 200)
+shape = SubResource("RectangleShape2D_eilq1")
+
+[node name="T06_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=754982597]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T06_fl" unique_id=372711773]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T06_fl/StaticBody2D" unique_id=324731165]
+position = Vector2(1240, 200)
+shape = SubResource("RectangleShape2D_v6qmt")
+
+[node name="T09_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=1169911797]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T09_fl" unique_id=202163808]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T09_fl/StaticBody2D" unique_id=48132256]
+position = Vector2(1560, 104)
+shape = SubResource("RectangleShape2D_71w1i")
+
+[node name="T11_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=791163125]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T11_fl" unique_id=1345465971]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T11_fl/StaticBody2D" unique_id=247779958]
+position = Vector2(1704, 104)
+shape = SubResource("RectangleShape2D_0kyyj")
+
+[node name="T12_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=585872424]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T12_fl" unique_id=1820616290]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T12_fl/StaticBody2D" unique_id=1815389335]
+position = Vector2(1560, 248)
+shape = SubResource("RectangleShape2D_ct1b7")
+
+[node name="T14_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=1030217823]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T14_fl" unique_id=1477373900]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T14_fl/StaticBody2D" unique_id=585822634]
+position = Vector2(1840, 200)
+shape = SubResource("RectangleShape2D_j57kg")
+
+[node name="T15_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=1713361385]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T15_fl" unique_id=779033348]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T15_fl/StaticBody2D" unique_id=1004120979]
+position = Vector2(2560, 200)
+shape = SubResource("RectangleShape2D_5txac")
+
+[node name="T20_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=711380327]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T20_fl" unique_id=354334568]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T20_fl/StaticBody2D" unique_id=223243129]
+position = Vector2(3208, 200)
+shape = SubResource("RectangleShape2D_mwbeh")
+
+[node name="T21_fl" type="Node2D" parent="Test_Collision/Floors" unique_id=369923601]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/T21_fl" unique_id=627768428]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/T21_fl/StaticBody2D" unique_id=791165971]
+position = Vector2(3520, 200)
+shape = SubResource("RectangleShape2D_iswir")
+
+[node name="Walls" type="Node2D" parent="Test_Collision" unique_id=220510473]
+
+[node name="T02" type="Node2D" parent="Test_Collision/Walls" unique_id=1163187009]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T02" unique_id=1732962250]
+offset_left = -32.0
+offset_bottom = 224.0
+color = Color(0.67279404, 0.43050703, 0.12672204, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T02" unique_id=22239077]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T02/StaticBody2D" unique_id=2071382577]
+position = Vector2(-16, 112)
+shape = SubResource("RectangleShape2D_7vhhs")
+
+[node name="T03" type="Node2D" parent="Test_Collision/Walls" unique_id=953197331]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T03" unique_id=1813418509]
+offset_left = 256.0
+offset_top = 160.0
+offset_right = 320.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T03" unique_id=1193999670]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T03/StaticBody2D" unique_id=1689065037]
+position = Vector2(288, 176)
+shape = SubResource("RectangleShape2D_858gt")
+
+[node name="T05" type="Node2D" parent="Test_Collision/Walls" unique_id=193527249]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T05" unique_id=799551543]
+offset_left = 640.0
+offset_top = 128.0
+offset_right = 736.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T05" unique_id=1808147291]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T05/StaticBody2D" unique_id=329513908]
+position = Vector2(688, 160)
+shape = SubResource("RectangleShape2D_6f86f")
+
+[node name="T07" type="Node2D" parent="Test_Collision/Walls" unique_id=987648715]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T07" unique_id=1599252217]
+offset_left = 1280.0
+offset_top = 128.0
+offset_right = 1344.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T07" unique_id=501134671]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T07/StaticBody2D" unique_id=942348015]
+position = Vector2(1312, 160)
+shape = SubResource("RectangleShape2D_w5fb7")
+
+[node name="T08" type="Node2D" parent="Test_Collision/Walls" unique_id=757897257]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T08" unique_id=953583749]
+offset_left = 1344.0
+offset_top = 64.0
+offset_right = 1408.0
+offset_bottom = 128.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T08" unique_id=468803282]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T08/StaticBody2D" unique_id=271085986]
+position = Vector2(1376, 96)
+shape = SubResource("RectangleShape2D_18kvw")
+
+[node name="T10" type="Node2D" parent="Test_Collision/Walls" unique_id=69288342]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T10" unique_id=1997898261]
+offset_left = 1520.0
+offset_top = 160.0
+offset_right = 1648.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T10" unique_id=719097099]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T10/StaticBody2D" unique_id=272998057]
+position = Vector2(1584, 176)
+shape = SubResource("RectangleShape2D_jusv5")
+
+[node name="T13" type="Node2D" parent="Test_Collision/Walls" unique_id=1268821355]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T13" unique_id=1736400066]
+offset_left = 1360.0
+offset_top = 192.0
+offset_right = 1760.0
+offset_bottom = 240.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T13" unique_id=144570967]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T13/StaticBody2D" unique_id=1800195807]
+position = Vector2(1560, 216)
+shape = SubResource("RectangleShape2D_1t1u2")
+
+[node name="T16" type="Node2D" parent="Test_Collision/Walls" unique_id=275445268]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T16" unique_id=316871344]
+offset_left = 2400.0
+offset_top = 128.0
+offset_right = 2480.0
+offset_bottom = 144.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T16" unique_id=1545061280]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T16/StaticBody2D" unique_id=1675354792]
+position = Vector2(2440, 136)
+shape = SubResource("RectangleShape2D_txw6a")
+
+[node name="T17" type="Node2D" parent="Test_Collision/Walls" unique_id=1302387310]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T17" unique_id=1326035420]
+offset_left = 2080.0
+offset_top = 128.0
+offset_right = 2144.0
+offset_bottom = 144.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T17" unique_id=359213006]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T17/StaticBody2D" unique_id=310092942]
+position = Vector2(2112, 136)
+shape = SubResource("RectangleShape2D_p2ltp")
+
+[node name="T18" type="Node2D" parent="Test_Collision/Walls" unique_id=120029675]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T18" unique_id=1063451265]
+offset_left = 2240.0
+offset_top = 64.0
+offset_right = 2304.0
+offset_bottom = 80.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T18" unique_id=1226379239]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T18/StaticBody2D" unique_id=402461725]
+position = Vector2(2272, 72)
+shape = SubResource("RectangleShape2D_llvlt")
+
+[node name="T19" type="Node2D" parent="Test_Collision/Walls" unique_id=35997656]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T19" unique_id=2121383484]
+offset_left = 2480.0
+offset_top = 64.0
+offset_right = 2544.0
+offset_bottom = 80.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T19" unique_id=1186114497]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T19/StaticBody2D" unique_id=233307634]
+position = Vector2(2512, 72)
+shape = SubResource("RectangleShape2D_qxan1")
+
+[node name="T22" type="Node2D" parent="Test_Collision/Walls" unique_id=1938188159]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T22" unique_id=1198593538]
+offset_left = 3280.0
+offset_top = 128.0
+offset_right = 3408.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T22" unique_id=338865142]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T22/StaticBody2D" unique_id=827733615]
+position = Vector2(3344, 160)
+shape = SubResource("RectangleShape2D_nb786")
+
+[node name="T23" type="Node2D" parent="Test_Collision/Walls" unique_id=1101778510]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T23" unique_id=1871850713]
+offset_left = 3632.0
+offset_top = 128.0
+offset_right = 3760.0
+offset_bottom = 192.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T23" unique_id=518071215]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T23/StaticBody2D" unique_id=1433880246]
+position = Vector2(3696, 160)
+shape = SubResource("RectangleShape2D_017x6")
+
+[node name="T24" type="Node2D" parent="Test_Collision/Walls" unique_id=932094317]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T24" unique_id=708941012]
+offset_left = 3248.0
+offset_right = 3280.0
+offset_bottom = 224.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T24" unique_id=875178299]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T24/StaticBody2D" unique_id=1280567360]
+position = Vector2(3264, 112)
+shape = SubResource("RectangleShape2D_ilv7j")
+
+[node name="T25" type="Node2D" parent="Test_Collision/Walls" unique_id=2140339929]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T25" unique_id=76474652]
+offset_left = 3760.0
+offset_right = 3792.0
+offset_bottom = 224.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T25" unique_id=2000269184]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T25/StaticBody2D" unique_id=1509277785]
+position = Vector2(3776, 112)
+shape = SubResource("RectangleShape2D_qs4xt")
+
+[node name="T26" type="Node2D" parent="Test_Collision/Walls" unique_id=1289569885]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/T26" unique_id=75211720]
+offset_left = 3280.0
+offset_right = 3760.0
+offset_bottom = 32.0
+color = Color(0.6745098, 0.43137255, 0.1254902, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/T26" unique_id=67837250]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/T26/StaticBody2D" unique_id=757354953]
+position = Vector2(3520, 16)
+shape = SubResource("RectangleShape2D_pkijm")

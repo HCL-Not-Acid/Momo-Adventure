@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://v3ni6nkwg1qf"]
+
+[node name="ChestNormal" type="Node2D" unique_id=1693349430]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1378936613]
+offset_right = 64.0
+offset_bottom = 48.0
+color = Color(0.7878299, 0.45751524, 0.15952432, 1)
+
+[node name="Area2D" type="Area2D" parent="." unique_id=636048279]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1329703044]
