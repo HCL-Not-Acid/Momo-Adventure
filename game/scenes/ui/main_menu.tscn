@@ -1,0 +1,260 @@
+[gd_scene format=3 uid="uid://chj017cwsrsqy"]
+
+[ext_resource type="Script" uid="uid://dhyu0e78yrdjn" path="res://scenes/ui/main_menu.gd" id="1_main"]
+[ext_resource type="Texture2D" uid="uid://dlxs0cx5mcas6" path="res://assets/backgrounds/bg_main_menu.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://dp35sfxtf1yjj" path="res://assets/ui/ui_title_logo.png" id="3_logo"]
+[ext_resource type="Texture2D" uid="uid://dcjonhm65rq4h" path="res://assets/ui/ui_btn_start.png" id="4_start"]
+[ext_resource type="Texture2D" uid="uid://c6ybch6un6iec" path="res://assets/ui/ui_btn_quit.png" id="5_quit"]
+[ext_resource type="Texture2D" uid="uid://dj1xpu367jd5d" path="res://assets/ui/ui_btn_settings.png" id="6_settings"]
+[ext_resource type="Texture2D" uid="uid://dpnrbhbav56no" path="res://assets/ui/ui_btn_close.png" id="7b_close"]
+[ext_resource type="Texture2D" uid="uid://df5rw8laab4r7" path="res://assets/ui/ui_panel_settings.png" id="7_panel"]
+[ext_resource type="Texture2D" uid="uid://c35ahhdsp8ojq" path="res://assets/ui/ui_toggle_on.png" id="8_tog_on"]
+[ext_resource type="Texture2D" uid="uid://ctej7q6g1byqn" path="res://assets/ui/ui_slider_vol.png" id="10_slider"]
+[ext_resource type="Texture2D" uid="uid://b646cob2e37bw" path="res://assets/ui/ui_slider_fill.png" id="11_fill"]
+
+[node name="MainMenu" type="Control" unique_id=1888726003]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1186208650]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+
+[node name="TitleLogo" type="TextureRect" parent="." unique_id=256338939]
+custom_minimum_size = Vector2(280, 104)
+layout_mode = 1
+offset_left = 220.0
+offset_top = 24.0
+offset_right = 500.0
+offset_bottom = 128.0
+grow_horizontal = 0
+grow_vertical = 0
+texture = ExtResource("3_logo")
+expand_mode = 1
+
+[node name="StartBtn" type="TextureRect" parent="." unique_id=2003465455]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 1
+offset_left = 340.0
+offset_top = 170.0
+offset_right = 520.0
+offset_bottom = 230.0
+mouse_filter = 0
+texture = ExtResource("4_start")
+expand_mode = 1
+
+[node name="QuitBtn" type="TextureRect" parent="." unique_id=1504413003]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 1
+offset_left = 330.0
+offset_top = 235.0
+offset_right = 525.0
+offset_bottom = 305.0
+mouse_filter = 0
+texture = ExtResource("5_quit")
+expand_mode = 1
+
+[node name="SettingsBtn" type="TextureRect" parent="." unique_id=187588618]
+custom_minimum_size = Vector2(35, 40)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = 55.0
+grow_horizontal = 0
+mouse_filter = 0
+texture = ExtResource("6_settings")
+expand_mode = 1
+
+[node name="SettingsPanel" type="Control" parent="." unique_id=1027053833]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -130.0
+offset_right = 180.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelBg" type="TextureRect" parent="SettingsPanel" unique_id=1025770951]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -15.0
+offset_top = 10.0
+offset_right = 25.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("7_panel")
+expand_mode = 1
+
+[node name="CloseBtn" type="TextureRect" parent="SettingsPanel" unique_id=13173955]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = 35.0
+offset_right = 15.0
+offset_bottom = 75.0
+grow_horizontal = 0
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+texture = ExtResource("7b_close")
+expand_mode = 1
+
+[node name="SfxLabel" type="Label" parent="SettingsPanel" unique_id=911948405]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 76.0
+offset_right = 100.0
+offset_bottom = 99.0
+text = "音效"
+
+[node name="SfxRow" type="Control" parent="SettingsPanel" unique_id=158460683]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 40.0
+offset_top = 74.0
+offset_right = 320.0
+offset_bottom = 134.0
+
+[node name="SfxToggle" type="TextureRect" parent="SettingsPanel/SfxRow" unique_id=592578168]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 1
+offset_left = 30.0
+offset_right = 90.0
+offset_bottom = 30.0
+mouse_filter = 0
+texture = ExtResource("8_tog_on")
+expand_mode = 1
+
+[node name="SfxSlider" type="Control" parent="SettingsPanel/SfxRow" unique_id=103325192]
+layout_mode = 1
+anchors_preset = 0
+offset_top = 28.0
+offset_right = 280.0
+offset_bottom = 52.0
+
+[node name="SliderBg" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=359748972]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("10_slider")
+expand_mode = 1
+
+[node name="Fill" type="TextureRect" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1280093934]
+layout_mode = 1
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 70.0
+offset_bottom = 18.0
+texture = ExtResource("11_fill")
+expand_mode = 1
+
+[node name="HSlider" type="HSlider" parent="SettingsPanel/SfxRow/SfxSlider" unique_id=1460608204]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=335579630]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 177.0
+offset_right = 100.0
+offset_bottom = 200.0
+text = "音乐"
+
+[node name="MusicRow" type="Control" parent="SettingsPanel" unique_id=1336953324]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 40.0
+offset_top = 176.0
+offset_right = 320.0
+offset_bottom = 236.0
+
+[node name="MusicToggle" type="TextureRect" parent="SettingsPanel/MusicRow" unique_id=1987922974]
+custom_minimum_size = Vector2(65, 30)
+layout_mode = 1
+offset_left = 30.0
+offset_right = 95.0
+offset_bottom = 31.0
+mouse_filter = 0
+texture = ExtResource("8_tog_on")
+expand_mode = 1
+
+[node name="MusicSlider" type="Control" parent="SettingsPanel/MusicRow" unique_id=1645646108]
+layout_mode = 1
+anchors_preset = 0
+offset_top = 28.0
+offset_right = 280.0
+offset_bottom = 52.0
+
+[node name="SliderBg" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=93349652]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("10_slider")
+expand_mode = 1
+
+[node name="Fill" type="TextureRect" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=134932810]
+layout_mode = 1
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 68.0
+offset_bottom = 18.0
+texture = ExtResource("11_fill")
+expand_mode = 1
+
+[node name="HSlider" type="HSlider" parent="SettingsPanel/MusicRow/MusicSlider" unique_id=147616752]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[connection signal="gui_input" from="StartBtn" to="." method="_on_start_gui_input"]
+[connection signal="gui_input" from="QuitBtn" to="." method="_on_quit_gui_input"]
+[connection signal="gui_input" from="SettingsBtn" to="." method="_on_settings_gui_input"]
+[connection signal="gui_input" from="SettingsPanel/CloseBtn" to="." method="_on_settings_close_gui"]
+[connection signal="gui_input" from="SettingsPanel/SfxRow/SfxToggle" to="." method="_on_sfx_toggle_gui"]
+[connection signal="gui_input" from="SettingsPanel/MusicRow/MusicToggle" to="." method="_on_music_toggle_gui"]
