@@ -1,8 +1,5 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
-[ext_resource type="Script" uid="uid://c402oc44h0a50" path="res://scenes/forest_level/player.gd" id="1_e5e1o"]
-[ext_resource type="Texture2D" uid="uid://buage1is7tvf8" path="res://assets/sprites/enemies/fox_spirit_idle.png" id="2_0bth5"]
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8dowh"]
 size = Vector2(320, 16)
 
@@ -80,9 +77,6 @@ size = Vector2(32, 224)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pkijm"]
 size = Vector2(480, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_oxy3w"]
-size = Vector2(32, 32)
 
 [node name="level_forest" type="Node2D" unique_id=2040196073]
 
@@ -482,23 +476,6 @@ shape = SubResource("RectangleShape2D_pkijm")
 [node name="FarParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=183485071]
 
 [node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
-
-[node name="Player" type="CharacterBody2D" parent="." unique_id=1460607639]
-position = Vector2(16, 160)
-script = ExtResource("1_e5e1o")
-
-[node name="Sprite2D" type="Sprite2D" parent="Player" unique_id=498407091]
-scale = Vector2(0.1, 0.139)
-texture = ExtResource("2_0bth5")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1661702036]
-shape = SubResource("RectangleShape2D_oxy3w")
-debug_color = Color(0, 0.6, 0.69803923, 1)
-
-[node name="Camera2D" type="Camera2D" parent="Player" unique_id=946182618]
-position = Vector2(-16, -160)
-offset = Vector2(160, 178)
-limit_enabled = false
 
 [node name="EnemyMarkers" type="Node2D" parent="." unique_id=1882500056]
 
