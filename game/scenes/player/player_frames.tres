@@ -1,0 +1,100 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://b1cu25yjsua2o"]
+
+[ext_resource type="Texture2D" uid="uid://bakgy5ivfii0k" path="res://assets/sprites/player/player_idle.png" id="1_idle"]
+[ext_resource type="Texture2D" uid="uid://byd1nunc0704" path="res://assets/sprites/player/player_run_spritesheet.png" id="2_run"]
+[ext_resource type="Texture2D" uid="uid://bb4wtus8ddelo" path="res://assets/sprites/player/player_attack_sword_spritesheet.png" id="3_attack"]
+[ext_resource type="Texture2D" uid="uid://cymhx6sfl8pr3" path="res://assets/sprites/player/player_jump.png" id="4_jump"]
+[ext_resource type="Texture2D" uid="uid://def8rtwqucxa8" path="res://assets/sprites/player/player_hurt.png" id="5_hurt"]
+
+[sub_resource type="AtlasTexture" id="Attack0"]
+atlas = ExtResource("3_attack")
+region = Rect2(0, 0, 591, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack1"]
+atlas = ExtResource("3_attack")
+region = Rect2(591, 0, 591, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Attack2"]
+atlas = ExtResource("3_attack")
+region = Rect2(1182, 0, 592, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Run0"]
+atlas = ExtResource("2_run")
+region = Rect2(0, 0, 443, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Run1"]
+atlas = ExtResource("2_run")
+region = Rect2(443, 0, 444, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Run2"]
+atlas = ExtResource("2_run")
+region = Rect2(887, 0, 443, 887)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Run3"]
+atlas = ExtResource("2_run")
+region = Rect2(1330, 0, 444, 887)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Attack0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Attack1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Attack2")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_hurt")
+}],
+"loop": 1,
+"name": &"hurt",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_idle")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_jump")
+}],
+"loop": 1,
+"name": &"jump",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Run0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Run1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Run2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Run3")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 9.0
+}]
