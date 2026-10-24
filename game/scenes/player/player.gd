@@ -7,7 +7,7 @@ signal notice_requested(message: String)
 signal died
 
 @export var move_speed := 180.0
-@export var jump_speed := -350.0
+@export var jump_speed := -300.0
 @export var gravity := 980.0
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0
