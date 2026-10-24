@@ -8,9 +8,9 @@ extends Area2D
 signal item_picked(item_id: String, amount: int)
 
 const TEX_BY_ITEM := {
-	"coin": preload("res://scenes/combat/gfx/item_coin.png"),
-	"xp_shard": preload("res://scenes/combat/gfx/item_xp.png"),
-	"health_potion": preload("res://scenes/combat/gfx/item_potion.png"),
+	"coin": preload("res://assets/sprites/items/item_coin.png"),
+	"xp_shard": preload("res://assets/sprites/items/item_xp.png"),
+	"health_potion": preload("res://assets/sprites/items/item_potion.png"),
 }
 # 各物品显示缩放（源图尺寸不一，统一显示到 ~16~20px）
 const SCALE_BY_ITEM := {

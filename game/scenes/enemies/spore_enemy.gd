@@ -32,15 +32,18 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 @export var move_speed: float = 25.0     # 朝玩家靠近的速度
 @export var aggro_range: float = 800.0   # 只要玩家在这个范围就一直追（设大=整关都追）
 @export var stop_distance: float = 50.0    # 贴脸这个距离才停，否则一直朝玩家蹦过来
+@export var gravity: float = 980.0
+@export var hop_velocity: float = -500.0  # 撞墙时向上跳，爬上平台
+@export var touch_damage: int = 10        # 玩家碰到蘑菇时受到的伤害
 
-# --- 贴图（占位，蒋子卓的正式 spritesheet 到位后替换）---
-const TEX_IDLE := preload("res://scenes/enemies/gfx/spore_idle.png")
-const TEX_WINDUP := preload("res://scenes/enemies/gfx/spore_windup.png")
-const TEX_HURT := preload("res://scenes/enemies/gfx/spore_hurt.png")
+# --- 贴图（蒋子卓正式分帧，位于 assets/sprites/enemies/）---
+const TEX_IDLE := preload("res://assets/sprites/enemies/spore_idle.png")
+const TEX_WINDUP := preload("res://assets/sprites/enemies/spore_windup.png")
+const TEX_HURT := preload("res://assets/sprites/enemies/spore_hurt.png")
 const TEX_DEATH := [
-	preload("res://scenes/enemies/gfx/spore_death_0.png"),
-	preload("res://scenes/enemies/gfx/spore_death_1.png"),
-	preload("res://scenes/enemies/gfx/spore_death_2.png"),
+	preload("res://assets/sprites/enemies/spore_death_0.png"),
+	preload("res://assets/sprites/enemies/spore_death_1.png"),
+	preload("res://assets/sprites/enemies/spore_death_2.png"),
 ]
 
 const BULLET_SCENE := preload("res://scenes/combat/spore_bullet.tscn")
@@ -68,7 +71,11 @@ func _physics_process(delta: float) -> void:
 	if _cooldown_left > 0.0:
 		_cooldown_left -= delta
 
-	velocity = Vector2.ZERO
+	# 重力：站地面时不额外加速，悬空时下落
+	if not is_on_floor():
+		velocity.y += gravity * delta
+	else:
+		velocity.y = 0.0
 
 	# 一直朝玩家水平匀速靠近（吐子弹/受击也不停顿，避免被玩家拉开）
 	var p := _nearest_player()
@@ -99,6 +106,10 @@ func _physics_process(delta: float) -> void:
 			pass
 
 	move_and_slide()
+
+	# 撞墙就向上跳，爬上平台（不穿墙）
+	if is_on_wall() and velocity.x != 0.0:
+		velocity.y = hop_velocity
 
 	# 走路摆动：无脚怪只做轻微上下浮动，不做挤压拉伸/回弹，避免视觉上像"退一下"
 	var moving := absf(velocity.x) > 0.1
@@ -210,3 +221,10 @@ func _nearest_player() -> Node2D:
 				best_d = d
 				best = n
 	return best
+
+## 玩家身体碰到蘑菇：对玩家造成接触伤害（玩家有无敌帧，不会连续掉血）
+func _on_touch_body_entered(body: Node) -> void:
+	if not _alive:
+		return
+	if body.is_in_group("players") and body.has_method("take_damage"):
+		body.take_damage(touch_damage, global_position, "spore_touch")

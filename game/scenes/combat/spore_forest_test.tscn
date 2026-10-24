@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/forest_level/level_forest.tscn" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/spore_enemy.tscn" id="2_spore"]
+[ext_resource type="PackedScene" path="res://scenes/combat/test_player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scenes/combat/drop_spawner.gd" id="4_spawner"]
+[ext_resource type="Script" path="res://scenes/combat/test_hud.gd" id="5_hud"]
+
+[node name="SporeForestTest" type="Node2D"]
+
+[node name="Forest" parent="." instance=ExtResource("1_level")]
+
+[node name="DropSpawner" type="Node2D" parent="."]
+script = ExtResource("4_spawner")
+
+[node name="TestPlayer" parent="." instance=ExtResource("3_player")]
+position = Vector2(200, 165)
+
+[node name="SporeEnemy" parent="." instance=ExtResource("2_spore")]
+position = Vector2(500, 165)
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 1
+script = ExtResource("5_hud")
+
+[node name="Margin" type="MarginContainer" parent="Hud"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 560.0
+offset_bottom = 220.0
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Hud/Margin"]
+
+[node name="HpLabel" type="Label" parent="Hud/Margin/VBox"]
+text = "玩家HP: -"
+
+[node name="InvLabel" type="Label" parent="Hud/Margin/VBox"]
+text = "金币 0 | 经验 0 | 血瓶 0"
+
+[node name="SporeLabel" type="Label" parent="Hud/Margin/VBox"]
+text = "孢子菇HP: -"
+
+[node name="HelpLabel" type="Label" parent="Hud/Margin/VBox"]
+text = "A/D移动 空格跳 J攻击"
+
+[connection signal="drop_requested" from="SporeEnemy" to="DropSpawner" method="spawn"]

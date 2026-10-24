@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/pickup.gd" id="1_pickup"]
-[ext_resource type="Texture2D" path="res://scenes/combat/gfx/item_coin.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/item_coin.png" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" size="Vector2(8, 8)" id="3_shape"]
 

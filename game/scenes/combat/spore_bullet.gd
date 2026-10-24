@@ -4,7 +4,7 @@ extends Area2D
 ## 数值来自 enemy-rules.md §5.4：速度120，寿命2s，伤害10。
 ## 攻击判定只在飞行期间生效（命中一次即消失）。
 
-const TEX := preload("res://scenes/combat/gfx/spore_bullet.png")
+const TEX := preload("res://assets/sprites/items/spore_bullet.png")
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -33,6 +33,6 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node) -> void:
 	# 命中玩家（玩家脚本负责无敌帧，这里只通知伤害）
-	if body.has_method("take_damage"):
+	if body.is_in_group("players") and body.has_method("take_damage"):
 		body.take_damage(damage, global_position, "spore_bullet")
 	queue_free()
