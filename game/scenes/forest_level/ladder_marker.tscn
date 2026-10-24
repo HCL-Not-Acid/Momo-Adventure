@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://b0ry3tx0tuccu"]
+
+[node name="LadderMarker" type="Area2D" unique_id=746818333]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=987848842]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=537195626]
