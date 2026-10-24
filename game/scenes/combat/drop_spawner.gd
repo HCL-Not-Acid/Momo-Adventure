@@ -7,6 +7,19 @@ extends Node2D
 const PICKUP_SCENE := preload("res://scenes/combat/pickup.tscn")
 const MAX_PICKUPS_PER_KILL := 3
 const SCATTER := 12.0
+# 掉落物要做贴地：死亡点 at_pos 是敌人脚底(=地面顶)，而 pickup 贴图以中心对齐该点，
+# 直接放下去会有一半陷进草地，故按各物品显示半高上抬一点。
+const PICKUP_LIFT := 10.0
+const ITEM_LIFT: Dictionary = {
+	"coin": 10.0,        # 169px * 0.12 ≈ 20px 高，半高 10
+	"xp_shard": 12.0,    # 235px * 0.10 ≈ 23.5px 高，半高 12
+	"health_potion": 14.0,  # 235px * 0.12 ≈ 28px 高，半高 14
+}
+
+# 测试用计数
+var coins: int = 0
+var xp: int = 0
+var potions: int = 0
 
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_boss: bool = false) -> void:
@@ -23,8 +36,15 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_b
 		var p: Area2D = PICKUP_SCENE.instantiate()
 		var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 		parent.add_child(p)
-		p.setup(d["item_id"] as String, d["amount"] as int)
-		p.global_position = at_pos + Vector2(randf_range(-SCATTER, SCATTER), 0.0)
+		var item_id := d["item_id"] as String
+		p.setup(item_id, d["amount"] as int)
+		var lift := float(ITEM_LIFT.get(item_id, PICKUP_LIFT))
+		p.global_position = at_pos + Vector2(randf_range(-SCATTER, SCATTER), -lift)
+		# 计数
+		match d["item_id"]:
+			"coin": coins += d["amount"]
+			"xp_shard": xp += d["amount"]
+			"health_potion": potions += d["amount"]
 
 ## 掷掉落表：必掉项必出，概率项按概率出，数量取 min..max 随机整数。
 func _roll(table: DropTable) -> Array[Dictionary]:

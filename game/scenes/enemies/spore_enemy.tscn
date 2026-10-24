@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/enemies/spore_enemy.gd" id="1_spore"]
 [ext_resource type="Texture2D" path="res://assets/sprites/enemies/spore_idle.png" id="2_idle"]
@@ -6,29 +6,43 @@
 [sub_resource type="RectangleShape2D" id="3_shape"]
 size = Vector2(16, 18)
 
-[sub_resource type="RectangleShape2D" id="4_touch"]
+[sub_resource type="RectangleShape2D" id="4_hurt"]
+size = Vector2(20, 24)
+
+[sub_resource type="RectangleShape2D" id="5_touch"]
 size = Vector2(20, 22)
 
 [node name="SporeEnemy" type="CharacterBody2D"]
-collision_layer = 2
-collision_mask = 1
+collision_layer = 0
+collision_mask = 2
 script = ExtResource("1_spore")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture = ExtResource("2_idle")
+offset = Vector2(0, -11)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -9)
 shape = SubResource("3_shape")
 
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -9)
+shape = SubResource("4_hurt")
+
 [node name="TouchArea" type="Area2D" parent="."]
 collision_layer = 0
-collision_mask = 4
+collision_mask = 1
 monitoring = true
 visible = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TouchArea"]
 position = Vector2(0, -9)
-shape = SubResource("4_touch")
+shape = SubResource("5_touch")
 
 [connection signal="body_entered" from="TouchArea" to="." method="_on_touch_body_entered"]

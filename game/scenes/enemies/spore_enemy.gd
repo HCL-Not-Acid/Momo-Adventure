@@ -26,8 +26,8 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 @export var windup_time: float = 0.7
 @export var recover_time: float = 0.4
 @export var attack_cooldown: float = 0.9
-@export var hurt_stun: float = 0.2
-@export var hurt_flash: float = 0.1
+@export var hurt_stun: float = 0.3
+@export var hurt_flash: float = 0.0
 # --- 追击与转身（本次新增）---
 @export var move_speed: float = 25.0     # 朝玩家靠近的速度
 @export var aggro_range: float = 800.0   # 只要玩家在这个范围就一直追（设大=整关都追）
@@ -63,6 +63,7 @@ var _alive: bool = true
 func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
+	add_to_group("attack_targets")
 	_refresh_sprite()
 
 func _physics_process(delta: float) -> void:
@@ -138,10 +139,10 @@ func _enter_hurt() -> void:
 	state = State.HURT
 	_state_timer = 0.0
 	sprite.texture = TEX_HURT
-	# 受击闪烁 0.1s
-	var flash_tween := create_tween()
-	flash_tween.tween_property(sprite, "modulate", Color(3, 3, 3), hurt_flash)
-	flash_tween.tween_callback(func():
+	sprite.modulate = Color(1.15, 0.9, 0.9)
+	# 受伤帧显示 hurt_stun 秒后切回 idle
+	var t := get_tree().create_timer(hurt_stun)
+	t.timeout.connect(func():
 		sprite.modulate = Color.WHITE
 		if _alive:
 			_enter_idle()
@@ -176,7 +177,9 @@ func _fire_bullet() -> void:
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(bullet)
 	bullet.global_position = global_position + Vector2(0, -8)
-	bullet.setup(bullet_damage, bullet_speed, bullet_life, (p.global_position - global_position).normalized())
+	# 水平发射，不随玩家高度斜射
+	var dir_x := 1.0 if p.global_position.x >= global_position.x else -1.0
+	bullet.setup(bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
 
 func _die() -> void:
 	_alive = false
@@ -186,7 +189,7 @@ func _die() -> void:
 	_play_death_frames()
 
 func _play_death_frames() -> void:
-	var i := 0
+	var _i := 0
 	# 0.15s 后发掉落通知（enemy-rules.md §4.3）
 	var drop_timer := get_tree().create_timer(0.15)
 	drop_timer.timeout.connect(func():
@@ -196,7 +199,7 @@ func _play_death_frames() -> void:
 	for tex in TEX_DEATH:
 		sprite.texture = tex
 		await get_tree().create_timer(0.18).timeout
-		i += 1
+		_i += 1
 	queue_free()
 
 func _refresh_sprite() -> void:
@@ -209,8 +212,12 @@ func _refresh_sprite() -> void:
 			sprite.texture = TEX_IDLE
 
 func _nearest_player() -> Node2D:
+	# 正式 player 没有 group，按节点名查找；测试场景里给 player 加了 "players" group 作为兜底
 	var players := get_tree().get_nodes_in_group("players")
 	if players.is_empty():
+		var p := get_tree().root.find_child("Player", true, false)
+		if p is Node2D:
+			return p
 		return null
 	var best: Node2D = null
 	var best_d := INF
@@ -227,4 +234,4 @@ func _on_touch_body_entered(body: Node) -> void:
 	if not _alive:
 		return
 	if body.is_in_group("players") and body.has_method("take_damage"):
-		body.take_damage(touch_damage, global_position, "spore_touch")
+		body.take_damage(touch_damage)

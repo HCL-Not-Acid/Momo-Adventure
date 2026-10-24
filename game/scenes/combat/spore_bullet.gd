@@ -34,5 +34,5 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	# 命中玩家（玩家脚本负责无敌帧，这里只通知伤害）
 	if body.is_in_group("players") and body.has_method("take_damage"):
-		body.take_damage(damage, global_position, "spore_bullet")
+		body.take_damage(damage)
 	queue_free()
