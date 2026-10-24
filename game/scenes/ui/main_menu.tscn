@@ -11,10 +11,23 @@
 [ext_resource type="Texture2D" uid="uid://c35ahhdsp8ojq" path="res://assets/ui/ui_toggle_on.png" id="8_tog_on"]
 [ext_resource type="Texture2D" uid="uid://ctej7q6g1byqn" path="res://assets/ui/ui_slider_vol.png" id="10_slider"]
 [ext_resource type="Texture2D" uid="uid://b646cob2e37bw" path="res://assets/ui/ui_slider_fill.png" id="11_fill"]
+[ext_resource type="Texture2D" uid="uid://c8emdkhj3s88j" path="res://assets/sprites/player/attack_bow_strip.png" id="12_ayp64"]
 [ext_resource type="Texture2D" uid="uid://dv2rca6amo1hg" path="res://assets/sprites/player/attack_sword_01.png" id="12_n4uci"]
 [ext_resource type="Texture2D" uid="uid://c0y43re71rvqq" path="res://assets/sprites/player/attack_sword_02.png" id="13_877pj"]
 [ext_resource type="Texture2D" uid="uid://m408qrlnn300" path="res://assets/sprites/player/attack_sword_03.png" id="14_ayp64"]
 [ext_resource type="Texture2D" uid="uid://4fvyo6ex2l17" path="res://assets/sprites/enemies/boar_sheet.png" id="15_877pj"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qpknu"]
+atlas = ExtResource("12_ayp64")
+region = Rect2(0, 150, 575, 737)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wabu5"]
+atlas = ExtResource("12_ayp64")
+region = Rect2(575, 150, 575, 737)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3e805"]
+atlas = ExtResource("12_ayp64")
+region = Rect2(1150, 150, 575, 737)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_ayp64"]
 atlas = ExtResource("15_877pj")
@@ -98,6 +111,20 @@ region = Rect2(1275, 258, 247, 125)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_shwp1"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qpknu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wabu5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3e805")
+}],
+"loop": 1,
+"name": &"attack_bow",
+"speed": 0.1
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("12_n4uci")
@@ -440,7 +467,7 @@ value = 1.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=769999770]
 sprite_frames = SubResource("SpriteFrames_shwp1")
-animation = &"boar_walk"
+animation = &"attack_bow"
 
 [connection signal="gui_input" from="StartBtn" to="." method="_on_start_gui_input"]
 [connection signal="gui_input" from="QuitBtn" to="." method="_on_quit_gui_input"]
