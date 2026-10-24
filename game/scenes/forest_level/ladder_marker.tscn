@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://b0ry3tx0tuccu"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8v2q6"]
+
 [node name="LadderMarker" type="Area2D" unique_id=746818333]
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=987848842]
@@ -7,3 +9,4 @@ offset_right = 40.0
 offset_bottom = 40.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=537195626]
+shape = SubResource("RectangleShape2D_8v2q6")
