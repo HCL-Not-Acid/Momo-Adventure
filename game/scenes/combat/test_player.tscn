@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/test_player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/player_idle.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="3_body"]
+size = Vector2(12, 18)
+
+[sub_resource type="RectangleShape2D" id="4_hit"]
+size = Vector2(44, 28)
+
+[node name="TestPlayer" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -9)
+shape = SubResource("3_body")
+
+[node name="HitArea" type="Area2D" parent="."]
+position = Vector2(14, -4)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+visible = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea"]
+shape = SubResource("4_hit")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+limit_left = -200
+limit_top = -200
+limit_right = 1600
+limit_bottom = 720
+position_smoothing_enabled = true
+zoom = Vector2(0.5, 0.5)
+
+[connection signal="body_entered" from="HitArea" to="." method="_on_hit_area_body_entered"]
