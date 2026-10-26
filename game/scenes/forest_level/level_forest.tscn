@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
+[ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 360)
 
@@ -12,63 +14,10 @@ size = Vector2(16, 576)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_x06a8"]
 size = Vector2(800, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_1t1u2"]
-size = Vector2(640, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_e5e1o"]
-size = Vector2(320, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0bth5"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dy26n"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_lojjl"]
-size = Vector2(400, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_i2tyy"]
-size = Vector2(240, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_mwupa"]
-size = Vector2(32, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gx5nl"]
-size = Vector2(32, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tbocs"]
-size = Vector2(400, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_sks2j"]
-size = Vector2(64, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_awa0c"]
-size = Vector2(200, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_njreo"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ory17"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dptgl"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ypel1"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_rd8iu"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_64ykx"]
-size = Vector2(200, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_o8c3q"]
-size = Vector2(200, 16)
-
 [node name="level_forest" type="Node2D" unique_id=2040196073]
 
 [node name="Floors" type="Node2D" parent="." unique_id=1233941887]
+visible = false
 
 [node name="F01" type="ColorRect" parent="Floors" unique_id=2019513217]
 offset_top = 272.0
@@ -615,367 +564,573 @@ color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 [node name="SpawnedItems" type="Node2D" parent="." unique_id=459474008]
 
 [node name="Test_Collision" type="Node2D" parent="." unique_id=1851610838]
-visible = false
 
-[node name="Walls" type="Node2D" parent="Test_Collision" unique_id=2008124342]
+[node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1135762456]
 
-[node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=172690362]
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W01" unique_id=862690902]
-offset_left = -16.0
-offset_top = -64.0
-offset_bottom = 296.0
-color = Color(0.74671715, 0.4660759, 0.19308811, 1)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W01" unique_id=647911438]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W01/StaticBody2D" unique_id=1051740112]
-position = Vector2(-8, 116)
-shape = SubResource("RectangleShape2D_444n0")
-
-[node name="W03" type="Node2D" parent="Test_Collision/Walls" unique_id=1518644086]
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W03" unique_id=1117557666]
-offset_left = 2528.0
-offset_top = -16.0
-offset_right = 2544.0
-offset_bottom = 360.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W03" unique_id=1847032938]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W03/StaticBody2D" unique_id=253616442]
-position = Vector2(2536, 172)
-shape = SubResource("RectangleShape2D_v40af")
-
-[node name="W04" type="Node2D" parent="Test_Collision/Walls" unique_id=2071266476]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W04" unique_id=539661820]
-offset_left = 2464.0
-offset_top = 288.0
-offset_right = 2480.0
-offset_bottom = 728.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W04" unique_id=86809619]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W04/StaticBody2D" unique_id=1923388294]
-position = Vector2(2472, 512)
-shape = SubResource("RectangleShape2D_hq6hr")
-
-[node name="W05" type="Node2D" parent="Test_Collision/Walls" unique_id=869894636]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W05" unique_id=1230904869]
-offset_right = 40.0
-offset_bottom = 40.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="W06" type="Node2D" parent="Test_Collision/Walls" unique_id=1776672011]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W06" unique_id=1944088571]
-offset_right = 40.0
-offset_bottom = 40.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="W07" type="Node2D" parent="Test_Collision/Walls" unique_id=484931969]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W07" unique_id=1569705504]
-offset_right = 40.0
-offset_bottom = 40.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="W08" type="Node2D" parent="Test_Collision/Walls" unique_id=1139421587]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W08" unique_id=694685620]
-offset_right = 40.0
-offset_bottom = 40.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="W09" type="Node2D" parent="Test_Collision/Walls" unique_id=709911389]
-visible = false
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W09" unique_id=785889292]
-offset_right = 40.0
-offset_bottom = 40.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
-
-[node name="Floors" type="Node2D" parent="Test_Collision" unique_id=424137467]
-
-[node name="F01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1034557109]
+[node name="F01" type="ColorRect" parent="Test_Collision/Floors" unique_id=717067707]
 offset_top = 272.0
 offset_right = 640.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F01" unique_id=2108378593]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F01/StaticBody2D" unique_id=763416983]
-position = Vector2(320, 8)
-shape = SubResource("RectangleShape2D_1t1u2")
-
-[node name="F02" type="ColorRect" parent="Test_Collision/Floors" unique_id=276607276]
+[node name="F02" type="ColorRect" parent="Test_Collision/Floors" unique_id=1321631427]
 offset_left = 640.0
 offset_top = 272.0
 offset_right = 960.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F02" unique_id=1049315997]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F02/StaticBody2D" unique_id=1169807925]
-position = Vector2(160, 8)
-shape = SubResource("RectangleShape2D_e5e1o")
-
-[node name="F03" type="ColorRect" parent="Test_Collision/Floors" unique_id=1733867065]
+[node name="F03" type="ColorRect" parent="Test_Collision/Floors" unique_id=1241690388]
 offset_left = 992.0
 offset_top = 272.0
 offset_right = 1072.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F03" unique_id=1633925734]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F03/StaticBody2D" unique_id=331407530]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_0bth5")
-
-[node name="F04" type="ColorRect" parent="Test_Collision/Floors" unique_id=2133768861]
+[node name="F04" type="ColorRect" parent="Test_Collision/Floors" unique_id=804926635]
 offset_left = 1136.0
 offset_top = 272.0
 offset_right = 1216.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F04" unique_id=378030593]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F04/StaticBody2D" unique_id=1414371349]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_dy26n")
-
-[node name="F05" type="ColorRect" parent="Test_Collision/Floors" unique_id=1252553650]
+[node name="F05" type="ColorRect" parent="Test_Collision/Floors" unique_id=1535793074]
 offset_left = 1280.0
 offset_top = 272.0
 offset_right = 1680.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F05" unique_id=881867778]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F05/StaticBody2D" unique_id=974576621]
-position = Vector2(200, 8)
-shape = SubResource("RectangleShape2D_lojjl")
-
-[node name="F06" type="ColorRect" parent="Test_Collision/Floors" unique_id=1310890863]
+[node name="F06" type="ColorRect" parent="Test_Collision/Floors" unique_id=1203967765]
 offset_left = 1680.0
 offset_top = 272.0
 offset_right = 1920.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F06" unique_id=701061988]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F06/StaticBody2D" unique_id=122114101]
-position = Vector2(120, 8)
-shape = SubResource("RectangleShape2D_i2tyy")
-
-[node name="F07" type="ColorRect" parent="Test_Collision/Floors" unique_id=1681101042]
+[node name="F07" type="ColorRect" parent="Test_Collision/Floors" unique_id=1730271771]
 offset_left = 1952.0
 offset_top = 272.0
 offset_right = 1984.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F07" unique_id=1248254411]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F07/StaticBody2D" unique_id=406284257]
-position = Vector2(16, 8)
-shape = SubResource("RectangleShape2D_mwupa")
-
-[node name="F08" type="ColorRect" parent="Test_Collision/Floors" unique_id=228204949]
+[node name="F08" type="ColorRect" parent="Test_Collision/Floors" unique_id=1617409629]
 offset_left = 2016.0
 offset_top = 272.0
 offset_right = 2048.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F08" unique_id=438675531]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F08/StaticBody2D" unique_id=1527501402]
-position = Vector2(16, 8)
-shape = SubResource("RectangleShape2D_gx5nl")
-
-[node name="F09" type="ColorRect" parent="Test_Collision/Floors" unique_id=1700154487]
+[node name="F09" type="ColorRect" parent="Test_Collision/Floors" unique_id=1374459607]
 offset_left = 2080.0
 offset_top = 272.0
 offset_right = 2480.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F09" unique_id=2117001552]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F09/StaticBody2D" unique_id=1629474843]
-position = Vector2(200, 8)
-shape = SubResource("RectangleShape2D_tbocs")
-
-[node name="J01" type="ColorRect" parent="Test_Collision/Floors" unique_id=811901391]
+[node name="J01" type="ColorRect" parent="Test_Collision/Floors" unique_id=818033038]
 offset_left = 1072.0
 offset_top = 192.0
 offset_right = 1136.0
 offset_bottom = 208.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J01" unique_id=132619737]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J01/StaticBody2D" unique_id=2077043481]
-position = Vector2(32, 8)
-shape = SubResource("RectangleShape2D_sks2j")
-
-[node name="J02" type="ColorRect" parent="Test_Collision/Floors" unique_id=243036224]
+[node name="J02" type="ColorRect" parent="Test_Collision/Floors" unique_id=12747780]
 offset_left = 1040.0
 offset_top = 96.0
 offset_right = 1240.0
 offset_bottom = 112.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J02" unique_id=836316781]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J02/StaticBody2D" unique_id=770479207]
-position = Vector2(100, 8)
-shape = SubResource("RectangleShape2D_awa0c")
-
-[node name="J03" type="ColorRect" parent="Test_Collision/Floors" unique_id=374899898]
+[node name="J03" type="ColorRect" parent="Test_Collision/Floors" unique_id=1526350181]
 offset_left = 1376.0
 offset_top = 64.0
 offset_right = 1456.0
 offset_bottom = 80.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J03" unique_id=467879723]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J03/StaticBody2D" unique_id=154734382]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_njreo")
-
-[node name="J04" type="ColorRect" parent="Test_Collision/Floors" unique_id=801119317]
+[node name="J04" type="ColorRect" parent="Test_Collision/Floors" unique_id=1117271562]
 offset_left = 1328.0
 offset_top = 160.0
 offset_right = 1408.0
 offset_bottom = 176.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J04" unique_id=1330234382]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J04/StaticBody2D" unique_id=1533247651]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_ory17")
-
-[node name="J05" type="ColorRect" parent="Test_Collision/Floors" unique_id=1536317846]
+[node name="J05" type="ColorRect" parent="Test_Collision/Floors" unique_id=1133167740]
 offset_left = 1792.0
 offset_top = 80.0
 offset_right = 1872.0
 offset_bottom = 96.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J05" unique_id=897113200]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J05/StaticBody2D" unique_id=648298436]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_dptgl")
-
-[node name="J06" type="ColorRect" parent="Test_Collision/Floors" unique_id=1065636476]
+[node name="J06" type="ColorRect" parent="Test_Collision/Floors" unique_id=157185728]
 offset_left = 1904.0
 offset_top = 128.0
 offset_right = 1984.0
 offset_bottom = 144.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J06" unique_id=882068360]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J06/StaticBody2D" unique_id=1034615010]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_ypel1")
-
-[node name="J07" type="ColorRect" parent="Test_Collision/Floors" unique_id=80440453]
+[node name="J07" type="ColorRect" parent="Test_Collision/Floors" unique_id=387235351]
 offset_left = 2080.0
 offset_top = 128.0
 offset_right = 2160.0
 offset_bottom = 144.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J07" unique_id=921315864]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J07/StaticBody2D" unique_id=1091825774]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_rd8iu")
-
-[node name="J08" type="ColorRect" parent="Test_Collision/Floors" unique_id=1905434927]
+[node name="J08" type="ColorRect" parent="Test_Collision/Floors" unique_id=1475289139]
 offset_left = 2224.0
 offset_top = 192.0
 offset_right = 2424.0
 offset_bottom = 208.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J08" unique_id=1149968280]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J08/StaticBody2D" unique_id=197345181]
-position = Vector2(100, 8)
-shape = SubResource("RectangleShape2D_64ykx")
-
-[node name="J09" type="ColorRect" parent="Test_Collision/Floors" unique_id=327273008]
+[node name="J09" type="ColorRect" parent="Test_Collision/Floors" unique_id=366501480]
 offset_left = 2304.0
 offset_top = 64.0
 offset_right = 2504.0
 offset_bottom = 80.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J09" unique_id=1386573080]
-collision_layer = 2
-collision_mask = 0
+[node name="F10" type="ColorRect" parent="Test_Collision/Floors" unique_id=563355477]
+offset_left = 2480.0
+offset_top = 624.0
+offset_right = 2800.0
+offset_bottom = 640.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J09/StaticBody2D" unique_id=1136505011]
-position = Vector2(100, 8)
-shape = SubResource("RectangleShape2D_o8c3q")
+[node name="F11" type="ColorRect" parent="Test_Collision/Floors" unique_id=296947608]
+offset_left = 2480.0
+offset_top = 848.0
+offset_right = 3760.0
+offset_bottom = 864.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="F12" type="ColorRect" parent="Test_Collision/Floors" unique_id=1319525419]
+offset_left = 3760.0
+offset_top = 848.0
+offset_right = 4208.0
+offset_bottom = 864.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="F13" type="ColorRect" parent="Test_Collision/Floors" unique_id=254833964]
+offset_left = 4144.0
+offset_top = -336.0
+offset_right = 4816.0
+offset_bottom = -320.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="F14" type="ColorRect" parent="Test_Collision/Floors" unique_id=222859720]
+offset_left = 4784.0
+offset_right = 5456.0
+offset_bottom = 16.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="F15" type="ColorRect" parent="Test_Collision/Floors" unique_id=1896404481]
+offset_left = 5456.0
+offset_right = 6528.0
+offset_bottom = 16.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J10" type="ColorRect" parent="Test_Collision/Floors" unique_id=1956982005]
+offset_left = 2720.0
+offset_top = 496.0
+offset_right = 2800.0
+offset_bottom = 512.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J11" type="ColorRect" parent="Test_Collision/Floors" unique_id=843835906]
+offset_left = 2816.0
+offset_top = 656.0
+offset_right = 2880.0
+offset_bottom = 672.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J12" type="ColorRect" parent="Test_Collision/Floors" unique_id=1142596553]
+offset_left = 2912.0
+offset_top = 704.0
+offset_right = 3088.0
+offset_bottom = 720.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J13" type="ColorRect" parent="Test_Collision/Floors" unique_id=1148559749]
+offset_left = 3072.0
+offset_top = 768.0
+offset_right = 3152.0
+offset_bottom = 784.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J14" type="ColorRect" parent="Test_Collision/Floors" unique_id=2008992360]
+offset_left = 3216.0
+offset_top = 736.0
+offset_right = 3280.0
+offset_bottom = 752.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J15" type="ColorRect" parent="Test_Collision/Floors" unique_id=409227570]
+offset_left = 3248.0
+offset_top = 624.0
+offset_right = 3312.0
+offset_bottom = 640.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J16" type="ColorRect" parent="Test_Collision/Floors" unique_id=1016316910]
+offset_left = 3472.0
+offset_top = 672.0
+offset_right = 3552.0
+offset_bottom = 688.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J17" type="ColorRect" parent="Test_Collision/Floors" unique_id=2081359052]
+offset_left = 2896.0
+offset_top = 448.0
+offset_right = 2976.0
+offset_bottom = 464.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J18" type="ColorRect" parent="Test_Collision/Floors" unique_id=1401379025]
+offset_left = 3120.0
+offset_top = 448.0
+offset_right = 3320.0
+offset_bottom = 464.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J19" type="ColorRect" parent="Test_Collision/Floors" unique_id=260825722]
+offset_left = 3520.0
+offset_top = 512.0
+offset_right = 3600.0
+offset_bottom = 528.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J20" type="ColorRect" parent="Test_Collision/Floors" unique_id=1547942962]
+offset_left = 3536.0
+offset_top = 304.0
+offset_right = 3792.0
+offset_bottom = 320.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J21" type="ColorRect" parent="Test_Collision/Floors" unique_id=2066673542]
+offset_left = 3664.0
+offset_top = 128.0
+offset_right = 3872.0
+offset_bottom = 144.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J22" type="ColorRect" parent="Test_Collision/Floors" unique_id=1700125054]
+offset_left = 3920.0
+offset_top = 96.0
+offset_right = 3984.0
+offset_bottom = 112.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J23" type="ColorRect" parent="Test_Collision/Floors" unique_id=180789839]
+offset_left = 4096.0
+offset_top = 16.0
+offset_right = 4192.0
+offset_bottom = 32.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J24" type="ColorRect" parent="Test_Collision/Floors" unique_id=35760325]
+offset_left = 3536.0
+offset_top = 64.0
+offset_right = 3616.0
+offset_bottom = 80.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J25" type="ColorRect" parent="Test_Collision/Floors" unique_id=2033491251]
+offset_left = 3600.0
+offset_right = 3776.0
+offset_bottom = 16.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J26" type="ColorRect" parent="Test_Collision/Floors" unique_id=2056730361]
+offset_left = 3456.0
+offset_top = -400.0
+offset_right = 3552.0
+offset_bottom = -384.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J27" type="ColorRect" parent="Test_Collision/Floors" unique_id=489696802]
+offset_left = 3584.0
+offset_top = -464.0
+offset_right = 3840.0
+offset_bottom = -448.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J28" type="ColorRect" parent="Test_Collision/Floors" unique_id=1189359250]
+offset_left = 3904.0
+offset_top = -272.0
+offset_right = 4000.0
+offset_bottom = -256.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J29" type="ColorRect" parent="Test_Collision/Floors" unique_id=479826761]
+offset_left = 4000.0
+offset_top = -400.0
+offset_right = 4096.0
+offset_bottom = -384.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J30" type="ColorRect" parent="Test_Collision/Floors" unique_id=1194834690]
+offset_left = 4144.0
+offset_top = -480.0
+offset_right = 4352.0
+offset_bottom = -464.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J31" type="ColorRect" parent="Test_Collision/Floors" unique_id=2025995701]
+offset_left = 4400.0
+offset_top = -560.0
+offset_right = 4656.0
+offset_bottom = -544.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J32" type="ColorRect" parent="Test_Collision/Floors" unique_id=1621716783]
+offset_left = 4928.0
+offset_top = -128.0
+offset_right = 5088.0
+offset_bottom = -112.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J33" type="ColorRect" parent="Test_Collision/Floors" unique_id=1812064179]
+offset_left = 5120.0
+offset_top = -64.0
+offset_right = 5200.0
+offset_bottom = -48.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J34" type="ColorRect" parent="Test_Collision/Floors" unique_id=806846164]
+offset_left = 5184.0
+offset_top = -176.0
+offset_right = 5248.0
+offset_bottom = -160.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J35" type="ColorRect" parent="Test_Collision/Floors" unique_id=381512144]
+offset_left = 5280.0
+offset_top = -224.0
+offset_right = 5456.0
+offset_bottom = -208.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J36" type="ColorRect" parent="Test_Collision/Floors" unique_id=466606998]
+offset_left = 5632.0
+offset_top = -64.0
+offset_right = 5696.0
+offset_bottom = -48.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J37" type="ColorRect" parent="Test_Collision/Floors" unique_id=1859909193]
+offset_left = 5760.0
+offset_top = -64.0
+offset_right = 5840.0
+offset_bottom = -48.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J38" type="ColorRect" parent="Test_Collision/Floors" unique_id=1500630812]
+offset_left = 3920.0
+offset_top = 368.0
+offset_right = 4000.0
+offset_bottom = 384.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J39" type="ColorRect" parent="Test_Collision/Floors" unique_id=2058479400]
+offset_left = 4112.0
+offset_top = 432.0
+offset_right = 4192.0
+offset_bottom = 448.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J40" type="ColorRect" parent="Test_Collision/Floors" unique_id=1528645466]
+offset_left = 4032.0
+offset_top = 496.0
+offset_right = 4096.0
+offset_bottom = 512.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J41" type="ColorRect" parent="Test_Collision/Floors" unique_id=1471765347]
+offset_left = 3936.0
+offset_top = 560.0
+offset_right = 4048.0
+offset_bottom = 576.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J42" type="ColorRect" parent="Test_Collision/Floors" unique_id=702604090]
+offset_left = 3792.0
+offset_top = 640.0
+offset_right = 3968.0
+offset_bottom = 656.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="J43" type="ColorRect" parent="Test_Collision/Floors" unique_id=2142074132]
+offset_left = 3984.0
+offset_top = 704.0
+offset_right = 4192.0
+offset_bottom = 720.0
+color = Color(0.27450982, 0.54901963, 0.22352941, 1)
+
+[node name="Walls" type="Node2D" parent="Test_Collision" unique_id=1678776612]
+
+[node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=957580753]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W01" unique_id=330021699]
+offset_left = -16.0
+offset_bottom = 360.0
+color = Color(0.74671715, 0.4660759, 0.19308811, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W01" unique_id=1674945644]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W01/StaticBody2D" unique_id=1451766216]
+position = Vector2(-8, 180)
+shape = SubResource("RectangleShape2D_444n0")
+
+[node name="W03" type="Node2D" parent="Test_Collision/Walls" unique_id=1479080285]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W03" unique_id=1060008848]
+offset_left = 2528.0
+offset_top = -16.0
+offset_right = 2544.0
+offset_bottom = 368.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W03" unique_id=189070826]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W03/StaticBody2D" unique_id=348624673]
+position = Vector2(2536, 176)
+shape = SubResource("RectangleShape2D_v40af")
+
+[node name="W04" type="Node2D" parent="Test_Collision/Walls" unique_id=1206472495]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W04" unique_id=379372423]
+offset_left = 2464.0
+offset_top = 288.0
+offset_right = 2480.0
+offset_bottom = 864.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W04" unique_id=1939316736]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W04/StaticBody2D" unique_id=395593032]
+position = Vector2(2472, 576)
+shape = SubResource("RectangleShape2D_hq6hr")
+
+[node name="W05" type="Node2D" parent="Test_Collision/Walls" unique_id=1658134425]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W05" unique_id=2014227600]
+offset_left = 2544.0
+offset_top = 352.0
+offset_right = 3344.0
+offset_bottom = 368.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W05" unique_id=1762818311]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W05/StaticBody2D" unique_id=1734356127]
+position = Vector2(2944, 360)
+shape = SubResource("RectangleShape2D_x06a8")
+
+[node name="W06" type="Node2D" parent="Test_Collision/Walls" unique_id=1461560293]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W06" unique_id=961981609]
+offset_left = 3328.0
+offset_top = -608.0
+offset_right = 3344.0
+offset_bottom = 352.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W07" type="Node2D" parent="Test_Collision/Walls" unique_id=2015571819]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W07" unique_id=68612291]
+offset_left = 4192.0
+offset_top = -256.0
+offset_right = 4208.0
+offset_bottom = 848.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W08" type="Node2D" parent="Test_Collision/Walls" unique_id=2138186704]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W08" unique_id=661206686]
+offset_left = 4208.0
+offset_top = -256.0
+offset_right = 4784.0
+offset_bottom = -240.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W09" type="Node2D" parent="Test_Collision/Walls" unique_id=1453909478]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W09" unique_id=773814700]
+offset_left = 4768.0
+offset_top = -240.0
+offset_right = 4784.0
+offset_bottom = 32.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W10" type="Node2D" parent="Test_Collision/Walls" unique_id=38681830]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W10" unique_id=1176209169]
+offset_left = 6528.0
+offset_top = -272.0
+offset_right = 6544.0
+offset_bottom = 48.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W11" type="Node2D" parent="Test_Collision/Walls" unique_id=559741287]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W11" unique_id=346146918]
+offset_left = 3728.0
+offset_top = 560.0
+offset_right = 3760.0
+offset_bottom = 848.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W12" type="Node2D" parent="Test_Collision/Walls" unique_id=2290194]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W12" unique_id=549335365]
+offset_left = 5456.0
+offset_top = -320.0
+offset_right = 5472.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="W13" type="Node2D" parent="Test_Collision/Walls" unique_id=1648588359]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W13" unique_id=666580884]
+offset_left = 5696.0
+offset_top = -128.0
+offset_right = 5760.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
 [node name="LadderMarkers" type="Node2D" parent="." unique_id=522143546]
+
+[node name="M01" type="Node2D" parent="LadderMarkers" unique_id=1338951722]
+
+[node name="1_1" parent="LadderMarkers/M01" unique_id=746818333 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 176)
+
+[node name="1_2" parent="LadderMarkers/M01" unique_id=1623922035 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 160)
+
+[node name="1_3" parent="LadderMarkers/M01" unique_id=974760617 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 144)
+
+[node name="1_4" parent="LadderMarkers/M01" unique_id=1591276673 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 128)
+
+[node name="1_5" parent="LadderMarkers/M01" unique_id=228333958 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 112)
+
+[node name="M02" type="Node2D" parent="LadderMarkers" unique_id=2082317967]
+
+[node name="2_1" parent="LadderMarkers/M02" unique_id=226794466 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 80)
+
+[node name="2_2" parent="LadderMarkers/M02" unique_id=169799749 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 96)
+
+[node name="2_3" parent="LadderMarkers/M02" unique_id=1198438511 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 112)
+
+[node name="2_4" parent="LadderMarkers/M02" unique_id=747613162 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 128)
+
+[node name="2_5" parent="LadderMarkers/M02" unique_id=1308785487 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 144)
