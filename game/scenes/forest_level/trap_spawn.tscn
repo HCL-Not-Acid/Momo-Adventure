@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://b8txq3t5bmd77"]
+
+[node name="TrapSpawn" type="Marker2D" unique_id=1611280689]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1513709510]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -16.0
+offset_top = -8.0
+offset_right = 16.0
+offset_bottom = 8.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.4745098, 0.49019608, 0.5019608, 1)

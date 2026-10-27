@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://ci35h0c8lje62"]
+
+[node name="PickupSpawnMarker" type="Marker2D" unique_id=553085115]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1284006372]
+offset_right = 32.0
+offset_bottom = 32.0
+color = Color(1, 1, 0.11764706, 1)
