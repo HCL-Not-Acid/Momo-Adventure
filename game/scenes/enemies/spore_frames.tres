@@ -1,0 +1,171 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://c3evyd6cmb04a"]
+
+[ext_resource type="Texture2D" uid="uid://bdm3b03gchlfp" path="res://assets/sprites/enemies/mushroom_minion_sheet.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="at_attack_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(80, 476, 164, 92)
+
+[sub_resource type="AtlasTexture" id="at_attack_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(318, 472, 164, 96)
+
+[sub_resource type="AtlasTexture" id="at_attack_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(892, 482, 164, 86)
+
+[sub_resource type="AtlasTexture" id="at_death_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(701, 701, 164, 95)
+
+[sub_resource type="AtlasTexture" id="at_death_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(961, 719, 164, 78)
+
+[sub_resource type="AtlasTexture" id="at_death_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1233, 709, 164, 88)
+
+[sub_resource type="AtlasTexture" id="at_death_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1486, 709, 164, 88)
+
+[sub_resource type="AtlasTexture" id="at_hurt_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(102, 687, 164, 103)
+
+[sub_resource type="AtlasTexture" id="at_hurt_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(351, 692, 164, 98)
+
+[sub_resource type="AtlasTexture" id="at_idle_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(71, 76, 164, 85)
+
+[sub_resource type="AtlasTexture" id="at_idle_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(254, 81, 164, 81)
+
+[sub_resource type="AtlasTexture" id="at_idle_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(428, 81, 164, 81)
+
+[sub_resource type="AtlasTexture" id="at_idle_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(596, 80, 164, 82)
+
+[sub_resource type="AtlasTexture" id="at_walk_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(84, 270, 164, 89)
+
+[sub_resource type="AtlasTexture" id="at_walk_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(316, 266, 164, 95)
+
+[sub_resource type="AtlasTexture" id="at_walk_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(511, 267, 164, 94)
+
+[sub_resource type="AtlasTexture" id="at_walk_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(700, 276, 164, 85)
+
+[sub_resource type="AtlasTexture" id="at_walk_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(884, 279, 164, 82)
+
+[sub_resource type="AtlasTexture" id="at_walk_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1094, 271, 164, 90)
+
+[sub_resource type="AtlasTexture" id="at_walk_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1316, 271, 164, 90)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_attack_2")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_3")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_hurt_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_hurt_1")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_idle_3")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_walk_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_walk_6")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 10.0
+}]
