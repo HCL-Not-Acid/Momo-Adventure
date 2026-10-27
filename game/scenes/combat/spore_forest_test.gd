@@ -172,6 +172,6 @@ func _build_hud() -> void:
 	_drop_label = Label.new()
 	vbox.add_child(_drop_label)
 	var help := Label.new()
-	help.text = "A/D移动 空格跳(可二段) J攻击 K冲刺  L=对史莱姆造成20伤害(调试)  史莱姆：贴身掉10，蓄力0.45s弹跳砸20，砍死掉落经验/金币/血瓶"
+	help.text = "A/D移动 空格跳(可二段) J攻击 K冲刺 E拾取  L=对史莱姆造成20伤害(调试)  史莱姆：贴身掉10，蓄力0.45s弹跳砸20，砍死掉落经验/金币/血瓶，走到掉落物旁按E捡"
 	vbox.add_child(help)
 

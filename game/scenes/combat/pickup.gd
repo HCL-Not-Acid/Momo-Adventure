@@ -1,9 +1,18 @@
 class_name Pickup
 extends Area2D
-## 地上拾取物：玩家走过即捡起。由掉落生成器 drop_spawner 生成。
-## 接口约定（enemy-rules.md §12.2）：setup(item_id, amount)；捡起后发 item_picked。
+## 地上拾取物：由掉落生成器 drop_spawner 生成。
+##
+## 拾取方式（2026-10 改动）：改为玩家按 E 主动拾取，不再"走过即捡"。
+##   玩家侧逻辑：找最近的 pickups 组物品 → 调 try_pickup(self)。
+##
+## 本脚本只负责：物品外观、初始化、掉落寿命与最后闪烁、pickups 分组、消失。
+## 金币/经验/血瓶效果、计数和 HUD 更新都由玩家与 HUD 负责，这里不重复实现。
+##
+## 接口约定：
+##   setup(item_id, amount)            初始化（掉落生成器调用）
+##   try_pickup(player) -> bool        拾取入口：玩家接受才消失，成功时发 item_picked
+##
 ## 掉落保留 30s，最后 5s 闪烁（enemy-rules.md §2）。
-## 注：正式 pickup.tscn 由姜京杨负责，这里是为可验收做的简化版本（放 combat 内）。
 
 signal item_picked(item_id: String, amount: int)
 
@@ -20,6 +29,7 @@ const SCALE_BY_ITEM := {
 }
 const LIFETIME := 30.0
 const BLINK_LAST := 5.0
+const COLLECT_TIME := 0.18   # 拾取时的上浮淡出时间
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var col: CollisionShape2D = $CollisionShape2D
@@ -27,19 +37,17 @@ const BLINK_LAST := 5.0
 var item_id: String = ""
 var amount: int = 1
 
+var _picked := false          # 已拾取：挡住重复调用（同帧多次 / 多个玩家）
+var _float_tween: Tween
+var _blink_tween: Tween
+
 func _ready() -> void:
 	add_to_group("pickups")
-	# 小浮动动画
-	var tween := create_tween().set_loops()
-	tween.tween_property(sprite, "position:y", -3.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(sprite, "position:y", 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	# 寿命与最后闪烁
-	await get_tree().create_timer(LIFETIME - BLINK_LAST).timeout
-	var blink := create_tween().set_loops()
-	blink.tween_property(sprite, "modulate:a", 0.2, 0.25)
-	blink.tween_property(sprite, "modulate:a", 1.0, 0.25)
-	await get_tree().create_timer(BLINK_LAST).timeout
-	queue_free()
+	# 纯物体：拾取交给玩家主动扫描 pickups 组，自己不需要检测别人；
+	# 仍保留 monitorable，玩家若想改用 Area2D 检测也接得上
+	monitoring = false
+	_start_float()
+	_start_lifetime()
 
 func setup(item: String, amt: int = 1) -> void:
 	item_id = item
@@ -51,8 +59,65 @@ func setup(item: String, amt: int = 1) -> void:
 	if SCALE_BY_ITEM.has(item):
 		s.scale = Vector2(SCALE_BY_ITEM[item], SCALE_BY_ITEM[item])
 
-func _on_body_entered(body: Node) -> void:
-	# 只被玩家捡起
-	if body.is_in_group("players"):
-		item_picked.emit(item_id, amount)
-		queue_free()
+## E 键拾取入口：由玩家调用。
+## 只有玩家明确接受（receive_pickup 返回 true）才真正消失并广播 item_picked；
+## 玩家拒绝（例如血瓶满血不要、背包上限）时物品留在原地。
+func try_pickup(player: Node) -> bool:
+	if _picked or not is_instance_valid(player):
+		return false
+	if not player.has_method("receive_pickup"):
+		push_warning("[Pickup] %s 没有 receive_pickup(item_id, amount) 接口，捡不走 %s" % [player.name, item_id])
+		return false
+	# 约定玩家返回 bool；万一实现成 void（返回 null）按"接受"处理，避免物品永远捡不走
+	var res: Variant = player.call("receive_pickup", item_id, amount)
+	if res is bool and not (res as bool):
+		return false
+	_picked = true
+	item_picked.emit(item_id, amount)
+	_play_collect()
+	return true
+
+## 拾取反馈：停止浮动/闪烁，上浮淡出后销毁（效果统一走这里，调用方不用再 queue_free）
+func _play_collect() -> void:
+	if _float_tween != null and _float_tween.is_valid():
+		_float_tween.kill()
+	if _blink_tween != null and _blink_tween.is_valid():
+		_blink_tween.kill()
+	sprite.modulate.a = 1.0
+	var t := create_tween()
+	t.set_parallel(true)
+	t.tween_property(sprite, "position:y", sprite.position.y - 10.0, COLLECT_TIME)
+	t.tween_property(sprite, "modulate:a", 0.0, COLLECT_TIME)
+	t.chain().tween_callback(queue_free)
+
+func _start_float() -> void:
+	_float_tween = create_tween().set_loops()
+	_float_tween.tween_property(sprite, "position:y", -3.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_float_tween.tween_property(sprite, "position:y", 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## 寿命：用 Timer 子节点而不是 await 计时器，节点被提前拾取销毁时不会留下悬空回调
+func _start_lifetime() -> void:
+	var before_blink := Timer.new()
+	before_blink.one_shot = true
+	before_blink.wait_time = LIFETIME - BLINK_LAST
+	before_blink.timeout.connect(_start_blink)
+	add_child(before_blink)
+	before_blink.start()
+
+func _start_blink() -> void:
+	if _picked:
+		return
+	_blink_tween = create_tween().set_loops()
+	_blink_tween.tween_property(sprite, "modulate:a", 0.2, 0.25)
+	_blink_tween.tween_property(sprite, "modulate:a", 1.0, 0.25)
+	var expire := Timer.new()
+	expire.one_shot = true
+	expire.wait_time = BLINK_LAST
+	expire.timeout.connect(_expire)
+	add_child(expire)
+	expire.start()
+
+func _expire() -> void:
+	if _picked:
+		return
+	queue_free()
