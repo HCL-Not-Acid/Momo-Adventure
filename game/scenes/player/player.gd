@@ -5,9 +5,10 @@ signal health_changed(current: int, maximum: int)
 signal stamina_changed(current: float, maximum: float)
 signal notice_requested(message: String)
 signal died
+signal inventory_changed(coins: int, xp: int, potions_used: int)
 
 @export var move_speed := 180.0
-@export var jump_speed := -350.0
+@export var jump_speed := -300.0
 @export var gravity := 980.0
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0
@@ -29,6 +30,9 @@ signal died
 
 var health: int
 var stamina: float
+var coins := 0
+var xp := 0
+var potions_used := 0
 var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
@@ -49,6 +53,7 @@ var dead := false
 
 
 func _ready() -> void:
+	add_to_group("players")
 	health = max_health
 	stamina = max_stamina
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
@@ -56,6 +61,7 @@ func _ready() -> void:
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
 	stamina_changed.emit(stamina, max_stamina)
+	inventory_changed.emit(coins, xp, potions_used)
 
 
 func _physics_process(delta: float) -> void:
@@ -103,6 +109,9 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") and jumps_used < 2 and not is_climbing_ladder and dash_remaining <= 0.0:
 		velocity.y = jump_speed
 		jumps_used += 1
+
+	if Input.is_action_just_pressed("interact"):
+		_try_pickup_nearby()
 
 	if Input.is_action_just_pressed("dash"):
 		_try_start_dash(horizontal)
@@ -235,6 +244,43 @@ func take_damage(amount: int) -> bool:
 	if health <= 0:
 		dead = true
 		died.emit()
+	return true
+
+
+func _try_pickup_nearby() -> void:
+	var nearest: Node2D
+	var nearest_distance_squared := 32.0 * 32.0
+	for candidate in get_tree().get_nodes_in_group("pickups"):
+		if not candidate is Node2D:
+			continue
+		var distance_squared := global_position.distance_squared_to(candidate.global_position)
+		if distance_squared <= nearest_distance_squared:
+			nearest = candidate
+			nearest_distance_squared = distance_squared
+	if not is_instance_valid(nearest):
+		return
+	var item_id := str(nearest.get("item_id"))
+	var amount := int(nearest.get("amount"))
+	if receive_pickup(item_id, amount):
+		nearest.queue_free()
+		notice_requested.emit("拾取：%s × %d" % [item_id, amount])
+
+
+func receive_pickup(item_id: String, amount: int) -> bool:
+	if dead or amount <= 0:
+		return false
+	match item_id:
+		"coin":
+			coins += amount
+		"xp_shard":
+			xp += amount
+		"health_potion":
+			potions_used += amount
+			health = mini(max_health, health + 30 * amount)
+			health_changed.emit(health, max_health)
+		_:
+			return false
+	inventory_changed.emit(coins, xp, potions_used)
 	return true
 
 
