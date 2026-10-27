@@ -30,41 +30,53 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 @export var hurt_flash: float = 0.0
 # --- 追击与转身（本次新增）---
 @export var move_speed: float = 20.0     # 朝玩家靠近的速度
+@export var patrol_speed: float = 12.0   # 玩家不在同一平台时的巡逻速度（左右走）
+@export var patrol_pause: float = 0.6    # 到边界/撞墙折返前的停顿
 @export var aggro_range: float = 800.0   # 玩家在这个范围内就一直追
 @export var stop_distance: float = 50.0    # 贴脸这个距离才停
 @export var gravity: float = 980.0
-@export var touch_damage: int = 10        # 玩家碰到蘑菇时受到的伤害
+# 注：孢子菇不做接触伤害——玩家撞上去只是被挡住（本体在 layer 2，玩家撞得到），要从上方跳过去
 
 # --- 平台边缘保护：前方没有地面就停下，绝不走出平台掉进坑/尖刺 ---
-const EDGE_PROBE_X := 12.0   # 探测点在前方多远（碰撞体半宽 8 + 4）
-const EDGE_PROBE_DOWN := 28.0  # 从脚底上方 2px 往下探多深
+const EDGE_PROBE_X := 36.0   # 探测点在前方多远（碰撞体半宽 32 + 4）
+const EDGE_PROBE_DOWN := 20.0  # 从脚底上方 2px 往下探多深（别探太深，否则会打到下一层地面）
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形），结果再按 StaticBody2D 过滤
+const PLATFORM_TOLERANCE := 16.0  # 玩家脚底与蘑菇脚底高度差在这个范围内算"同一平台"
+# 本体碰撞尺寸（对应 spore_enemy.tscn 的 CollisionShape2D：64x64）
+# 脚底规则和玩家保持一致：碰撞体居中放在节点原点，脚底 = 节点 y + 半高
+#   （玩家是 18x40 居中 → 脚底 = 节点 y+20；蘑菇 64x64 居中 → 脚底 = 节点 y+32）
+const BODY_HALF_W := 32.0
+const BODY_HEIGHT := 64.0
+const FOOT_OFFSET := 32.0   # 脚底相对节点原点的偏移（= BODY_HEIGHT / 2）
+# 注意：本体 collision_layer 保持 0，不进 layer 2。
+#   1) 玩家的攻击遮挡射线用 collision_mask=2，蘑菇在 layer 2 会把对自己的攻击全判成"被挡住"；
+#   2) 孢子弹 collision_mask=3 含 layer 2，生成在蘑菇体内会立刻命中自己而消失。
+# 所以"玩家不能穿过"改用下面的 _block_player() 推开实现。
 
-# --- 贴图（蒋子卓正式分帧，位于 assets/sprites/enemies/）---
-const TEX_IDLE := preload("res://assets/sprites/enemies/spore_idle.png")
-const TEX_WINDUP := preload("res://assets/sprites/enemies/spore_windup.png")
-const TEX_HURT := preload("res://assets/sprites/enemies/spore_hurt.png")
-const TEX_DEATH := [
-	preload("res://assets/sprites/enemies/spore_death_0.png"),
-	preload("res://assets/sprites/enemies/spore_death_1.png"),
-	preload("res://assets/sprites/enemies/spore_death_2.png"),
-]
+# --- 贴图（美术整张 sheet，帧用 AtlasTexture 取 region，见 spore_frames.tres）---
+# 动画：idle 4 / walk 7 / attack 3（射击第 1、2、4 幅，第 3 幅自带子弹不用） / hurt 2 / death 4
+const FRAMES := preload("res://scenes/enemies/spore_frames.tres")
 
 const BULLET_SCENE := preload("res://scenes/combat/spore_bullet.tscn")
 
 enum State { IDLE, WINDUP, RECOVER, HURT, DEATH }
 
-@onready var sprite: Sprite2D = $Sprite
+@onready var sprite: AnimatedSprite2D = $Sprite
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 
 var hp: int = max_hp
 var state: State = State.IDLE
 var _cooldown_left: float = 0.0
 var _state_timer: float = 0.0
-var _walk_t: float = 0.0
+var _anim: String = ""
+var _anim_frame: int = 0
+var _anim_time: float = 0.0
 var _alive: bool = true
 var _home_pos: Vector2 = Vector2.ZERO
 var _patrol_dir: float = 1.0
+var _chasing: bool = false
+var _turn_timer: float = 0.0
+var _facing: float = 1.0   # 当前朝向（= 移动方向），子弹就往这边发射
 
 func _ready() -> void:
 	hp = max_hp
@@ -74,6 +86,8 @@ func _ready() -> void:
 	_refresh_sprite()
 
 func _physics_process(delta: float) -> void:
+	# 帧动画由脚本自己推进；死亡动画也要播，所以放在 _alive 判断之前
+	_advance_anim(delta)
 	if not _alive:
 		return
 	if _cooldown_left > 0.0:
@@ -86,18 +100,35 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	var p := _nearest_player()
-	var want_dir := 0.0
+	var d := INF
 	if p != null:
-		sprite.flip_h = p.global_position.x < global_position.x
-		var d := global_position.distance_to(p.global_position)
-		if d > stop_distance and d <= aggro_range:
-			want_dir = signf(p.global_position.x - global_position.x)
-	# 平台边缘保护：前方没有地面就停在边上不动，不会跟着玩家掉进坑/尖刺；
-	# 玩家回到自己这侧平台后，前方重新有地面，自然继续走。
-	if want_dir != 0.0 and _has_floor_ahead(want_dir):
-		velocity.x = want_dir * move_speed
-	else:
+		d = global_position.distance_to(p.global_position)
+	_update_chase_state(p, d)
+
+	if _turn_timer > 0.0:
+		# 折返转身的停顿
+		_turn_timer -= delta
 		velocity.x = 0.0
+	elif _chasing:
+		# 追击：朝玩家靠近；平台边缘保护——前方没有地面就停在边上，不会跟着玩家掉下去
+		var want_dir := signf(p.global_position.x - global_position.x)
+		if want_dir != 0.0:
+			_facing = want_dir
+		sprite.flip_h = _facing < 0.0
+		if d > stop_distance and _has_floor_ahead(want_dir):
+			velocity.x = want_dir * move_speed
+		else:
+			velocity.x = 0.0
+	else:
+		# 巡逻：在自己平台上左右走，到边界或撞墙就折返，绝不越过平台边缘
+		if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
+			_patrol_dir = -_patrol_dir
+			_turn_timer = patrol_pause
+			velocity.x = 0.0
+		else:
+			velocity.x = _patrol_dir * patrol_speed
+		_facing = _patrol_dir
+		sprite.flip_h = _facing < 0.0
 
 	match state:
 		State.IDLE:
@@ -120,18 +151,12 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# 撞墙就转身，不跳
-	if is_on_wall():
-		_patrol_dir = -_patrol_dir
+	# 身体挡人：玩家撞上来会被挤回（不掉血），想过去只能跳
+	_block_player(p)
 
-	# 走路摆动
-	var moving := absf(velocity.x) > 0.1
-	if moving:
-		_walk_t += delta * 8.0
-		sprite.position.y = -absf(sin(_walk_t)) * 3.0
-	else:
-		_walk_t = 0.0
-		sprite.position.y = lerpf(sprite.position.y, 0.0, delta * 10.0)
+	# 待机状态：走动播"摇摆"，站着播"待机"（脚底对齐由 _apply_frame 逐帧补 offset）
+	if state == State.IDLE:
+		_play("walk" if absf(velocity.x) > 0.1 else "idle")
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §12.1 接口约定）
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -148,7 +173,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 func _enter_hurt() -> void:
 	state = State.HURT
 	_state_timer = 0.0
-	sprite.texture = TEX_HURT
+	_play("hurt", true)
 	sprite.modulate = Color(1.15, 0.9, 0.9)
 	# 受伤帧显示 hurt_stun 秒后切回 idle
 	var t := get_tree().create_timer(hurt_stun)
@@ -167,7 +192,9 @@ func _enter_idle() -> void:
 func _enter_windup() -> void:
 	state = State.WINDUP
 	_state_timer = 0.0
-	sprite.texture = TEX_WINDUP
+	# 前摇：射击第 1 幅（起手）
+	_show_frame("attack", 0)
+	print("[孢子菇 %s] 射击：前摇(第1幅) → 发射(第2幅+子弹) → 后坐(第4幅)" % name)
 	# 蓄力发光（可读招前摇）
 	sprite.modulate = Color(1.5, 1.4, 0.7)
 
@@ -176,7 +203,13 @@ func _enter_recover() -> void:
 	_state_timer = 0.0
 	_cooldown_left = attack_cooldown
 	sprite.modulate = Color.WHITE
-	_refresh_sprite()
+	# 先保持"射击第 2 幅 + 真实子弹"的发射姿态一小会儿，再切第 4 幅（后坐）
+	_show_frame("attack", 1)
+	var t := get_tree().create_timer(0.12)
+	t.timeout.connect(func():
+		if _alive and state == State.RECOVER:
+			_show_frame("attack", 2)
+	)
 
 func _fire_bullet() -> void:
 	var p := _nearest_player()
@@ -186,9 +219,14 @@ func _fire_bullet() -> void:
 	var bullet: Area2D = BULLET_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(bullet)
-	bullet.global_position = global_position + Vector2(0, -8)
-	# 水平发射，不随玩家高度斜射
-	var dir_x := 1.0 if p.global_position.x >= global_position.x else -1.0
+	# 从身体中部偏上发射（体型 64：脚底在节点 +32，这里取节点 -7 左右）
+	bullet.global_position = global_position + Vector2(0, -7.0)
+	# 水平发射，不随玩家高度斜射。
+	# 方向 = 自己当前的朝向/移动方向（追击时朝玩家，巡逻时朝自己走的那边），
+	# 不再按玩家位置临时算，避免贴脸或转身瞬间出现反向发射。
+	var dir_x := signf(_facing)
+	if is_zero_approx(dir_x):
+		dir_x = 1.0
 	bullet.setup(bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
 
 func _die() -> void:
@@ -199,34 +237,96 @@ func _die() -> void:
 	_play_death_frames()
 
 func _play_death_frames() -> void:
-	var _i := 0
+	_play("death", true)
 	# 0.15s 后发掉落通知（enemy-rules.md §4.3）
 	var drop_timer := get_tree().create_timer(0.15)
 	drop_timer.timeout.connect(func():
-		drop_requested.emit(DROP_TABLE_ID, global_position, ENEMY_ID, false)
+		# 掉落位置按脚底给（和玩家/掉落生成器的对齐规则一致）
+		drop_requested.emit(DROP_TABLE_ID, global_position + Vector2(0, FOOT_OFFSET), ENEMY_ID, false)
 		died.emit(ENEMY_ID, false)
 	)
-	for tex in TEX_DEATH:
-		sprite.texture = tex
-		await get_tree().create_timer(0.18).timeout
-		_i += 1
+	# 死亡 4 帧 @8fps = 0.5s，播完再销毁
+	await get_tree().create_timer(0.6).timeout
 	queue_free()
 
 func _refresh_sprite() -> void:
 	match state:
 		State.WINDUP:
-			sprite.texture = TEX_WINDUP
+			_show_frame("attack", 0)
 		State.HURT:
-			sprite.texture = TEX_HURT
+			_play("hurt", true)
+		State.DEATH:
+			_play("death", true)
 		_:
-			sprite.texture = TEX_IDLE
+			_play("idle")
+
+# --- 帧动画（AnimatedSprite2D 只当画布用，播放由脚本控制）---
+
+## 从头播放某个动画
+func _play(anim: String, restart := false) -> void:
+	if not FRAMES.has_animation(anim):
+		return
+	if anim == _anim and not restart:
+		return
+	_anim = anim
+	_anim_frame = 0
+	_anim_time = 0.0
+	sprite.animation = anim
+	sprite.pause()
+	_apply_frame()
+
+## 停在某个动画的指定帧（用于前摇/发射/后坐这种定格姿态）
+func _show_frame(anim: String, idx: int) -> void:
+	if not FRAMES.has_animation(anim):
+		return
+	_anim = anim
+	_anim_frame = idx
+	_anim_time = 0.0
+	sprite.animation = anim
+	sprite.pause()
+	_apply_frame()
+
+## 设帧并把该帧内容底边压到脚底（帧高不一致也不会上下跳）
+func _apply_frame() -> void:
+	sprite.frame = _anim_frame
+	var tex := FRAMES.get_frame_texture(_anim, _anim_frame) as AtlasTexture
+	if tex == null:
+		return
+	var h := tex.region.size.y
+	sprite.offset = Vector2(0, FOOT_OFFSET - h * 0.5 * sprite.scale.y)
+
+## 按 SpriteFrames 里配的 fps / loop 推进帧
+func _advance_anim(delta: float) -> void:
+	if _anim == "":
+		return
+	var count := FRAMES.get_frame_count(_anim)
+	if count <= 1:
+		return
+	var fps := FRAMES.get_animation_speed(_anim)
+	if fps <= 0.0:
+		return
+	var loop := FRAMES.get_animation_loop(_anim)
+	_anim_time += delta
+	var step := 1.0 / fps
+	while _anim_time >= step:
+		_anim_time -= step
+		if _anim_frame + 1 >= count:
+			if not loop:
+				_anim_frame = count - 1
+				_apply_frame()
+				return
+			_anim_frame = 0
+		else:
+			_anim_frame += 1
+		_apply_frame()
 
 ## 前方 dir 方向一小段距离内是否还有地面（用于平台边缘保护）
 func _has_floor_ahead(dir: float) -> bool:
 	var space := get_world_2d().direct_space_state
 	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var from := Vector2(probe_x, global_position.y - 2.0)
-	var to := Vector2(probe_x, global_position.y + EDGE_PROBE_DOWN)
+	var foot := _self_foot_y()
+	var from := Vector2(probe_x, foot - 2.0)
+	var to := Vector2(probe_x, foot + EDGE_PROBE_DOWN)
 	var query := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
 	query.exclude = [get_rid()]
 	var hit := space.intersect_ray(query)
@@ -234,6 +334,75 @@ func _has_floor_ahead(dir: float) -> bool:
 		return false
 	# 只认静态地形；别把玩家/其他角色当成地面
 	return hit.get("collider") is StaticBody2D
+
+## 是否进入"追击"：只有玩家站在同一平台上才追；玩家掉下去或在对面平台就回到巡逻
+func _update_chase_state(p: Node2D, d: float) -> void:
+	var was_chasing := _chasing
+	if p == null or d > aggro_range:
+		_chasing = false
+	else:
+		var dy := _foot_y(p) - _self_foot_y()  # 玩家脚底 相对 蘑菇脚底
+		if _chasing:
+			# 已经追着：玩家跳起来仍算在平台上，掉到更低处才放弃
+			_chasing = dy <= PLATFORM_TOLERANCE
+		else:
+			# 玩家跳到同一平台（脚底高度差不多）才开始追
+			_chasing = absf(dy) <= PLATFORM_TOLERANCE
+	# 行为切换打日志，方便用 godot-mcp 的 get_debug_output 监测
+	if _chasing != was_chasing:
+		print("[孢子菇 %s] %s -> %s（玩家脚底 %.0f / 蘑菇脚底 %.0f）" % [
+			name,
+			"追击" if was_chasing else "巡逻",
+			"追击" if _chasing else "巡逻",
+			_foot_y(p) if p != null else -1.0,
+			_self_foot_y(),
+		])
+
+## 取角色的身体矩形（世界坐标，底边＝脚底）；取不到就按 18x40 兜底
+func _body_rect(body: Node2D) -> Rect2:
+	for c in body.find_children("*", "CollisionShape2D", true, false):
+		var cs := c as CollisionShape2D
+		if cs == null or cs.disabled or cs.shape == null:
+			continue
+		if cs.shape is RectangleShape2D:
+			var s := (cs.shape as RectangleShape2D).size
+			var cx := body.global_position.x + cs.position.x
+			var bottom := body.global_position.y + cs.position.y + s.y * 0.5
+			return Rect2(cx - s.x * 0.5, bottom - s.y, s.x, s.y)
+	return Rect2(body.global_position.x - 9.0, body.global_position.y - 20.0, 18.0, 40.0)
+
+## 自己的脚底世界 y（和玩家一样的规则：碰撞体居中，脚底 = 节点 y + FOOT_OFFSET）
+func _self_foot_y() -> float:
+	return global_position.y + FOOT_OFFSET
+
+## 取角色脚底的世界 y
+func _foot_y(body: Node2D) -> float:
+	var r := _body_rect(body)
+	return r.position.y + r.size.y
+
+## 玩家不能穿过蘑菇：不做接触伤害，但身体重叠时把玩家挤回自己这一侧，要过去只能跳
+func _block_player(p: Node2D) -> void:
+	if p == null or not _alive:
+		return
+	# 身体矩形：碰撞体居中，脚底 = 节点 y + FOOT_OFFSET
+	var mine := Rect2(global_position.x - BODY_HALF_W, _self_foot_y() - BODY_HEIGHT, BODY_HALF_W * 2.0, BODY_HEIGHT)
+	var pr := _body_rect(p)
+	if not pr.intersects(mine):
+		return
+	# 玩家整个在蘑菇头顶上方（跳过去了 / 正踩着），不挡
+	if pr.position.y + pr.size.y <= mine.position.y + 2.0:
+		return
+	var dx := p.global_position.x - global_position.x
+	var dir := signf(dx)
+	if is_zero_approx(dir):
+		dir = 1.0
+	p.global_position.x = global_position.x + dir * (BODY_HALF_W + pr.size.x * 0.5)
+	if p is CharacterBody2D and signf((p as CharacterBody2D).velocity.x) == -dir:
+		(p as CharacterBody2D).velocity.x = 0.0
+
+## 供测试 HUD 显示行为状态
+func get_behavior_name() -> String:
+	return "追击" if _chasing else "巡逻"
 
 func _nearest_player() -> Node2D:
 	# 正式 player 没有 group，按节点名查找；测试场景里给 player 加了 "players" group 作为兜底
@@ -252,10 +421,3 @@ func _nearest_player() -> Node2D:
 				best_d = d
 				best = n
 	return best
-
-## 玩家身体碰到蘑菇：对玩家造成接触伤害（玩家有无敌帧，不会连续掉血）
-func _on_touch_body_entered(body: Node) -> void:
-	if not _alive:
-		return
-	if body.is_in_group("players") and body.has_method("take_damage"):
-		body.take_damage(touch_damage)

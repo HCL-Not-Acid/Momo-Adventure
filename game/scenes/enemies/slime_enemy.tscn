@@ -1,0 +1,43 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/slime_enemy.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://scenes/enemies/slime_frames.tres" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="3_body"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="4_hit"]
+size = Vector2(44, 34)
+
+[sub_resource type="RectangleShape2D" id="5_hurt"]
+size = Vector2(36, 36)
+
+[node name="SlimeEnemy" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+scale = Vector2(0.3, 0.3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("3_body")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("5_hurt")
+
+[node name="HitBox" type="Area2D" parent="."]
+monitoring = false
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox"]
+shape = SubResource("4_hit")
