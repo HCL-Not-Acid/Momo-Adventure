@@ -1,14 +1,55 @@
 extends Control
-## HUD：血条 / 金币数显示。
-## 接口约定：玩家脚本在生命值或金币数变化时调用 update_health / update_score。
 
 @onready var health_label: Label = $HealthLabel
+@onready var stamina_label: Label = $StaminaLabel
 @onready var score_label: Label = $ScoreLabel
+@onready var xp_label: Label = $XpLabel
+@onready var potion_label: Label = $PotionLabel
 
 
-func update_health(value: int, max_value: int = 5) -> void:
-	health_label.text = "HP: %d / %d" % [value, max_value]
+func _ready() -> void:
+	# 单人场景下尝试自动绑定；若玩家稍后才加入场景，
+	# 由负责整合主场景的人调用 bind_player(player)。
+	call_deferred("_bind_existing_player")
 
 
-func update_score(value: int) -> void:
-	score_label.text = "Coins: %d" % value
+func _bind_existing_player() -> void:
+	var player := get_tree().get_first_node_in_group("players")
+	if player != null:
+		bind_player(player)
+
+
+func bind_player(player: Node) -> void:
+	if not is_instance_valid(player):
+		return
+
+	_connect_if_available(player, "health_changed", Callable(self, "update_health"))
+	_connect_if_available(player, "stamina_changed", Callable(self, "update_stamina"))
+	_connect_if_available(player, "inventory_changed", Callable(self, "update_inventory"))
+
+	update_health(int(player.get("health")), int(player.get("max_health")))
+	update_stamina(float(player.get("stamina")), float(player.get("max_stamina")))
+	update_inventory(
+		int(player.get("coins")),
+		int(player.get("xp")),
+		int(player.get("potions_used"))
+	)
+
+
+func _connect_if_available(player: Node, signal_name: StringName, callback: Callable) -> void:
+	if player.has_signal(signal_name) and not player.is_connected(signal_name, callback):
+		player.connect(signal_name, callback)
+
+
+func update_health(current: int, maximum: int) -> void:
+	health_label.text = "生命值：%d / %d" % [current, maximum]
+
+
+func update_stamina(current: float, maximum: float) -> void:
+	stamina_label.text = "精力：%d / %d" % [roundi(current), roundi(maximum)]
+
+
+func update_inventory(coins: int, xp: int, potions_used: int) -> void:
+	score_label.text = "金币：%d" % coins
+	xp_label.text = "经验：%d" % xp
+	potion_label.text = "血瓶：%d" % potions_used

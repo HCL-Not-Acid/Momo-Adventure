@@ -14,11 +14,32 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 200.0
 offset_bottom = 36.0
-text = "HP: 5 / 5"
+text = "生命值：120 / 120"
 
-[node name="ScoreLabel" type="Label" parent="."]
+[node name="StaminaLabel" type="Label" parent="."]
 offset_left = 16.0
 offset_top = 40.0
 offset_right = 200.0
 offset_bottom = 64.0
-text = "Coins: 0"
+text = "精力：100 / 100"
+
+[node name="ScoreLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 200.0
+offset_bottom = 92.0
+text = "金币：0"
+
+[node name="XpLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 96.0
+offset_right = 200.0
+offset_bottom = 120.0
+text = "经验：0"
+
+[node name="PotionLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 124.0
+offset_right = 240.0
+offset_bottom = 148.0
+text = "血瓶：0"
