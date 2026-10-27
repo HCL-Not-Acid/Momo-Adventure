@@ -3,10 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="PackedScene" uid="uid://bf3coypo1oysu" path="res://scenes/forest_level/player_spawn.tscn" id="2_0bth5"]
 [ext_resource type="PackedScene" uid="uid://wsd7do3r24u3" path="res://scenes/forest_level/boss_lock_door.tscn" id="2_dy26n"]
+[ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="PackedScene" uid="uid://b8txq3t5bmd77" path="res://scenes/forest_level/trap_spawn.tscn" id="4_i2tyy"]
 [ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
-
-[ext_resource type="Script" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 360)
@@ -1062,9 +1061,9 @@ color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F09/StaticBody2D" unique_id=351392243]
-one_way_collision = true
 position = Vector2(200, 8)
 shape = SubResource("RectangleShape2D_tc004")
+one_way_collision = true
 
 [node name="J01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1620693920]
 offset_left = 1072.0
@@ -1077,9 +1076,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J01/StaticBody2D" unique_id=1365583008]
-one_way_collision = true
 position = Vector2(32, 8)
 shape = SubResource("RectangleShape2D_tc007")
+one_way_collision = true
 
 [node name="J02" type="ColorRect" parent="Test_Collision/Floors" unique_id=526997198]
 offset_left = 1040.0
@@ -1120,9 +1119,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J04/StaticBody2D" unique_id=918654001]
-one_way_collision = true
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J07" type="ColorRect" parent="Test_Collision/Floors" unique_id=1242206343]
 offset_left = 2080.0
@@ -1149,9 +1148,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J08/StaticBody2D" unique_id=197144648]
-one_way_collision = true
 position = Vector2(100, 8)
 shape = SubResource("RectangleShape2D_tc008")
+one_way_collision = true
 
 [node name="J09" type="ColorRect" parent="Test_Collision/Floors" unique_id=1833904691]
 offset_left = 2304.0
@@ -1178,9 +1177,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F10/StaticBody2D" unique_id=2088362096]
-one_way_collision = true
 position = Vector2(160, 8)
 shape = SubResource("RectangleShape2D_tc002")
+one_way_collision = true
 
 [node name="F11" type="ColorRect" parent="Test_Collision/Floors" unique_id=1660736162]
 offset_left = 2480.0
@@ -1317,9 +1316,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J14/StaticBody2D" unique_id=91567854]
-one_way_collision = true
 position = Vector2(32, 8)
 shape = SubResource("RectangleShape2D_tc007")
+one_way_collision = true
 
 [node name="J15" type="ColorRect" parent="Test_Collision/Floors" unique_id=1299619554]
 offset_left = 3248.0
@@ -1346,9 +1345,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J16/StaticBody2D" unique_id=4211929]
-one_way_collision = true
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J17" type="ColorRect" parent="Test_Collision/Floors" unique_id=1564504503]
 offset_left = 2896.0
@@ -1403,9 +1402,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J20/StaticBody2D" unique_id=632788389]
-one_way_collision = true
 position = Vector2(128, 8)
 shape = SubResource("RectangleShape2D_tc014")
+one_way_collision = true
 
 [node name="J21" type="ColorRect" parent="Test_Collision/Floors" unique_id=901651032]
 offset_left = 3664.0
@@ -1446,9 +1445,9 @@ color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J23/StaticBody2D" unique_id=1276610687]
-one_way_collision = true
 position = Vector2(48, 8)
 shape = SubResource("RectangleShape2D_tc016")
+one_way_collision = true
 
 [node name="J24" type="ColorRect" parent="Test_Collision/Floors" unique_id=1246843457]
 offset_left = 3536.0
