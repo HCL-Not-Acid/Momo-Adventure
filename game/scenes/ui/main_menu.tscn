@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://c6ybch6un6iec" path="res://assets/ui/ui_btn_quit.png" id="5_quit"]
 [ext_resource type="Texture2D" uid="uid://dj1xpu367jd5d" path="res://assets/ui/ui_btn_settings.png" id="6_settings"]
 [ext_resource type="Texture2D" uid="uid://dpnrbhbav56no" path="res://assets/ui/ui_btn_close.png" id="7b_close"]
-[ext_resource type="Texture2D" uid="uid://df5rw8laab4r7" path="res://assets/ui/ui_panel_settings.png" id="7_panel"]
+[ext_resource type="Texture2D" uid="uid://cj1l1wf4pg1v2" path="res://assets/ui/ui_panel_parchment.png" id="7_panel"]
 [ext_resource type="Texture2D" uid="uid://c35ahhdsp8ojq" path="res://assets/ui/ui_toggle_on.png" id="8_tog_on"]
 [ext_resource type="Texture2D" uid="uid://ctej7q6g1byqn" path="res://assets/ui/ui_slider_vol.png" id="10_slider"]
 [ext_resource type="Texture2D" uid="uid://b646cob2e37bw" path="res://assets/ui/ui_slider_fill.png" id="11_fill"]
@@ -466,6 +466,7 @@ step = 0.01
 value = 1.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=769999770]
+visible = false
 sprite_frames = SubResource("SpriteFrames_shwp1")
 animation = &"attack_bow"
 
