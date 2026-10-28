@@ -1,6 +1,11 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
+[ext_resource type="PackedScene" uid="uid://bf3coypo1oysu" path="res://scenes/forest_level/player_spawn.tscn" id="2_0bth5"]
+[ext_resource type="PackedScene" uid="uid://wsd7do3r24u3" path="res://scenes/forest_level/boss_lock_door.tscn" id="2_dy26n"]
+[ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
+[ext_resource type="PackedScene" uid="uid://b8txq3t5bmd77" path="res://scenes/forest_level/trap_spawn.tscn" id="4_i2tyy"]
+[ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 360)
@@ -62,6 +67,9 @@ size = Vector2(240, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc006"]
 size = Vector2(32, 16)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tc026"]
+size = Vector2(432, 16)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc007"]
 size = Vector2(64, 16)
 
@@ -101,6 +109,7 @@ size = Vector2(112, 16)
 [node name="level_forest" type="Node2D" unique_id=2040196073]
 
 [node name="Floors" type="Node2D" parent="." unique_id=1233941887]
+visible = false
 
 [node name="F01" type="ColorRect" parent="Floors" unique_id=2019513217]
 offset_top = 272.0
@@ -190,20 +199,6 @@ offset_left = 1328.0
 offset_top = 160.0
 offset_right = 1408.0
 offset_bottom = 176.0
-color = Color(0.27450982, 0.54901963, 0.22352941, 1)
-
-[node name="J05" type="ColorRect" parent="Floors" unique_id=314440975]
-offset_left = 1792.0
-offset_top = 80.0
-offset_right = 1872.0
-offset_bottom = 96.0
-color = Color(0.27450982, 0.54901963, 0.22352941, 1)
-
-[node name="J06" type="ColorRect" parent="Floors" unique_id=2139236354]
-offset_left = 1904.0
-offset_top = 128.0
-offset_right = 1984.0
-offset_bottom = 144.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
 [node name="J07" type="ColorRect" parent="Floors" unique_id=1861100522]
@@ -505,6 +500,7 @@ offset_bottom = 720.0
 color = Color(0.27450982, 0.54901963, 0.22352941, 1)
 
 [node name="Walls" type="Node2D" parent="." unique_id=904281468]
+visible = false
 
 [node name="W01" type="Node2D" parent="Walls" unique_id=641836698]
 
@@ -728,13 +724,212 @@ position = Vector2(2032, 216)
 shape = SubResource("RectangleShape2D_6f86f")
 
 [node name="W17" type="Node2D" parent="Walls" unique_id=790772158]
+visible = false
 
 [node name="ColorRect" type="ColorRect" parent="Walls/W17" unique_id=1525080628]
 offset_right = 40.0
 offset_bottom = 40.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="Instances" type="Node2D" parent="." unique_id=1444182635]
+[node name="LadderMarkers" type="Node2D" parent="." unique_id=522143546]
+visible = false
+
+[node name="M01" type="Node2D" parent="LadderMarkers" unique_id=1338951722]
+
+[node name="1_1" parent="LadderMarkers/M01" unique_id=501819158 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 176)
+
+[node name="1_2" parent="LadderMarkers/M01" unique_id=1623922035 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 144)
+
+[node name="1_3" parent="LadderMarkers/M01" unique_id=898023036 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 112)
+
+[node name="M02" type="Node2D" parent="LadderMarkers" unique_id=432910178]
+
+[node name="2_1" parent="LadderMarkers/M02" unique_id=1331501501 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 128)
+
+[node name="2_2" parent="LadderMarkers/M02" unique_id=32075722 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 96)
+
+[node name="M03" type="Node2D" parent="LadderMarkers" unique_id=895501949]
+
+[node name="3_1" parent="LadderMarkers/M03" unique_id=213715168 instance=ExtResource("1_e5e1o")]
+position = Vector2(2128, 240)
+
+[node name="3_2" parent="LadderMarkers/M03" unique_id=422739873 instance=ExtResource("1_e5e1o")]
+position = Vector2(2128, 208)
+
+[node name="3_3" parent="LadderMarkers/M03" unique_id=1703539847 instance=ExtResource("1_e5e1o")]
+position = Vector2(2128, 176)
+
+[node name="3_4" parent="LadderMarkers/M03" unique_id=265260683 instance=ExtResource("1_e5e1o")]
+position = Vector2(2128, 144)
+
+[node name="M04" type="Node2D" parent="LadderMarkers" unique_id=1296071177]
+
+[node name="4_1" parent="LadderMarkers/M04" unique_id=930233559 instance=ExtResource("1_e5e1o")]
+position = Vector2(2320, 160)
+
+[node name="4_2" parent="LadderMarkers/M04" unique_id=715880194 instance=ExtResource("1_e5e1o")]
+position = Vector2(2320, 128)
+
+[node name="4_3" parent="LadderMarkers/M04" unique_id=1559132822 instance=ExtResource("1_e5e1o")]
+position = Vector2(2320, 96)
+
+[node name="M05" type="Node2D" parent="LadderMarkers" unique_id=333787914]
+
+[node name="5_1" parent="LadderMarkers/M05" unique_id=1601675422 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 272)
+
+[node name="5_2" parent="LadderMarkers/M05" unique_id=1960382976 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 304)
+
+[node name="5_3" parent="LadderMarkers/M05" unique_id=803209091 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 336)
+
+[node name="5_4" parent="LadderMarkers/M05" unique_id=614315083 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 368)
+
+[node name="5_5" parent="LadderMarkers/M05" unique_id=1515988860 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 400)
+
+[node name="5_6" parent="LadderMarkers/M05" unique_id=1946389242 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 432)
+
+[node name="5_7" parent="LadderMarkers/M05" unique_id=1922641820 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 464)
+
+[node name="5_8" parent="LadderMarkers/M05" unique_id=2102097308 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 496)
+
+[node name="5_9" parent="LadderMarkers/M05" unique_id=683111587 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 528)
+
+[node name="5_10" parent="LadderMarkers/M05" unique_id=1111014342 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 560)
+
+[node name="5_11" parent="LadderMarkers/M05" unique_id=483251972 instance=ExtResource("1_e5e1o")]
+position = Vector2(2480, 592)
+
+[node name="M06" type="Node2D" parent="LadderMarkers" unique_id=1258580753]
+
+[node name="6_1" parent="LadderMarkers/M06" unique_id=1735602342 instance=ExtResource("1_e5e1o")]
+position = Vector2(2736, 592)
+
+[node name="6_2" parent="LadderMarkers/M06" unique_id=164287653 instance=ExtResource("1_e5e1o")]
+position = Vector2(2736, 560)
+
+[node name="6_3" parent="LadderMarkers/M06" unique_id=626538903 instance=ExtResource("1_e5e1o")]
+position = Vector2(2736, 528)
+
+[node name="M07" type="Node2D" parent="LadderMarkers" unique_id=820032655]
+
+[node name="7_1" parent="LadderMarkers/M07" unique_id=1257200151 instance=ExtResource("1_e5e1o")]
+position = Vector2(3248, 704)
+
+[node name="7_2" parent="LadderMarkers/M07" unique_id=741043564 instance=ExtResource("1_e5e1o")]
+position = Vector2(3248, 672)
+
+[node name="7_3" parent="LadderMarkers/M07" unique_id=767291689 instance=ExtResource("1_e5e1o")]
+position = Vector2(3248, 640)
+
+[node name="M08" type="Node2D" parent="LadderMarkers" unique_id=1623157904]
+
+[node name="8_1" parent="LadderMarkers/M08" unique_id=700711578 instance=ExtResource("1_e5e1o")]
+position = Vector2(3520, 640)
+
+[node name="8_2" parent="LadderMarkers/M08" unique_id=185376981 instance=ExtResource("1_e5e1o")]
+position = Vector2(3520, 608)
+
+[node name="8_3" parent="LadderMarkers/M08" unique_id=1484839440 instance=ExtResource("1_e5e1o")]
+position = Vector2(3520, 576)
+
+[node name="8_4" parent="LadderMarkers/M08" unique_id=1488117641 instance=ExtResource("1_e5e1o")]
+position = Vector2(3520, 544)
+
+[node name="M09" type="Node2D" parent="LadderMarkers" unique_id=768534247]
+
+[node name="9_1" parent="LadderMarkers/M09" unique_id=947411147 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 144)
+
+[node name="9_2" parent="LadderMarkers/M09" unique_id=746818333 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 176)
+
+[node name="9_3" parent="LadderMarkers/M09" unique_id=2063370263 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 208)
+
+[node name="9_4" parent="LadderMarkers/M09" unique_id=1451776821 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 240)
+
+[node name="9_5" parent="LadderMarkers/M09" unique_id=511576046 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 272)
+
+[node name="M10" type="Node2D" parent="LadderMarkers" unique_id=1208607307]
+
+[node name="10_1" parent="LadderMarkers/M10" unique_id=55442732 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -336)
+
+[node name="10_2" parent="LadderMarkers/M10" unique_id=1990903043 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -304)
+
+[node name="10_3" parent="LadderMarkers/M10" unique_id=793784560 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -272)
+
+[node name="10_4" parent="LadderMarkers/M10" unique_id=878085257 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -240)
+
+[node name="10_5" parent="LadderMarkers/M10" unique_id=692055011 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -208)
+
+[node name="10_6" parent="LadderMarkers/M10" unique_id=1637837829 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -176)
+
+[node name="10_7" parent="LadderMarkers/M10" unique_id=49967290 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -144)
+
+[node name="10_8" parent="LadderMarkers/M10" unique_id=1620852134 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -112)
+
+[node name="10_9" parent="LadderMarkers/M10" unique_id=1875711439 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -80)
+
+[node name="10_10" parent="LadderMarkers/M10" unique_id=619656413 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -48)
+
+[node name="10_11" parent="LadderMarkers/M10" unique_id=2144565499 instance=ExtResource("1_e5e1o")]
+position = Vector2(4160, -16)
+
+[node name="BossDoors" type="Node2D" parent="." unique_id=814455585]
+
+[node name="D01" parent="BossDoors" unique_id=1727584443 instance=ExtResource("2_dy26n")]
+position = Vector2(6432, -128)
+
+[node name="PlayerSpawn" type="Node2D" parent="." unique_id=1444182635]
+
+[node name="PlayerSpawn" parent="PlayerSpawn" unique_id=1616047877 instance=ExtResource("2_0bth5")]
+position = Vector2(32, 240)
+
+[node name="TrapSwawn" type="Node2D" parent="." unique_id=1252061281]
+
+[node name="T01" parent="TrapSwawn" unique_id=1611280689 instance=ExtResource("4_i2tyy")]
+position = Vector2(1936, 280)
+
+[node name="T02" parent="TrapSwawn" unique_id=322231928 instance=ExtResource("4_i2tyy")]
+position = Vector2(2000, 280)
+
+[node name="T03" parent="TrapSwawn" unique_id=1394799369 instance=ExtResource("4_i2tyy")]
+position = Vector2(2064, 280)
+
+[node name="Chests" type="Node2D" parent="." unique_id=811446843]
+
+[node name="EnemyMarkers" type="Node2D" parent="." unique_id=1882500056]
+
+[node name="EnemyLarge" parent="EnemyMarkers" unique_id=1996227252 instance=ExtResource("4_lojjl")]
+position = Vector2(6224, -48)
+
+[node name="SpawnedItems" type="Node2D" parent="." unique_id=459474008]
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
 
@@ -742,14 +937,10 @@ color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
 [node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
 
-[node name="EnemyMarkers" type="Node2D" parent="." unique_id=1882500056]
-
-[node name="SpawnedItems" type="Node2D" parent="." unique_id=459474008]
-
 [node name="Test_Collision" type="Node2D" parent="." unique_id=1851610838]
-visible = false
 
 [node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1278651966]
+script = ExtResource("3_ladder")
 
 [node name="F01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1329364106]
 offset_top = 272.0
@@ -865,7 +1056,7 @@ shape = SubResource("RectangleShape2D_tc006")
 [node name="F09" type="ColorRect" parent="Test_Collision/Floors" unique_id=896001053]
 offset_left = 2080.0
 offset_top = 272.0
-offset_right = 2480.0
+offset_right = 2512.0
 offset_bottom = 288.0
 color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 
@@ -873,8 +1064,9 @@ color = Color(0.27507135, 0.5493173, 0.22258928, 1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F09/StaticBody2D" unique_id=351392243]
-position = Vector2(200, 8)
-shape = SubResource("RectangleShape2D_tc004")
+position = Vector2(216, 8)
+shape = SubResource("RectangleShape2D_tc026")
+one_way_collision = true
 
 [node name="J01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1620693920]
 offset_left = 1072.0
@@ -889,6 +1081,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J01/StaticBody2D" unique_id=1365583008]
 position = Vector2(32, 8)
 shape = SubResource("RectangleShape2D_tc007")
+one_way_collision = true
 
 [node name="J02" type="ColorRect" parent="Test_Collision/Floors" unique_id=526997198]
 offset_left = 1040.0
@@ -903,6 +1096,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J02/StaticBody2D" unique_id=557003242]
 position = Vector2(100, 8)
 shape = SubResource("RectangleShape2D_tc008")
+one_way_collision = true
 
 [node name="J03" type="ColorRect" parent="Test_Collision/Floors" unique_id=2090074342]
 offset_left = 1376.0
@@ -917,6 +1111,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J03/StaticBody2D" unique_id=944190237]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J04" type="ColorRect" parent="Test_Collision/Floors" unique_id=1087295685]
 offset_left = 1328.0
@@ -931,34 +1126,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J04/StaticBody2D" unique_id=918654001]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
-
-[node name="J05" type="ColorRect" parent="Test_Collision/Floors" unique_id=144298422]
-offset_left = 1792.0
-offset_top = 80.0
-offset_right = 1872.0
-offset_bottom = 96.0
-color = Color(0.27450982, 0.54901963, 0.22352941, 1)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J05" unique_id=1790578063]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J05/StaticBody2D" unique_id=174287161]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_tc003")
-
-[node name="J06" type="ColorRect" parent="Test_Collision/Floors" unique_id=1073163830]
-offset_left = 1904.0
-offset_top = 128.0
-offset_right = 1984.0
-offset_bottom = 144.0
-color = Color(0.27450982, 0.54901963, 0.22352941, 1)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J06" unique_id=2108087400]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J06/StaticBody2D" unique_id=313240510]
-position = Vector2(32, 0)
-shape = SubResource("RectangleShape2D_tc008")
+one_way_collision = true
 
 [node name="J07" type="ColorRect" parent="Test_Collision/Floors" unique_id=1242206343]
 offset_left = 2080.0
@@ -973,6 +1141,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J07/StaticBody2D" unique_id=1553260626]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J08" type="ColorRect" parent="Test_Collision/Floors" unique_id=188042757]
 offset_left = 2224.0
@@ -987,6 +1156,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J08/StaticBody2D" unique_id=197144648]
 position = Vector2(100, 8)
 shape = SubResource("RectangleShape2D_tc008")
+one_way_collision = true
 
 [node name="J09" type="ColorRect" parent="Test_Collision/Floors" unique_id=1833904691]
 offset_left = 2304.0
@@ -1001,6 +1171,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J09/StaticBody2D" unique_id=1606866325]
 position = Vector2(100, 8)
 shape = SubResource("RectangleShape2D_tc008")
+one_way_collision = true
 
 [node name="F10" type="ColorRect" parent="Test_Collision/Floors" unique_id=892208429]
 offset_left = 2480.0
@@ -1015,6 +1186,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F10/StaticBody2D" unique_id=2088362096]
 position = Vector2(160, 8)
 shape = SubResource("RectangleShape2D_tc002")
+one_way_collision = true
 
 [node name="F11" type="ColorRect" parent="Test_Collision/Floors" unique_id=1660736162]
 offset_left = 2480.0
@@ -1097,6 +1269,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J10/StaticBody2D" unique_id=970531890]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J11" type="ColorRect" parent="Test_Collision/Floors" unique_id=997355865]
 offset_left = 2816.0
@@ -1153,6 +1326,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J14/StaticBody2D" unique_id=91567854]
 position = Vector2(32, 8)
 shape = SubResource("RectangleShape2D_tc007")
+one_way_collision = true
 
 [node name="J15" type="ColorRect" parent="Test_Collision/Floors" unique_id=1299619554]
 offset_left = 3248.0
@@ -1167,6 +1341,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J15/StaticBody2D" unique_id=1985768777]
 position = Vector2(32, 8)
 shape = SubResource("RectangleShape2D_tc007")
+one_way_collision = true
 
 [node name="J16" type="ColorRect" parent="Test_Collision/Floors" unique_id=398225188]
 offset_left = 3472.0
@@ -1181,6 +1356,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J16/StaticBody2D" unique_id=4211929]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J17" type="ColorRect" parent="Test_Collision/Floors" unique_id=1564504503]
 offset_left = 2896.0
@@ -1223,6 +1399,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J19/StaticBody2D" unique_id=762613694]
 position = Vector2(40, 8)
 shape = SubResource("RectangleShape2D_tc003")
+one_way_collision = true
 
 [node name="J20" type="ColorRect" parent="Test_Collision/Floors" unique_id=1697422289]
 offset_left = 3536.0
@@ -1237,6 +1414,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J20/StaticBody2D" unique_id=632788389]
 position = Vector2(128, 8)
 shape = SubResource("RectangleShape2D_tc014")
+one_way_collision = true
 
 [node name="J21" type="ColorRect" parent="Test_Collision/Floors" unique_id=901651032]
 offset_left = 3664.0
@@ -1251,6 +1429,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J21/StaticBody2D" unique_id=2009608304]
 position = Vector2(104, 8)
 shape = SubResource("RectangleShape2D_tc015")
+one_way_collision = true
 
 [node name="J22" type="ColorRect" parent="Test_Collision/Floors" unique_id=1404637646]
 offset_left = 3920.0
@@ -1279,6 +1458,7 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/J23/StaticBody2D" unique_id=1276610687]
 position = Vector2(48, 8)
 shape = SubResource("RectangleShape2D_tc016")
+one_way_collision = true
 
 [node name="J24" type="ColorRect" parent="Test_Collision/Floors" unique_id=1246843457]
 offset_left = 3536.0
@@ -1559,506 +1739,429 @@ collision_layer = 2
 position = Vector2(104, 8)
 shape = SubResource("RectangleShape2D_tc015")
 
-[node name="Walls" type="Node2D" parent="Test_Collision" unique_id=1678776612]
+[node name="Walls" type="Node2D" parent="Test_Collision" unique_id=727261027]
 
-[node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=957580753]
+[node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=972493698]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W01" unique_id=330021699]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W01" unique_id=2132981927]
 offset_left = -16.0
 offset_bottom = 360.0
 color = Color(0.74671715, 0.4660759, 0.19308811, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W01" unique_id=1674945644]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W01" unique_id=1989268473]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W01/StaticBody2D" unique_id=1451766216]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W01/StaticBody2D" unique_id=1829122051]
 position = Vector2(-8, 180)
 shape = SubResource("RectangleShape2D_444n0")
 
-[node name="W03" type="Node2D" parent="Test_Collision/Walls" unique_id=1479080285]
+[node name="W03" type="Node2D" parent="Test_Collision/Walls" unique_id=473607551]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W03" unique_id=1060008848]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W03" unique_id=932553705]
 offset_left = 2528.0
 offset_top = -16.0
 offset_right = 2544.0
 offset_bottom = 368.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W03" unique_id=189070826]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W03" unique_id=1782989545]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W03/StaticBody2D" unique_id=348624673]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W03/StaticBody2D" unique_id=1636901296]
 position = Vector2(2536, 176)
 shape = SubResource("RectangleShape2D_v40af")
 
-[node name="W04" type="Node2D" parent="Test_Collision/Walls" unique_id=1206472495]
+[node name="W04" type="Node2D" parent="Test_Collision/Walls" unique_id=267591974]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W04" unique_id=379372423]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W04" unique_id=1760699299]
 offset_left = 2464.0
 offset_top = 288.0
 offset_right = 2480.0
 offset_bottom = 864.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W04" unique_id=1939316736]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W04" unique_id=770692457]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W04/StaticBody2D" unique_id=395593032]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W04/StaticBody2D" unique_id=1977391475]
 position = Vector2(2472, 576)
 shape = SubResource("RectangleShape2D_hq6hr")
 
-[node name="W05" type="Node2D" parent="Test_Collision/Walls" unique_id=1658134425]
+[node name="W05" type="Node2D" parent="Test_Collision/Walls" unique_id=1206687806]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W05" unique_id=2014227600]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W05" unique_id=627038293]
 offset_left = 2544.0
 offset_top = 352.0
 offset_right = 3344.0
 offset_bottom = 368.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W05" unique_id=1762818311]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W05" unique_id=1467869468]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W05/StaticBody2D" unique_id=1734356127]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W05/StaticBody2D" unique_id=1775269918]
 position = Vector2(2944, 360)
 shape = SubResource("RectangleShape2D_x06a8")
 
-[node name="W06" type="Node2D" parent="Test_Collision/Walls" unique_id=1461560293]
+[node name="W06" type="Node2D" parent="Test_Collision/Walls" unique_id=1358289261]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W06" unique_id=961981609]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W06" unique_id=1256094754]
 offset_left = 3328.0
 offset_top = -608.0
 offset_right = 3344.0
 offset_bottom = 352.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W06" unique_id=2041080684]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W06" unique_id=446995407]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W06/StaticBody2D" unique_id=1142983486]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W06/StaticBody2D" unique_id=182143200]
 position = Vector2(3336, -128)
 shape = SubResource("RectangleShape2D_tc019")
 
-[node name="W07" type="Node2D" parent="Test_Collision/Walls" unique_id=2015571819]
+[node name="W07" type="Node2D" parent="Test_Collision/Walls" unique_id=2036339127]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W07" unique_id=68612291]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W07" unique_id=1628587997]
 offset_left = 4192.0
 offset_top = -256.0
 offset_right = 4208.0
 offset_bottom = 848.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W07" unique_id=1826585165]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W07" unique_id=1342957886]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W07/StaticBody2D" unique_id=978031043]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W07/StaticBody2D" unique_id=844630927]
 position = Vector2(4200, 296)
 shape = SubResource("RectangleShape2D_tc020")
 
-[node name="W08" type="Node2D" parent="Test_Collision/Walls" unique_id=2138186704]
+[node name="W08" type="Node2D" parent="Test_Collision/Walls" unique_id=1574717955]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W08" unique_id=661206686]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W08" unique_id=977763854]
 offset_left = 4208.0
 offset_top = -256.0
 offset_right = 4784.0
 offset_bottom = -240.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W08" unique_id=525827824]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W08" unique_id=1569411238]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W08/StaticBody2D" unique_id=1587820118]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W08/StaticBody2D" unique_id=1912725312]
 position = Vector2(4496, -248)
 shape = SubResource("RectangleShape2D_tc021")
 
-[node name="W09" type="Node2D" parent="Test_Collision/Walls" unique_id=1453909478]
+[node name="W09" type="Node2D" parent="Test_Collision/Walls" unique_id=1609015267]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W09" unique_id=773814700]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W09" unique_id=12107129]
 offset_left = 4768.0
 offset_top = -240.0
 offset_right = 4784.0
 offset_bottom = 32.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W09" unique_id=1701345865]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W09" unique_id=776597664]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W09/StaticBody2D" unique_id=1888420973]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W09/StaticBody2D" unique_id=1299481710]
 position = Vector2(4776, -104)
 shape = SubResource("RectangleShape2D_tc022")
 
-[node name="W10" type="Node2D" parent="Test_Collision/Walls" unique_id=38681830]
+[node name="W10" type="Node2D" parent="Test_Collision/Walls" unique_id=1996652424]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W10" unique_id=1176209169]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W10" unique_id=256910335]
 offset_left = 6528.0
 offset_top = -272.0
 offset_right = 6544.0
 offset_bottom = 48.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W10" unique_id=1529379615]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W10" unique_id=29486702]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W10/StaticBody2D" unique_id=505679452]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W10/StaticBody2D" unique_id=841865030]
 position = Vector2(6536, -112)
 shape = SubResource("RectangleShape2D_tc023")
 
-[node name="W11" type="Node2D" parent="Test_Collision/Walls" unique_id=559741287]
+[node name="W11" type="Node2D" parent="Test_Collision/Walls" unique_id=2057604683]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W11" unique_id=346146918]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W11" unique_id=205617305]
 offset_left = 3728.0
 offset_top = 560.0
 offset_right = 3760.0
 offset_bottom = 848.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W11" unique_id=86620971]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W11" unique_id=573045134]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W11/StaticBody2D" unique_id=1890571437]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W11/StaticBody2D" unique_id=935451946]
 position = Vector2(3744, 704)
 shape = SubResource("RectangleShape2D_tc024")
 
-[node name="W12" type="Node2D" parent="Test_Collision/Walls" unique_id=2290194]
+[node name="W12" type="Node2D" parent="Test_Collision/Walls" unique_id=2000902053]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W12" unique_id=549335365]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W12" unique_id=1714563766]
 offset_left = 5456.0
 offset_top = -320.0
 offset_right = 5472.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W12" unique_id=1791969199]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W12" unique_id=1819638802]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W12/StaticBody2D" unique_id=867283670]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W12/StaticBody2D" unique_id=340223663]
 position = Vector2(5464, -160)
 shape = SubResource("RectangleShape2D_tc023")
 
-[node name="W13" type="Node2D" parent="Test_Collision/Walls" unique_id=1648588359]
+[node name="W13" type="Node2D" parent="Test_Collision/Walls" unique_id=161002066]
 
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W13" unique_id=666580884]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W13" unique_id=706366160]
 offset_left = 5696.0
 offset_top = -128.0
 offset_right = 5760.0
 color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W13" unique_id=2064374925]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W13" unique_id=1628160575]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W13/StaticBody2D" unique_id=1277773297]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W13/StaticBody2D" unique_id=287074684]
 position = Vector2(5728, -64)
 shape = SubResource("RectangleShape2D_tc025")
 
-[node name="LadderMarkers" type="Node2D" parent="Test_Collision" unique_id=825651846]
+[node name="W14" type="Node2D" parent="Test_Collision/Walls" unique_id=393376654]
 
-[node name="M01" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=956685262]
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W14" unique_id=1860165057]
+offset_left = 1888.0
+offset_top = 240.0
+offset_right = 1920.0
+offset_bottom = 272.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
-[node name="1_1" parent="Test_Collision/LadderMarkers/M01" unique_id=746818333 instance=ExtResource("1_e5e1o")]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W14" unique_id=1915829171]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W14/StaticBody2D" unique_id=1092450745]
+position = Vector2(1904, 256)
+shape = SubResource("RectangleShape2D_7vhhs")
+
+[node name="W15" type="Node2D" parent="Test_Collision/Walls" unique_id=3966082]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W15" unique_id=201568476]
+offset_left = 1952.0
+offset_top = 208.0
+offset_right = 1984.0
+offset_bottom = 272.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W15" unique_id=381961349]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W15/StaticBody2D" unique_id=1518717975]
+position = Vector2(1968, 240)
+shape = SubResource("RectangleShape2D_858gt")
+
+[node name="W16" type="Node2D" parent="Test_Collision/Walls" unique_id=1649736723]
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W16" unique_id=1182730312]
+offset_left = 2016.0
+offset_top = 160.0
+offset_right = 2048.0
+offset_bottom = 272.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W16" unique_id=396766335]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W16/StaticBody2D" unique_id=1766625551]
+position = Vector2(2032, 216)
+shape = SubResource("RectangleShape2D_6f86f")
+
+[node name="W17" type="Node2D" parent="Test_Collision/Walls" unique_id=1608726542]
+visible = false
+
+[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W17" unique_id=1529448789]
+offset_right = 40.0
+offset_bottom = 40.0
+color = Color(0.74509805, 0.46666667, 0.19215687, 1)
+
+[node name="LadderMarkers" type="Node2D" parent="Test_Collision" unique_id=789418563]
+
+[node name="M01" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=112494509]
+
+[node name="1_1" parent="Test_Collision/LadderMarkers/M01" unique_id=134239797 instance=ExtResource("1_e5e1o")]
 position = Vector2(1088, 176)
 
-[node name="1_2" parent="Test_Collision/LadderMarkers/M01" unique_id=1249214353 instance=ExtResource("1_e5e1o")]
+[node name="1_2" parent="Test_Collision/LadderMarkers/M01" unique_id=490277132 instance=ExtResource("1_e5e1o")]
 position = Vector2(1088, 144)
 
-[node name="1_3" parent="Test_Collision/LadderMarkers/M01" unique_id=1269664884 instance=ExtResource("1_e5e1o")]
+[node name="1_3" parent="Test_Collision/LadderMarkers/M01" unique_id=1498129493 instance=ExtResource("1_e5e1o")]
 position = Vector2(1088, 112)
 
-[node name="M02" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=2142210481]
+[node name="1_4" parent="Test_Collision/LadderMarkers/M01" unique_id=2012308604 instance=ExtResource("1_e5e1o")]
+position = Vector2(1088, 96)
 
-[node name="2_1" parent="Test_Collision/LadderMarkers/M02" unique_id=946082174 instance=ExtResource("1_e5e1o")]
+[node name="M02" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=1873753551]
+
+[node name="2_1" parent="Test_Collision/LadderMarkers/M02" unique_id=35213236 instance=ExtResource("1_e5e1o")]
 position = Vector2(1376, 128)
 
-[node name="2_2" parent="Test_Collision/LadderMarkers/M02" unique_id=364433995 instance=ExtResource("1_e5e1o")]
+[node name="2_2" parent="Test_Collision/LadderMarkers/M02" unique_id=1155903357 instance=ExtResource("1_e5e1o")]
 position = Vector2(1376, 96)
 
-[node name="M03" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=1321108241]
+[node name="2_3" parent="Test_Collision/LadderMarkers/M02" unique_id=1056735206 instance=ExtResource("1_e5e1o")]
+position = Vector2(1376, 80)
 
-[node name="3_1" parent="Test_Collision/LadderMarkers/M03" unique_id=1049022721 instance=ExtResource("1_e5e1o")]
+[node name="M03" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=1345415474]
+
+[node name="3_1" parent="Test_Collision/LadderMarkers/M03" unique_id=2024900297 instance=ExtResource("1_e5e1o")]
 position = Vector2(2128, 240)
 
-[node name="3_2" parent="Test_Collision/LadderMarkers/M03" unique_id=41146837 instance=ExtResource("1_e5e1o")]
+[node name="3_2" parent="Test_Collision/LadderMarkers/M03" unique_id=1373706698 instance=ExtResource("1_e5e1o")]
 position = Vector2(2128, 208)
 
-[node name="3_3" parent="Test_Collision/LadderMarkers/M03" unique_id=1648049188 instance=ExtResource("1_e5e1o")]
+[node name="3_3" parent="Test_Collision/LadderMarkers/M03" unique_id=1922172497 instance=ExtResource("1_e5e1o")]
 position = Vector2(2128, 176)
 
-[node name="3_4" parent="Test_Collision/LadderMarkers/M03" unique_id=1619759238 instance=ExtResource("1_e5e1o")]
+[node name="3_4" parent="Test_Collision/LadderMarkers/M03" unique_id=954841043 instance=ExtResource("1_e5e1o")]
 position = Vector2(2128, 144)
 
-[node name="M04" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=454500336]
+[node name="3_5" parent="Test_Collision/LadderMarkers/M03" unique_id=1698972767 instance=ExtResource("1_e5e1o")]
+position = Vector2(2128, 128)
 
-[node name="4_1" parent="Test_Collision/LadderMarkers/M04" unique_id=844427814 instance=ExtResource("1_e5e1o")]
+[node name="M04" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=621836523]
+
+[node name="4_1" parent="Test_Collision/LadderMarkers/M04" unique_id=36851598 instance=ExtResource("1_e5e1o")]
 position = Vector2(2320, 160)
 
-[node name="4_2" parent="Test_Collision/LadderMarkers/M04" unique_id=1487617144 instance=ExtResource("1_e5e1o")]
+[node name="4_2" parent="Test_Collision/LadderMarkers/M04" unique_id=1350899343 instance=ExtResource("1_e5e1o")]
 position = Vector2(2320, 128)
 
-[node name="4_3" parent="Test_Collision/LadderMarkers/M04" unique_id=1539809674 instance=ExtResource("1_e5e1o")]
+[node name="4_3" parent="Test_Collision/LadderMarkers/M04" unique_id=430394209 instance=ExtResource("1_e5e1o")]
 position = Vector2(2320, 96)
 
-[node name="M05" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=1575750842]
+[node name="4_4" parent="Test_Collision/LadderMarkers/M04" unique_id=575635272 instance=ExtResource("1_e5e1o")]
+position = Vector2(2320, 80)
 
-[node name="5_1" parent="Test_Collision/LadderMarkers/M05" unique_id=591979614 instance=ExtResource("1_e5e1o")]
+[node name="M05" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=961263172]
+
+[node name="5_1" parent="Test_Collision/LadderMarkers/M05" unique_id=259930448 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 272)
 
-[node name="5_2" parent="Test_Collision/LadderMarkers/M05" unique_id=940421093 instance=ExtResource("1_e5e1o")]
+[node name="5_2" parent="Test_Collision/LadderMarkers/M05" unique_id=1128278016 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 304)
 
-[node name="5_3" parent="Test_Collision/LadderMarkers/M05" unique_id=1538239123 instance=ExtResource("1_e5e1o")]
+[node name="5_3" parent="Test_Collision/LadderMarkers/M05" unique_id=220856134 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 336)
 
-[node name="5_4" parent="Test_Collision/LadderMarkers/M05" unique_id=738270577 instance=ExtResource("1_e5e1o")]
+[node name="5_4" parent="Test_Collision/LadderMarkers/M05" unique_id=398272226 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 368)
 
-[node name="5_5" parent="Test_Collision/LadderMarkers/M05" unique_id=283567955 instance=ExtResource("1_e5e1o")]
+[node name="5_5" parent="Test_Collision/LadderMarkers/M05" unique_id=1197216897 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 400)
 
-[node name="5_6" parent="Test_Collision/LadderMarkers/M05" unique_id=1013793312 instance=ExtResource("1_e5e1o")]
+[node name="5_6" parent="Test_Collision/LadderMarkers/M05" unique_id=596365408 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 432)
 
-[node name="5_7" parent="Test_Collision/LadderMarkers/M05" unique_id=1193864348 instance=ExtResource("1_e5e1o")]
+[node name="5_7" parent="Test_Collision/LadderMarkers/M05" unique_id=1568522412 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 464)
 
-[node name="5_8" parent="Test_Collision/LadderMarkers/M05" unique_id=1306767307 instance=ExtResource("1_e5e1o")]
+[node name="5_8" parent="Test_Collision/LadderMarkers/M05" unique_id=932692044 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 496)
 
-[node name="5_9" parent="Test_Collision/LadderMarkers/M05" unique_id=2100016535 instance=ExtResource("1_e5e1o")]
+[node name="5_9" parent="Test_Collision/LadderMarkers/M05" unique_id=1632204123 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 528)
 
-[node name="5_10" parent="Test_Collision/LadderMarkers/M05" unique_id=243496485 instance=ExtResource("1_e5e1o")]
+[node name="5_10" parent="Test_Collision/LadderMarkers/M05" unique_id=1886767246 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 560)
 
-[node name="5_11" parent="Test_Collision/LadderMarkers/M05" unique_id=951558072 instance=ExtResource("1_e5e1o")]
+[node name="5_11" parent="Test_Collision/LadderMarkers/M05" unique_id=548172646 instance=ExtResource("1_e5e1o")]
 position = Vector2(2480, 592)
 
-[node name="M06" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=977192213]
+[node name="M06" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=423784647]
 
-[node name="6_1" parent="Test_Collision/LadderMarkers/M06" unique_id=12462061 instance=ExtResource("1_e5e1o")]
+[node name="6_1" parent="Test_Collision/LadderMarkers/M06" unique_id=1737878488 instance=ExtResource("1_e5e1o")]
 position = Vector2(2736, 592)
 
-[node name="6_2" parent="Test_Collision/LadderMarkers/M06" unique_id=1678779579 instance=ExtResource("1_e5e1o")]
+[node name="6_2" parent="Test_Collision/LadderMarkers/M06" unique_id=187821431 instance=ExtResource("1_e5e1o")]
 position = Vector2(2736, 560)
 
-[node name="6_3" parent="Test_Collision/LadderMarkers/M06" unique_id=558668122 instance=ExtResource("1_e5e1o")]
+[node name="6_3" parent="Test_Collision/LadderMarkers/M06" unique_id=2112281855 instance=ExtResource("1_e5e1o")]
 position = Vector2(2736, 528)
 
-[node name="M07" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=73728468]
+[node name="6_4" parent="Test_Collision/LadderMarkers/M06" unique_id=1479728357 instance=ExtResource("1_e5e1o")]
+position = Vector2(2736, 512)
 
-[node name="7_1" parent="Test_Collision/LadderMarkers/M07" unique_id=437391782 instance=ExtResource("1_e5e1o")]
+[node name="M07" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=1361962408]
+
+[node name="7_1" parent="Test_Collision/LadderMarkers/M07" unique_id=702777211 instance=ExtResource("1_e5e1o")]
 position = Vector2(3248, 704)
 
-[node name="7_2" parent="Test_Collision/LadderMarkers/M07" unique_id=586657475 instance=ExtResource("1_e5e1o")]
+[node name="7_2" parent="Test_Collision/LadderMarkers/M07" unique_id=1194817534 instance=ExtResource("1_e5e1o")]
 position = Vector2(3248, 672)
 
-[node name="7_3" parent="Test_Collision/LadderMarkers/M07" unique_id=43789848 instance=ExtResource("1_e5e1o")]
+[node name="7_3" parent="Test_Collision/LadderMarkers/M07" unique_id=1444357868 instance=ExtResource("1_e5e1o")]
 position = Vector2(3248, 640)
 
-[node name="M08" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=86937386]
+[node name="7_4" parent="Test_Collision/LadderMarkers/M07" unique_id=95830421 instance=ExtResource("1_e5e1o")]
+position = Vector2(3248, 624)
 
-[node name="8_1" parent="Test_Collision/LadderMarkers/M08" unique_id=40069889 instance=ExtResource("1_e5e1o")]
+[node name="M08" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=480673662]
+
+[node name="8_1" parent="Test_Collision/LadderMarkers/M08" unique_id=1226047012 instance=ExtResource("1_e5e1o")]
 position = Vector2(3520, 640)
 
-[node name="8_2" parent="Test_Collision/LadderMarkers/M08" unique_id=356120952 instance=ExtResource("1_e5e1o")]
+[node name="8_2" parent="Test_Collision/LadderMarkers/M08" unique_id=615278997 instance=ExtResource("1_e5e1o")]
 position = Vector2(3520, 608)
 
-[node name="8_3" parent="Test_Collision/LadderMarkers/M08" unique_id=1376186550 instance=ExtResource("1_e5e1o")]
+[node name="8_3" parent="Test_Collision/LadderMarkers/M08" unique_id=1532468450 instance=ExtResource("1_e5e1o")]
 position = Vector2(3520, 576)
 
-[node name="8_4" parent="Test_Collision/LadderMarkers/M08" unique_id=1001935964 instance=ExtResource("1_e5e1o")]
+[node name="8_4" parent="Test_Collision/LadderMarkers/M08" unique_id=1613776377 instance=ExtResource("1_e5e1o")]
 position = Vector2(3520, 544)
 
-[node name="M09" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=891443792]
+[node name="8_5" parent="Test_Collision/LadderMarkers/M08" unique_id=628760109 instance=ExtResource("1_e5e1o")]
+position = Vector2(3520, 528)
 
-[node name="9_1" parent="Test_Collision/LadderMarkers/M09" unique_id=1278513515 instance=ExtResource("1_e5e1o")]
+[node name="M09" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=961034138]
+
+[node name="9_1" parent="Test_Collision/LadderMarkers/M09" unique_id=1724063745 instance=ExtResource("1_e5e1o")]
 position = Vector2(3712, 144)
 
-[node name="9_2" parent="Test_Collision/LadderMarkers/M09" unique_id=1452028460 instance=ExtResource("1_e5e1o")]
+[node name="9_6" parent="Test_Collision/LadderMarkers/M09" unique_id=679436806 instance=ExtResource("1_e5e1o")]
+position = Vector2(3712, 128)
+
+[node name="9_2" parent="Test_Collision/LadderMarkers/M09" unique_id=450414673 instance=ExtResource("1_e5e1o")]
 position = Vector2(3712, 176)
 
-[node name="9_3" parent="Test_Collision/LadderMarkers/M09" unique_id=839613952 instance=ExtResource("1_e5e1o")]
+[node name="9_3" parent="Test_Collision/LadderMarkers/M09" unique_id=54827406 instance=ExtResource("1_e5e1o")]
 position = Vector2(3712, 208)
 
-[node name="9_4" parent="Test_Collision/LadderMarkers/M09" unique_id=983914940 instance=ExtResource("1_e5e1o")]
+[node name="9_4" parent="Test_Collision/LadderMarkers/M09" unique_id=591369895 instance=ExtResource("1_e5e1o")]
 position = Vector2(3712, 240)
 
-[node name="9_5" parent="Test_Collision/LadderMarkers/M09" unique_id=2070836658 instance=ExtResource("1_e5e1o")]
+[node name="9_5" parent="Test_Collision/LadderMarkers/M09" unique_id=796001879 instance=ExtResource("1_e5e1o")]
 position = Vector2(3712, 272)
 
-[node name="M10" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=677237474]
+[node name="M10" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=91016905]
 
-[node name="10_1" parent="Test_Collision/LadderMarkers/M10" unique_id=1007160460 instance=ExtResource("1_e5e1o")]
+[node name="10_1" parent="Test_Collision/LadderMarkers/M10" unique_id=51643357 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -336)
 
-[node name="10_2" parent="Test_Collision/LadderMarkers/M10" unique_id=1143331633 instance=ExtResource("1_e5e1o")]
+[node name="10_2" parent="Test_Collision/LadderMarkers/M10" unique_id=1376779795 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -304)
 
-[node name="10_3" parent="Test_Collision/LadderMarkers/M10" unique_id=728368106 instance=ExtResource("1_e5e1o")]
+[node name="10_3" parent="Test_Collision/LadderMarkers/M10" unique_id=1322596353 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -272)
 
-[node name="10_4" parent="Test_Collision/LadderMarkers/M10" unique_id=1727490718 instance=ExtResource("1_e5e1o")]
+[node name="10_4" parent="Test_Collision/LadderMarkers/M10" unique_id=2092424844 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -240)
 
-[node name="10_5" parent="Test_Collision/LadderMarkers/M10" unique_id=1777044227 instance=ExtResource("1_e5e1o")]
+[node name="10_5" parent="Test_Collision/LadderMarkers/M10" unique_id=1727885637 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -208)
 
-[node name="10_6" parent="Test_Collision/LadderMarkers/M10" unique_id=1626485663 instance=ExtResource("1_e5e1o")]
+[node name="10_6" parent="Test_Collision/LadderMarkers/M10" unique_id=634151613 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -176)
 
-[node name="10_7" parent="Test_Collision/LadderMarkers/M10" unique_id=1917800481 instance=ExtResource("1_e5e1o")]
+[node name="10_7" parent="Test_Collision/LadderMarkers/M10" unique_id=459642581 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -144)
 
-[node name="10_8" parent="Test_Collision/LadderMarkers/M10" unique_id=583174177 instance=ExtResource("1_e5e1o")]
+[node name="10_8" parent="Test_Collision/LadderMarkers/M10" unique_id=2067489804 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -112)
 
-[node name="10_9" parent="Test_Collision/LadderMarkers/M10" unique_id=1499788772 instance=ExtResource("1_e5e1o")]
+[node name="10_9" parent="Test_Collision/LadderMarkers/M10" unique_id=594932178 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -80)
 
-[node name="10_10" parent="Test_Collision/LadderMarkers/M10" unique_id=1692404388 instance=ExtResource("1_e5e1o")]
+[node name="10_10" parent="Test_Collision/LadderMarkers/M10" unique_id=653217660 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -48)
 
-[node name="10_11" parent="Test_Collision/LadderMarkers/M10" unique_id=2117066460 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -16)
-
-[node name="LadderMarkers" type="Node2D" parent="." unique_id=522143546]
-
-[node name="M01" type="Node2D" parent="LadderMarkers" unique_id=1338951722]
-
-[node name="1_1" parent="LadderMarkers/M01" unique_id=501819158 instance=ExtResource("1_e5e1o")]
-position = Vector2(1088, 176)
-
-[node name="1_2" parent="LadderMarkers/M01" unique_id=1623922035 instance=ExtResource("1_e5e1o")]
-position = Vector2(1088, 144)
-
-[node name="1_3" parent="LadderMarkers/M01" unique_id=898023036 instance=ExtResource("1_e5e1o")]
-position = Vector2(1088, 112)
-
-[node name="M02" type="Node2D" parent="LadderMarkers" unique_id=432910178]
-
-[node name="2_1" parent="LadderMarkers/M02" unique_id=1331501501 instance=ExtResource("1_e5e1o")]
-position = Vector2(1376, 128)
-
-[node name="2_2" parent="LadderMarkers/M02" unique_id=32075722 instance=ExtResource("1_e5e1o")]
-position = Vector2(1376, 96)
-
-[node name="M03" type="Node2D" parent="LadderMarkers" unique_id=895501949]
-
-[node name="3_1" parent="LadderMarkers/M03" unique_id=213715168 instance=ExtResource("1_e5e1o")]
-position = Vector2(2128, 240)
-
-[node name="3_2" parent="LadderMarkers/M03" unique_id=422739873 instance=ExtResource("1_e5e1o")]
-position = Vector2(2128, 208)
-
-[node name="3_3" parent="LadderMarkers/M03" unique_id=1703539847 instance=ExtResource("1_e5e1o")]
-position = Vector2(2128, 176)
-
-[node name="3_4" parent="LadderMarkers/M03" unique_id=265260683 instance=ExtResource("1_e5e1o")]
-position = Vector2(2128, 144)
-
-[node name="M04" type="Node2D" parent="LadderMarkers" unique_id=1296071177]
-
-[node name="4_1" parent="LadderMarkers/M04" unique_id=930233559 instance=ExtResource("1_e5e1o")]
-position = Vector2(2320, 160)
-
-[node name="4_2" parent="LadderMarkers/M04" unique_id=715880194 instance=ExtResource("1_e5e1o")]
-position = Vector2(2320, 128)
-
-[node name="4_3" parent="LadderMarkers/M04" unique_id=1559132822 instance=ExtResource("1_e5e1o")]
-position = Vector2(2320, 96)
-
-[node name="M05" type="Node2D" parent="LadderMarkers" unique_id=333787914]
-
-[node name="5_1" parent="LadderMarkers/M05" unique_id=1601675422 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 272)
-
-[node name="5_2" parent="LadderMarkers/M05" unique_id=1960382976 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 304)
-
-[node name="5_3" parent="LadderMarkers/M05" unique_id=803209091 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 336)
-
-[node name="5_4" parent="LadderMarkers/M05" unique_id=614315083 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 368)
-
-[node name="5_5" parent="LadderMarkers/M05" unique_id=1515988860 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 400)
-
-[node name="5_6" parent="LadderMarkers/M05" unique_id=1946389242 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 432)
-
-[node name="5_7" parent="LadderMarkers/M05" unique_id=1922641820 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 464)
-
-[node name="5_8" parent="LadderMarkers/M05" unique_id=2102097308 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 496)
-
-[node name="5_9" parent="LadderMarkers/M05" unique_id=683111587 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 528)
-
-[node name="5_10" parent="LadderMarkers/M05" unique_id=1111014342 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 560)
-
-[node name="5_11" parent="LadderMarkers/M05" unique_id=483251972 instance=ExtResource("1_e5e1o")]
-position = Vector2(2480, 592)
-
-[node name="M06" type="Node2D" parent="LadderMarkers" unique_id=1258580753]
-
-[node name="6_1" parent="LadderMarkers/M06" unique_id=1735602342 instance=ExtResource("1_e5e1o")]
-position = Vector2(2736, 592)
-
-[node name="6_2" parent="LadderMarkers/M06" unique_id=164287653 instance=ExtResource("1_e5e1o")]
-position = Vector2(2736, 560)
-
-[node name="6_3" parent="LadderMarkers/M06" unique_id=626538903 instance=ExtResource("1_e5e1o")]
-position = Vector2(2736, 528)
-
-[node name="M07" type="Node2D" parent="LadderMarkers" unique_id=820032655]
-
-[node name="7_1" parent="LadderMarkers/M07" unique_id=1257200151 instance=ExtResource("1_e5e1o")]
-position = Vector2(3248, 704)
-
-[node name="7_2" parent="LadderMarkers/M07" unique_id=741043564 instance=ExtResource("1_e5e1o")]
-position = Vector2(3248, 672)
-
-[node name="7_3" parent="LadderMarkers/M07" unique_id=767291689 instance=ExtResource("1_e5e1o")]
-position = Vector2(3248, 640)
-
-[node name="M08" type="Node2D" parent="LadderMarkers" unique_id=1623157904]
-
-[node name="8_1" parent="LadderMarkers/M08" unique_id=700711578 instance=ExtResource("1_e5e1o")]
-position = Vector2(3520, 640)
-
-[node name="8_2" parent="LadderMarkers/M08" unique_id=185376981 instance=ExtResource("1_e5e1o")]
-position = Vector2(3520, 608)
-
-[node name="8_3" parent="LadderMarkers/M08" unique_id=1484839440 instance=ExtResource("1_e5e1o")]
-position = Vector2(3520, 576)
-
-[node name="8_4" parent="LadderMarkers/M08" unique_id=1488117641 instance=ExtResource("1_e5e1o")]
-position = Vector2(3520, 544)
-
-[node name="M09" type="Node2D" parent="LadderMarkers" unique_id=768534247]
-
-[node name="9_1" parent="LadderMarkers/M09" unique_id=947411147 instance=ExtResource("1_e5e1o")]
-position = Vector2(3712, 144)
-
-[node name="M10" type="Node2D" parent="LadderMarkers" unique_id=1208607307]
-
-[node name="10_1" parent="LadderMarkers/M10" unique_id=55442732 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -336)
-
-[node name="10_2" parent="LadderMarkers/M10" unique_id=1990903043 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -304)
-
-[node name="10_3" parent="LadderMarkers/M10" unique_id=793784560 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -272)
-
-[node name="10_4" parent="LadderMarkers/M10" unique_id=878085257 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -240)
-
-[node name="10_5" parent="LadderMarkers/M10" unique_id=692055011 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -208)
-
-[node name="10_6" parent="LadderMarkers/M10" unique_id=1637837829 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -176)
-
-[node name="10_7" parent="LadderMarkers/M10" unique_id=49967290 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -144)
-
-[node name="10_8" parent="LadderMarkers/M10" unique_id=1620852134 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -112)
-
-[node name="10_9" parent="LadderMarkers/M10" unique_id=1875711439 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -80)
-
-[node name="10_10" parent="LadderMarkers/M10" unique_id=619656413 instance=ExtResource("1_e5e1o")]
-position = Vector2(4160, -48)
-
-[node name="10_11" parent="LadderMarkers/M10" unique_id=2144565499 instance=ExtResource("1_e5e1o")]
+[node name="10_11" parent="Test_Collision/LadderMarkers/M10" unique_id=8159128 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -16)
