@@ -1,0 +1,432 @@
+class_name BoarEnemy
+extends CharacterBody2D
+## 棘背野猪（forest_boar）：直线冲锋型地面小怪。
+## 数值（需求表）：
+##   生命60；接触10；冲锋20；低头警告0.6s；冲完停顿0.6s；冷却3s；画布 32x32。
+##   帧规格 待机4 / 移动6 / 冲锋4 / 受击2 / 死亡4，
+##   全部取自 assets/sprites/enemies/boar_sheet.png（AtlasTexture 取 region，没有切图）。
+##
+## 行为（需求表「直线冲锋」）：
+##   发现玩家 → 低头警告 0.15s（锁方向）→ 朝锁定方向直线猛冲一段
+##   → 冲完停顿 0.6s → 回头进入冷却 3s → 冷却结束后才能再次冲锋。
+##   冲锋中撞墙 / 前方没有地面会提前收住，绝不冲下平台。
+##
+## 状态机：IDLE -> WARN -> CHARGE -> SKID -> IDLE(冷却)
+##         受击进 HURT（可打断警告/冲锋）；死亡进 DEATH，0.15s 后发 drop_requested 和 died。
+##
+## 信号约定（enemy-rules.md §12.2 / §8.2）：
+##   drop_requested(drop_table_id, 死亡位置, enemy_id, is_boss) -> 掉落生成器
+##   died(enemy_id, is_boss)                                    -> 关卡统计
+
+signal drop_requested(drop_table_id: String, pos: Vector2, enemy_id: String, is_boss: bool)
+signal died(enemy_id: String, is_boss: bool)
+
+const ENEMY_ID := "forest_boar"
+const DROP_TABLE_ID := "drop_boar_forest_01"
+
+# --- 数值 ---
+@export var max_hp: int = 60
+@export var touch_damage: int = 10           # 贴身接触伤害
+@export var charge_damage: int = 20          # 冲锋撞中伤害
+@export var warn_time: float = 0.15          # 低头警告（前摇）；只做"转身+低头"的起手，别拖
+@export var charge_speed: float = 190.0      # 冲锋速度
+@export var charge_distance: float = 230.0   # 一次冲锋最多冲多远
+@export var charge_max_time: float = 1.4     # 冲锋兜底时长（防卡住）
+@export var skid_time: float = 0.6           # 冲完停顿
+@export var attack_cooldown: float = 3.0     # 两次冲锋间隔
+@export var hurt_stun: float = 0.15          # 受击硬直（泛红的持续时间，短一点动作更连贯）
+@export var detect_range: float = 240.0      # 进这个距离就低头警告
+@export var aggro_range: float = 800.0       # 追击范围
+@export var chase_speed: float = 34.0        # 距离还远时走近玩家
+@export var patrol_speed: float = 16.0       # 玩家不在同平台时巡逻
+@export var patrol_pause: float = 0.6        # 折返停顿
+@export var gravity: float = 980.0
+
+# --- 本体尺寸与地形探测 ---
+# 脚底规则与玩家 / 史莱姆一致：碰撞体居中，脚底 = 节点 y + 半高（48/2 = 24）
+const BODY_HALF_W := 24.0
+const BODY_HEIGHT := 48.0
+const FOOT_OFFSET := 24.0
+# walk 帧内容约 157px 宽 → 0.3 显示成 47px（48x48 画布）；改体型只改 tscn 里的 scale
+const SPRITE_SCALE := 0.3
+const EDGE_PROBE_X := 30.0   # 冲锋/巡逻前沿探测距离（半宽 24 + 6）
+const EDGE_PROBE_DOWN := 20.0
+const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
+const PLATFORM_TOLERANCE := 16.0
+
+enum State { IDLE, WARN, CHARGE, SKID, HURT, DEATH }
+
+@onready var sprite: AnimatedSprite2D = $Sprite
+@onready var body_collision: CollisionShape2D = $CollisionShape2D
+@onready var hit_box: Area2D = $HitBox
+
+var hp: int = 60
+var state: State = State.IDLE
+var _state_timer: float = 0.0
+var _cooldown_left: float = 0.0
+var _alive: bool = true
+var _chasing: bool = false
+var _patrol_dir: float = 1.0
+var _facing: float = 1.0
+var _turn_timer: float = 0.0
+var _charge_start_x: float = 0.0
+var _charge_hit_done: bool = false
+var _anim: String = ""
+var _anim_frame: int = 0
+var _anim_time: float = 0.0
+
+func _ready() -> void:
+	hp = max_hp
+	add_to_group("enemies")
+	add_to_group("attack_targets")
+	hit_box.body_entered.connect(_on_hit_body_entered)
+	_set_hitbox(false)
+	_play("idle")
+
+func _physics_process(delta: float) -> void:
+	if not _alive:
+		return
+	if _cooldown_left > 0.0:
+		_cooldown_left -= delta
+
+	# 重力
+	if not is_on_floor():
+		velocity.y += gravity * delta
+	else:
+		velocity.y = 0.0
+
+	var p := _nearest_player()
+	var d := INF
+	if p != null:
+		d = global_position.distance_to(p.global_position)
+	_update_chase_state(p, d)
+
+	# --- 水平移动 ---
+	if state == State.CHARGE:
+		# 直线猛冲：方向在警告阶段就锁死，冲锋中不再拐弯
+		velocity.x = _facing * charge_speed
+	elif state == State.IDLE:
+		if _turn_timer > 0.0:
+			_turn_timer -= delta
+			velocity.x = 0.0
+		elif _chasing and p != null:
+			var want_dir := signf(p.global_position.x - global_position.x)
+			if want_dir != 0.0:
+				_facing = want_dir
+			# 还够不着就先靠近，进了 detect_range 站住等冲锋
+			if d > detect_range and _has_floor_ahead(want_dir):
+				velocity.x = want_dir * chase_speed
+			else:
+				velocity.x = 0.0
+		else:
+			## 巡逻：在自己的平台上左右走，到边缘/撞墙折返，不主动跳坑
+			if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
+				_patrol_dir = -_patrol_dir
+				_turn_timer = patrol_pause
+				velocity.x = 0.0
+			else:
+				velocity.x = _patrol_dir * patrol_speed
+			_facing = _patrol_dir
+	else:
+		# WARN / SKID / HURT：站定
+		velocity.x = 0.0
+
+	sprite.flip_h = _facing < 0.0
+
+	# --- 状态推进 ---
+	match state:
+		State.IDLE:
+			_state_timer += delta
+			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() \
+					and absf(p.global_position.x - global_position.x) <= detect_range:
+				_enter_warn(p)
+		State.WARN:
+			_state_timer += delta
+			if _state_timer >= warn_time:
+				_start_charge()
+		State.CHARGE:
+			_state_timer += delta
+			if absf(global_position.x - _charge_start_x) >= charge_distance \
+					or _state_timer >= charge_max_time or _blocked_ahead():
+				_enter_skid()
+		State.SKID:
+			_state_timer += delta
+			if _state_timer >= skid_time:
+				_enter_idle()
+		State.HURT:
+			pass
+
+	move_and_slide()
+
+	# 贴身接触伤害（冲锋期间只认冲锋判定，避免 10 和 20 叠在一起）
+	if state != State.CHARGE:
+		_check_touch_damage(p)
+
+	# --- 动画 ---
+	if state == State.IDLE:
+		var moving := absf(velocity.x) > 0.1
+		_play("walk" if moving else "idle")
+	# 警告帧要定格在"低头"，不推进
+	if state != State.WARN:
+		_advance_anim(delta)
+
+## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §1 / §8.1）
+func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
+	if not _alive:
+		return
+	hp -= amount
+	if hp <= 0:
+		hp = 0
+		_die()
+		return
+	_enter_hurt()
+
+# --- 状态切换 ---
+func _enter_idle() -> void:
+	state = State.IDLE
+	_state_timer = 0.0
+	sprite.modulate = Color.WHITE
+	_play("idle")
+
+func _enter_warn(p: Node2D) -> void:
+	state = State.WARN
+	_state_timer = 0.0
+	velocity.x = 0.0
+	# 锁定方向：警告时朝玩家，之后冲锋不再拐弯
+	var dir := signf(p.global_position.x - global_position.x)
+	if dir != 0.0:
+		_facing = dir
+	# 冲锋第 1 帧：低头蓄势
+	_play("charge")
+	# 蓄力发光（可读前摇）
+	sprite.modulate = Color(1.5, 1.35, 0.7)
+	print("[野猪 %s] 低头警告 %.2fs，朝%s" % [name, warn_time, "右" if _facing > 0.0 else "左"])
+
+func _start_charge() -> void:
+	state = State.CHARGE
+	_state_timer = 0.0
+	_charge_start_x = global_position.x
+	_charge_hit_done = false
+	sprite.modulate = Color.WHITE
+	_set_hitbox(true)
+	_play("charge", true)
+	print("[野猪 %s] 冲锋（%d 伤害，方向 %s）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
+
+func _enter_skid() -> void:
+	state = State.SKID
+	_state_timer = 0.0
+	velocity.x = 0.0
+	_set_hitbox(false)
+	_cooldown_left = attack_cooldown
+	sprite.modulate = Color.WHITE
+	_play("idle")
+	print("[野猪 %s] 冲锋结束，停顿 %.2fs，冷却 %.1fs" % [name, skid_time, attack_cooldown])
+
+func _enter_hurt() -> void:
+	# 受击打断警告/冲锋（冲锋会立刻收住）
+	state = State.HURT
+	_state_timer = 0.0
+	velocity.x = 0.0
+	_set_hitbox(false)
+	_play("hurt", true)
+	sprite.modulate = Color(1.25, 0.85, 0.85)
+	print("[野猪 %s] 受击，剩余 HP %d" % [name, hp])
+	var t := get_tree().create_timer(hurt_stun)
+	t.timeout.connect(func():
+		if _alive:
+			_enter_idle()
+	)
+
+func _die() -> void:
+	_alive = false
+	state = State.DEATH
+	_set_hitbox(false)
+	body_collision.set_deferred("disabled", true)
+	velocity = Vector2.ZERO
+	sprite.modulate = Color.WHITE
+	_play("death", true)
+	print("[野猪 %s] 死亡，0.15s 后走掉落表 %s" % [name, DROP_TABLE_ID])
+	# 0.15s 后发掉落通知（enemy-rules.md §4）
+	var t := get_tree().create_timer(0.15)
+	t.timeout.connect(func():
+		# 掉落位置给脚底（和玩家/掉落生成器的对齐规则一致）
+		drop_requested.emit(DROP_TABLE_ID, global_position + Vector2(0, FOOT_OFFSET), ENEMY_ID, false)
+		died.emit(ENEMY_ID, false)
+	)
+	# 死亡 4 帧 × 0.125s ≈ 0.5s 后消失
+	await get_tree().create_timer(0.6).timeout
+	queue_free()
+
+## 冲锋撞中玩家（判定只在冲锋期间开着，命中一次即关闭）
+func _on_hit_body_entered(body: Node) -> void:
+	if not _alive or _charge_hit_done:
+		return
+	if not body.has_method("take_damage"):
+		return
+	_charge_hit_done = true
+	_set_hitbox(false)
+	body.take_damage(charge_damage)
+
+## 贴身接触伤害（挨着就掉 10，玩家有无敌帧不会连扣）
+func _check_touch_damage(p: Node2D) -> void:
+	if p == null or not p.has_method("take_damage"):
+		return
+	var mine := Rect2(
+		global_position.x - BODY_HALF_W,
+		_self_foot_y() - BODY_HEIGHT,
+		BODY_HALF_W * 2.0,
+		BODY_HEIGHT
+	)
+	if not _body_rect(p).intersects(mine):
+		return
+	p.take_damage(touch_damage)
+
+# --- 工具 ---
+func _set_hitbox(on: bool) -> void:
+	hit_box.set_deferred("monitoring", on)
+
+## 冲锋途中撞墙或前方断崖 → 收住
+func _blocked_ahead() -> bool:
+	if is_on_wall():
+		return true
+	return not _has_floor_ahead(_facing)
+
+## 自己推进帧动画：帧高不一致（冲锋帧带尘土、死亡帧摊平），
+## 手动设 frame 并按每帧 region 高度补 offset，让内容底边永远压在脚底。
+func _play(anim: String, restart := false) -> void:
+	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(anim):
+		return
+	if anim == _anim and not restart:
+		return
+	_anim = anim
+	_anim_frame = 0
+	_anim_time = 0.0
+	sprite.animation = anim
+	sprite.pause()
+	_apply_frame()
+
+func _apply_frame() -> void:
+	sprite.frame = _anim_frame
+	var tex := sprite.sprite_frames.get_frame_texture(_anim, _anim_frame) as AtlasTexture
+	if tex == null:
+		return
+	var h := tex.region.size.y
+	# 用 position 不用 offset：AnimatedSprite2D 的 offset 会被节点自身的 scale 再缩一次，
+	# 结果脚底整体上飘、看着悬空。position 在父节点坐标系，不受自身 scale 影响，底边能真正落在脚底。
+	sprite.offset = Vector2.ZERO
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
+
+func _advance_anim(delta: float) -> void:
+	if _anim == "" or sprite.sprite_frames == null:
+		return
+	var count := sprite.sprite_frames.get_frame_count(_anim)
+	if count <= 1:
+		return
+	var fps := sprite.sprite_frames.get_animation_speed(_anim)
+	if fps <= 0.0:
+		return
+	var loop := sprite.sprite_frames.get_animation_loop(_anim)
+	# 按 SpriteFrames 里每帧自己的 duration 算时长（duration / fps）。
+	# charge 的第 1 幅是"低头蓄势"，duration 调小后它只在起跑前一闪，奔跑衔接更连贯。
+	var step := _frame_step(_anim, _anim_frame, fps)
+	_anim_time += delta
+	while _anim_time >= step:
+		_anim_time -= step
+		if _anim_frame + 1 >= count:
+			if not loop:
+				_anim_frame = count - 1
+				_apply_frame()
+				return
+			_anim_frame = 0
+		else:
+			_anim_frame += 1
+		_apply_frame()
+		step = _frame_step(_anim, _anim_frame, fps)
+
+## 某帧的停留秒数（duration / fps），duration 缺失时退回 1/fps
+func _frame_step(anim: String, idx: int, fps: float) -> float:
+	var d := sprite.sprite_frames.get_frame_duration(anim, idx)
+	if d <= 0.0:
+		return 1.0 / fps
+	return d / fps
+
+## 前方 dir 方向一小段距离内是否还有地面（巡逻/冲锋不跳坑）
+func _has_floor_ahead(dir: float) -> bool:
+	var space := get_world_2d().direct_space_state
+	var probe_x := global_position.x + dir * EDGE_PROBE_X
+	var foot := _self_foot_y()
+	var query := PhysicsRayQueryParameters2D.create(
+		Vector2(probe_x, foot - 2.0),
+		Vector2(probe_x, foot + EDGE_PROBE_DOWN),
+		FLOOR_MASK
+	)
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	return hit.get("collider") is StaticBody2D
+
+## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
+func _update_chase_state(p: Node2D, d: float) -> void:
+	if p == null or d > aggro_range:
+		_chasing = false
+		return
+	var dy := _foot_y(p) - _self_foot_y()
+	if _chasing:
+		_chasing = dy <= PLATFORM_TOLERANCE
+	else:
+		_chasing = absf(dy) <= PLATFORM_TOLERANCE
+
+## 自己的脚底世界 y
+func _self_foot_y() -> float:
+	return global_position.y + FOOT_OFFSET
+
+## 取角色身体矩形（世界坐标，底边＝脚底）
+func _body_rect(body: Node2D) -> Rect2:
+	for c in body.find_children("*", "CollisionShape2D", true, false):
+		var cs := c as CollisionShape2D
+		if cs == null or cs.disabled or cs.shape == null:
+			continue
+		if cs.shape is RectangleShape2D:
+			var s := (cs.shape as RectangleShape2D).size
+			var cx := body.global_position.x + cs.position.x
+			var bottom := body.global_position.y + cs.position.y + s.y * 0.5
+			return Rect2(cx - s.x * 0.5, bottom - s.y, s.x, s.y)
+	return Rect2(body.global_position.x - 9.0, body.global_position.y - 20.0, 18.0, 40.0)
+
+func _foot_y(body: Node2D) -> float:
+	var r := _body_rect(body)
+	return r.position.y + r.size.y
+
+## 供测试 HUD 显示状态
+func get_behavior_name() -> String:
+	match state:
+		State.WARN:
+			return "低头警告"
+		State.CHARGE:
+			return "冲锋"
+		State.SKID:
+			return "冲完停顿"
+		State.HURT:
+			return "受击"
+		State.DEATH:
+			return "死亡"
+		_:
+			return "追击" if _chasing else "巡逻"
+
+func _nearest_player() -> Node2D:
+	var players := get_tree().get_nodes_in_group("players")
+	if players.is_empty():
+		var p := get_tree().root.find_child("Player", true, false)
+		if p is Node2D:
+			return p
+		return null
+	var best: Node2D = null
+	var best_d := INF
+	for n in players:
+		if n is Node2D:
+			var d := global_position.distance_to((n as Node2D).global_position)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best

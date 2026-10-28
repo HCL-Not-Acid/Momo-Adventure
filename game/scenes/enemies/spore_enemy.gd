@@ -38,16 +38,16 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 # 注：孢子菇不做接触伤害——玩家撞上去只是被挡住（本体在 layer 2，玩家撞得到），要从上方跳过去
 
 # --- 平台边缘保护：前方没有地面就停下，绝不走出平台掉进坑/尖刺 ---
-const EDGE_PROBE_X := 36.0   # 探测点在前方多远（碰撞体半宽 32 + 4）
+const EDGE_PROBE_X := 30.0   # 探测点在前方多远（碰撞体半宽 24 + 6）
 const EDGE_PROBE_DOWN := 20.0  # 从脚底上方 2px 往下探多深（别探太深，否则会打到下一层地面）
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形），结果再按 StaticBody2D 过滤
 const PLATFORM_TOLERANCE := 16.0  # 玩家脚底与蘑菇脚底高度差在这个范围内算"同一平台"
-# 本体碰撞尺寸（对应 spore_enemy.tscn 的 CollisionShape2D：64x64）
+# 本体碰撞尺寸（对应 spore_enemy.tscn 的 CollisionShape2D：48x48）
 # 脚底规则和玩家保持一致：碰撞体居中放在节点原点，脚底 = 节点 y + 半高
-#   （玩家是 18x40 居中 → 脚底 = 节点 y+20；蘑菇 64x64 居中 → 脚底 = 节点 y+32）
-const BODY_HALF_W := 32.0
-const BODY_HEIGHT := 64.0
-const FOOT_OFFSET := 32.0   # 脚底相对节点原点的偏移（= BODY_HEIGHT / 2）
+#   （玩家是 18x40 居中 → 脚底 = 节点 y+20；蘑菇 48x48 居中 → 脚底 = 节点 y+24）
+const BODY_HALF_W := 24.0
+const BODY_HEIGHT := 48.0
+const FOOT_OFFSET := 24.0   # 脚底相对节点原点的偏移（= BODY_HEIGHT / 2）
 # 注意：本体 collision_layer 保持 0，不进 layer 2。
 #   1) 玩家的攻击遮挡射线用 collision_mask=2，蘑菇在 layer 2 会把对自己的攻击全判成"被挡住"；
 #   2) 孢子弹 collision_mask=3 含 layer 2，生成在蘑菇体内会立刻命中自己而消失。
@@ -293,7 +293,10 @@ func _apply_frame() -> void:
 	if tex == null:
 		return
 	var h := tex.region.size.y
-	sprite.offset = Vector2(0, FOOT_OFFSET - h * 0.5 * sprite.scale.y)
+	# 用 position 不用 offset：AnimatedSprite2D 的 offset 会被节点自身的 scale 再缩一次，
+	# 结果脚底整体上飘、看着悬空。position 在父节点坐标系，不受自身 scale 影响，底边能真正落在脚底。
+	sprite.offset = Vector2.ZERO
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
 
 ## 按 SpriteFrames 里配的 fps / loop 推进帧
 func _advance_anim(delta: float) -> void:
