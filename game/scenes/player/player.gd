@@ -2,7 +2,6 @@ extends CharacterBody2D
 ## Reusable Momo controller. The preview room owns the scenery and contact damage.
 
 signal health_changed(current: int, maximum: int)
-signal stamina_changed(current: float, maximum: float)
 signal notice_requested(message: String)
 signal died
 signal inventory_changed(coins: int, xp: int, potions_used: int)
@@ -13,14 +12,12 @@ signal inventory_changed(coins: int, xp: int, potions_used: int)
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0
 @export var max_health := 120
-@export var max_stamina := 100.0
+@export var visual_scale_multiplier := 1.0
 @export var attack_damage := 10
 @export var attack_interval := 0.5
 @export var dash_distance := 64.0
 @export var dash_duration := 0.25
-@export var dash_cooldown := 1.2
 @export var dash_invulnerability := 0.18
-@export var dash_cost := 25.0
 @export var hurt_invulnerability := 0.8
 
 @onready var body_visual: AnimatedSprite2D = $Sprite2D
@@ -29,7 +26,6 @@ signal inventory_changed(coins: int, xp: int, potions_used: int)
 @onready var climb_detector: Area2D = $ClimbDetector
 
 var health: int
-var stamina: float
 var coins := 0
 var xp := 0
 var potions_used := 0
@@ -43,24 +39,20 @@ var attacked_target_ids: Dictionary = {}
 var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
 var dash_remaining := 0.0
-var dash_cooldown_remaining := 0.0
+var dash_queued := false
 var dash_invulnerability_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
-var stamina_regen_delay_remaining := 0.0
-var combat_remaining := 0.0
 var dead := false
 
 
 func _ready() -> void:
 	add_to_group("players")
 	health = max_health
-	stamina = max_stamina
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
 	_update_attack_position()
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
-	stamina_changed.emit(stamina, max_stamina)
 	inventory_changed.emit(coins, xp, potions_used)
 
 
@@ -71,14 +63,8 @@ func _physics_process(delta: float) -> void:
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
 	hurt_animation_remaining = maxf(0.0, hurt_animation_remaining - delta)
-	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
 	dash_invulnerability_remaining = maxf(0.0, dash_invulnerability_remaining - delta)
 	dash_end_lag_remaining = maxf(0.0, dash_end_lag_remaining - delta)
-	combat_remaining = maxf(0.0, combat_remaining - delta)
-	stamina_regen_delay_remaining = maxf(0.0, stamina_regen_delay_remaining - delta)
-	if stamina_regen_delay_remaining <= 0.0 and stamina < max_stamina:
-		stamina = minf(max_stamina, stamina + (8.0 if combat_remaining > 0.0 else 15.0) * delta)
-	stamina_changed.emit(stamina, max_stamina)
 
 	var horizontal := Input.get_axis("move_left", "move_right")
 	if not is_zero_approx(horizontal):
@@ -113,7 +99,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
 
-	if Input.is_action_just_pressed("dash"):
+	if dash_queued and dash_remaining <= 0.0:
+		dash_queued = false
+		_try_start_dash(horizontal)
+	elif Input.is_action_just_pressed("dash"):
 		_try_start_dash(horizontal)
 	if Input.is_action_just_pressed("attack"):
 		_try_start_attack(is_climbing_ladder)
@@ -128,18 +117,13 @@ func _apply_gravity(delta: float) -> void:
 
 
 func _try_start_dash(horizontal: float) -> void:
-	if dash_cooldown_remaining > 0.0 or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
+	if dash_remaining > 0.0:
+		dash_queued = true
 		return
-	if stamina < dash_cost:
-		notice_requested.emit("精力不足")
-		return
+	dash_queued = false
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
 	dash_remaining = dash_duration
-	dash_cooldown_remaining = dash_cooldown
 	dash_invulnerability_remaining = dash_invulnerability
-	stamina = maxf(0.0, stamina - dash_cost)
-	stamina_regen_delay_remaining = 1.0
-	stamina_changed.emit(stamina, max_stamina)
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
@@ -160,7 +144,7 @@ func _try_start_attack(climbing: bool) -> void:
 	attack_cooldown_remaining = attack_interval
 	is_attacking = true
 	attacked_target_ids.clear()
-	body_visual.scale = Vector2(0.136, 0.136)
+	body_visual.scale = Vector2(0.136, 0.136) * visual_scale_multiplier
 	body_visual.position.y = -7.7
 	body_visual.play("attack")
 
@@ -178,7 +162,6 @@ func _update_attack() -> void:
 		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage") and not _is_attack_blocked(target):
 			attacked_target_ids[target_id] = true
 			target.call("take_damage", attack_damage)
-			combat_remaining = 3.0
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
@@ -195,7 +178,7 @@ func _update_locomotion_animation(horizontal: float) -> void:
 	if hurt_animation_remaining > 0.0:
 		if body_visual.animation != "hurt":
 			body_visual.play("hurt")
-		body_visual.scale = Vector2(0.08, 0.08)
+		body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 		body_visual.position.y = -7.7
 		return
 	var moving := not is_zero_approx(horizontal) or dash_remaining > 0.0
@@ -203,11 +186,11 @@ func _update_locomotion_animation(horizontal: float) -> void:
 	if body_visual.animation != animation_name:
 		body_visual.play(animation_name)
 	if animation_name == "run":
-		body_visual.scale = Vector2(0.12, 0.12)
+		body_visual.scale = Vector2(0.12, 0.12) * visual_scale_multiplier
 	elif animation_name == "jump":
-		body_visual.scale = Vector2(0.08, 0.08)
+		body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 	else:
-		body_visual.scale = Vector2(0.07, 0.07)
+		body_visual.scale = Vector2(0.07, 0.07) * visual_scale_multiplier
 	body_visual.position.y = -7.7 if animation_name == "jump" else -8.1
 
 
@@ -234,10 +217,9 @@ func take_damage(amount: int) -> bool:
 		return false
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability
-	combat_remaining = 3.0
 	_cancel_attack()
 	hurt_animation_remaining = 0.25
-	body_visual.scale = Vector2(0.08, 0.08)
+	body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 	body_visual.position.y = -7.7
 	body_visual.play("hurt")
 	health_changed.emit(health, max_health)
@@ -273,7 +255,7 @@ func receive_pickup(item_id: String, amount: int) -> bool:
 		"coin":
 			coins += amount
 		"xp_shard":
-			xp += amount
+			xp += 20 * amount
 		"health_potion":
 			potions_used += amount
 			health = mini(max_health, health + 30 * amount)
