@@ -16,13 +16,30 @@ const ITEM_LIFT: Dictionary = {
 	"health_potion": 14.0,  # 235px * 0.12 ≈ 28px 高，半高 14
 }
 
+# --- 灵宠蛋特例（enemy-rules.md §7）---
+# 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；保留 60s（普通掉落 30s），最后 5s 闪烁。
+# 蛋贴图取 pet_moss_egg__spritesheet.png 最左上角第 1 帧（AtlasTexture 取 region，不切图）。
+const EGG_ITEM_IDS := ["pet_moss_egg", "pet_firefox_egg"]
+const EGG_SHEET := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
+const EGG_REGION := Rect2(71, 98, 115, 139)   # 第 1 行第 1 帧（已裁掉帧下方的地面参考线）
+const EGG_SCALE := 0.12                       # 115x139 -> 约 14x17px，符合 16x16 规格
+const EGG_LIFETIME := 60.0
+# pickup.gd 内部"开始闪烁"计时器的默认 wait_time（LIFETIME 30 - BLINK_LAST 5），
+# 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
+const PICKUP_BLINK_AT := 25.0
+
 # 测试用计数
 var coins: int = 0
 var xp: int = 0
 var potions: int = 0
+var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_boss: bool = false) -> void:
+	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
+	if drop_table_id in EGG_ITEM_IDS:
+		_spawn_egg(drop_table_id, at_pos)
+		return
 	var table := load("res://data/drop_tables/%s.tres" % drop_table_id)
 	if table == null or not table is DropTable:
 		push_warning("找不到掉落表: %s" % drop_table_id)
@@ -58,3 +75,31 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		var amount := randi_range(e.min_amount, maxi(e.min_amount, e.max_amount))
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
+
+## 灵宠蛋特例：固定 1 个蛋，贴图用蛋图集左上角第 1 帧，保留 60s。
+func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
+	var p: Area2D = PICKUP_SCENE.instantiate()
+	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
+	parent.add_child(p)
+	p.setup(item_id, 1)
+	# pickup.gd 不在本板块分工内（不能改文件），蛋的外观/寿命在实例上补：
+	# 1) 贴图 = pet_moss_egg__spritesheet.png 第 1 帧
+	var s := p.get_node("Sprite") as Sprite2D
+	var tex := AtlasTexture.new()
+	tex.atlas = EGG_SHEET
+	tex.region = EGG_REGION
+	s.texture = tex
+	s.scale = Vector2(EGG_SCALE, EGG_SCALE)
+	# 2) 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
+	#    55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
+	for c in p.get_children():
+		var t := c as Timer
+		if t != null and is_equal_approx(t.wait_time, PICKUP_BLINK_AT):
+			t.wait_time = EGG_LIFETIME - 5.0
+			t.stop()
+			t.start()
+			break
+	var lift := EGG_REGION.size.y * EGG_SCALE * 0.5
+	p.global_position = at_pos + Vector2(0, -lift)
+	eggs += 1
+	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])

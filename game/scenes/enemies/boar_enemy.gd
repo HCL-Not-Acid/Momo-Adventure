@@ -2,7 +2,7 @@ class_name BoarEnemy
 extends CharacterBody2D
 ## 棘背野猪（forest_boar）：直线冲锋型地面小怪。
 ## 数值（需求表）：
-##   生命60；接触10；冲锋20；低头警告0.6s；冲完停顿0.6s；冷却3s；画布 32x32。
+##   生命40（旧铁剑 10/刀 → 4 刀死）；接触10；冲锋20；低头警告0.6s；冲完停顿0.6s；冷却3s；画布 32x32。
 ##   帧规格 待机4 / 移动6 / 冲锋4 / 受击2 / 死亡4，
 ##   全部取自 assets/sprites/enemies/boar_sheet.png（AtlasTexture 取 region，没有切图）。
 ##
@@ -25,7 +25,7 @@ const ENEMY_ID := "forest_boar"
 const DROP_TABLE_ID := "drop_boar_forest_01"
 
 # --- 数值 ---
-@export var max_hp: int = 60
+@export var max_hp: int = 40   # 4 刀死（旧铁剑 10 点/刀）
 @export var touch_damage: int = 10           # 贴身接触伤害
 @export var charge_damage: int = 20          # 冲锋撞中伤害
 @export var warn_time: float = 0.15          # 低头警告（前摇）；只做"转身+低头"的起手，别拖
@@ -60,7 +60,7 @@ enum State { IDLE, WARN, CHARGE, SKID, HURT, DEATH }
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 @onready var hit_box: Area2D = $HitBox
 
-var hp: int = 60
+var hp: int = 40
 var state: State = State.IDLE
 var _state_timer: float = 0.0
 var _cooldown_left: float = 0.0
