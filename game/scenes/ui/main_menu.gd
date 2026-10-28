@@ -12,6 +12,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var music_slider: HSlider = $SettingsPanel/MusicRow/MusicSlider/HSlider
 @onready var sfx_fill: TextureRect = $SettingsPanel/SfxRow/SfxSlider/Fill
 @onready var music_fill: TextureRect = $SettingsPanel/MusicRow/MusicSlider/Fill
+@onready var title_logo: TextureRect = $TitleLogo
 
 var sfx_enabled := true
 var music_enabled := true
@@ -19,6 +20,8 @@ var sfx_volume := 0.7
 var music_volume := 0.7
 
 const KNOB_TEX := preload("res://assets/ui/ui_slider_knob.png")
+const LOGO_BREATH_AMP := 0.035
+const LOGO_BREATH_PERIOD := 2.6
 
 
 func _ready() -> void:
@@ -181,12 +184,17 @@ func _on_settings_close_gui(ev: InputEvent) -> void:
 
 
 func _setup_animations() -> void:
-	# Breathing logo
-	var logo := $TitleLogo
-	logo.pivot_offset = logo.size / 2
+	# Breathing logo: one continuous sine wave (0 -> 1 -> 0) over a full
+	# period. Speed is zero at both ends and there is no segment seam, so the
+	# loop is seamless and reads as smooth breathing instead of a jitter.
+	title_logo.pivot_offset = title_logo.size / 2
+	# Source art is 1983x793 but is drawn at 280x104 (~7x down-scale). Without
+	# mipmaps the GPU samples only 2x2 texels, so every sub-pixel step of the
+	# scale picks a different texel and the logo shimmers. Mipmapped trilinear
+	# filtering removes that aliasing.
+	title_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var tw := create_tween().set_loops()
-	tw.tween_property(logo, "scale", Vector2(1.015, 1.015), 0.7).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(logo, "scale", Vector2(1.0, 1.0), 0.7).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(_breathe_logo, 0.0, TAU, LOGO_BREATH_PERIOD)
 
 	# Hover effect + hand cursor on main buttons
 	for b in [$StartBtn, $QuitBtn, $SettingsBtn]:
@@ -200,3 +208,8 @@ func _on_button_hover(b: TextureRect, hovered: bool) -> void:
 	var target := Vector2(1.08, 1.08) if hovered else Vector2(1.0, 1.0)
 	var tw := create_tween()
 	tw.tween_property(b, "scale", target, 0.12).set_ease(Tween.EASE_OUT)
+
+
+func _breathe_logo(t: float) -> void:
+	var k := 1.0 + LOGO_BREATH_AMP * (0.5 - 0.5 * cos(t))
+	title_logo.scale = Vector2(k, k)
