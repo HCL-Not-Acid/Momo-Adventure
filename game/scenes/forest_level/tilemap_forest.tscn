@@ -3,14 +3,12 @@
 [ext_resource type="TileSet" uid="uid://b6fclh388kifi" path="res://scenes/forest_level/tileset_forest.tres" id="1_ji3uc"]
 
 [node name="TilemapForest" type="TileMapLayer" unique_id=952531352]
+tile_set = ExtResource("1_ji3uc")
 
 [node name="Floor" type="TileMapLayer" parent="." unique_id=207760089]
-tile_set = ExtResource("1_ji3uc")
 
 [node name="Wall" type="TileMapLayer" parent="." unique_id=260143629]
-tile_set = ExtResource("1_ji3uc")
 
 [node name="Trap" type="TileMapLayer" parent="." unique_id=323194555]
-tile_set = ExtResource("1_ji3uc")
 
 [node name="Deco" type="TileMapLayer" parent="." unique_id=1460532433]
