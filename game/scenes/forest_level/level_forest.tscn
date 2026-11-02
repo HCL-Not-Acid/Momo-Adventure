@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://b8txq3t5bmd77" path="res://scenes/forest_level/trap_spawn.tscn" id="4_i2tyy"]
 [ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_gx5nl"]
+[ext_resource type="PackedScene" uid="uid://b62yvml7ui2ej" path="res://scenes/forest_level/tilemap_forest.tscn" id="6_tbocs"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 360)
@@ -939,6 +940,8 @@ position = Vector2(6224, -48)
 
 [node name="Test_Collision" type="Node2D" parent="." unique_id=1851610838]
 
+[node name="TilemapForest" parent="Test_Collision" unique_id=952531352 instance=ExtResource("6_tbocs")]
+
 [node name="Player" parent="Test_Collision" unique_id=1947376411 instance=ExtResource("6_gx5nl")]
 position = Vector2(32, 240)
 
@@ -946,6 +949,7 @@ position = Vector2(32, 240)
 position_smoothing_enabled = true
 
 [node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1278651966]
+visible = false
 script = ExtResource("3_ladder")
 
 [node name="F01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1329364106]
@@ -1738,13 +1742,9 @@ position = Vector2(104, 8)
 shape = SubResource("RectangleShape2D_tc015")
 
 [node name="Walls" type="Node2D" parent="Test_Collision" unique_id=727261027]
+visible = false
 
 [node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=972493698]
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W01" unique_id=2132981927]
-offset_left = -16.0
-offset_bottom = 360.0
-color = Color(0.74671715, 0.4660759, 0.19308811, 1)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W01" unique_id=1989268473]
 collision_layer = 2
@@ -2081,7 +2081,7 @@ position = Vector2(3248, 704)
 position = Vector2(3248, 672)
 
 [node name="7_3" parent="Test_Collision/LadderMarkers/M07" unique_id=1444357868 instance=ExtResource("1_e5e1o")]
-position = Vector2(3248, 656)
+position = Vector2(3248, 640)
 
 [node name="M08" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=480673662]
 
