@@ -132,24 +132,52 @@ func _build_links() -> void:
 func _collect_floor_rects() -> Dictionary:
 	var out := {}
 	for c in get_children():
-		if c is ColorRect:
-			out[c.name] = Rect2(c.global_position, c.size)
+		var rect := _node_floor_rect(c)
+		if rect.size.x > 0.0 and rect.size.y > 0.0:
+			out[c.name] = rect
 	return out
 
 
 func _collect_floor_shapes() -> Dictionary:
 	var out := {}
 	for c in get_children():
-		if not (c is ColorRect):
-			continue
-		var list: Array = []
-		for body in c.get_children():
-			if body is StaticBody2D:
-				for s in body.get_children():
-					if s is CollisionShape2D:
-						list.append(s)
-		out[c.name] = list
+		var list := _node_floor_shapes(c)
+		if not list.is_empty():
+			out[c.name] = list
 	return out
+
+
+## 地板节点的碰撞矩形。
+## 兼容两种地板写法：
+##   a) 旧版 ColorRect 代理节点（用自身的矩形）；
+##   b) 现在的 Node2D 容器 + StaticBody2D/CollisionShape2D（用碰撞形状围出的矩形）。
+func _node_floor_rect(c: Node) -> Rect2:
+	if c is ColorRect:
+		return Rect2(c.global_position, c.size)
+	var rect := Rect2()
+	var found := false
+	for s in _node_floor_shapes(c):
+		var r := _shape_rect(s)
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		rect = r if not found else rect.merge(r)
+		found = true
+	return rect
+
+
+func _node_floor_shapes(c: Node) -> Array:
+	var list: Array = []
+	if c is CollisionObject2D:
+		for s in c.get_children():
+			if s is CollisionShape2D:
+				list.append(s)
+		return list
+	for body in c.get_children():
+		if body is CollisionObject2D:
+			for s in body.get_children():
+				if s is CollisionShape2D:
+					list.append(s)
+	return list
 
 
 ## 找出梯道正上方那块地板。
