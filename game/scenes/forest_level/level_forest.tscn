@@ -1,12 +1,7 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
-[ext_resource type="PackedScene" uid="uid://bf3coypo1oysu" path="res://scenes/forest_level/player_spawn.tscn" id="2_0bth5"]
-[ext_resource type="PackedScene" uid="uid://wsd7do3r24u3" path="res://scenes/forest_level/boss_lock_door.tscn" id="2_dy26n"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
-[ext_resource type="PackedScene" uid="uid://b8txq3t5bmd77" path="res://scenes/forest_level/trap_spawn.tscn" id="4_i2tyy"]
-[ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
-[ext_resource type="PackedScene" uid="uid://d1op6l3re2esw" path="res://scenes/forest_level/enemy_mid.tscn" id="5_njreo"]
 [ext_resource type="PackedScene" uid="uid://b62yvml7ui2ej" path="res://scenes/forest_level/tilemap_forest.tscn" id="6_tbocs"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
@@ -908,76 +903,7 @@ position = Vector2(4160, -48)
 [node name="10_11" parent="LadderMarkers/M10" unique_id=2144565499 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, -16)
 
-[node name="BossDoors" type="Node2D" parent="." unique_id=814455585]
-
-[node name="D01" parent="BossDoors" unique_id=1727584443 instance=ExtResource("2_dy26n")]
-position = Vector2(6432, -128)
-
-[node name="PlayerSpawn" type="Node2D" parent="." unique_id=1444182635]
-
-[node name="PlayerSpawn" parent="PlayerSpawn" unique_id=1616047877 instance=ExtResource("2_0bth5")]
-
-[node name="TrapSwawn" type="Node2D" parent="." unique_id=1252061281]
-
-[node name="T01" parent="TrapSwawn" unique_id=1611280689 instance=ExtResource("4_i2tyy")]
-position = Vector2(1936, 280)
-
-[node name="T02" parent="TrapSwawn" unique_id=322231928 instance=ExtResource("4_i2tyy")]
-position = Vector2(2000, 280)
-
-[node name="T03" parent="TrapSwawn" unique_id=1394799369 instance=ExtResource("4_i2tyy")]
-position = Vector2(2064, 280)
-
-[node name="T04" parent="TrapSwawn" unique_id=772572879 instance=ExtResource("4_i2tyy")]
-position = Vector2(976, 280)
-
-[node name="T05" parent="TrapSwawn" unique_id=1728224228 instance=ExtResource("4_i2tyy")]
-position = Vector2(1088, 280)
-
-[node name="T06" parent="TrapSwawn" unique_id=132683933 instance=ExtResource("4_i2tyy")]
-position = Vector2(1120, 280)
-
-[node name="T07" parent="TrapSwawn" unique_id=1755546067 instance=ExtResource("4_i2tyy")]
-position = Vector2(1232, 280)
-
-[node name="T08" parent="TrapSwawn" unique_id=2114998971 instance=ExtResource("4_i2tyy")]
-position = Vector2(1264, 280)
-
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
-
-[node name="EnemyMarkers" type="Node2D" parent="." unique_id=1882500056]
-
-[node name="E01" parent="EnemyMarkers" unique_id=985086727 instance=ExtResource("5_njreo")]
-position = Vector2(1216, 80)
-
-[node name="E02" parent="EnemyMarkers" unique_id=824471405 instance=ExtResource("5_njreo")]
-position = Vector2(1608, 256)
-
-[node name="E03" parent="EnemyMarkers" unique_id=1156933516 instance=ExtResource("5_njreo")]
-position = Vector2(2384, 176)
-
-[node name="E04" parent="EnemyMarkers" unique_id=1785053722 instance=ExtResource("5_njreo")]
-position = Vector2(2368, 256)
-
-[node name="E05" parent="EnemyMarkers" unique_id=1025835039 instance=ExtResource("5_njreo")]
-position = Vector2(2640, 608)
-
-[node name="E06" parent="EnemyMarkers" unique_id=886754052 instance=ExtResource("5_njreo")]
-position = Vector2(2680, 832)
-
-[node name="E07" parent="EnemyMarkers" unique_id=1681516188 instance=ExtResource("5_njreo")]
-position = Vector2(3040, 688)
-
-[node name="E08" parent="EnemyMarkers" unique_id=649308628 instance=ExtResource("5_njreo")]
-position = Vector2(3288, 432)
-
-[node name="E09" parent="EnemyMarkers" unique_id=1990436788 instance=ExtResource("5_njreo")]
-position = Vector2(3584, 288)
-
-[node name="EnemyLarge" parent="EnemyMarkers" unique_id=1996227252 instance=ExtResource("4_lojjl")]
-position = Vector2(6224, -48)
-
-[node name="SpawnedItems" type="Node2D" parent="." unique_id=459474008]
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
 
