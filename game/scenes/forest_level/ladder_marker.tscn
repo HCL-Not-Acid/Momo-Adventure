@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://b0ry3tx0tuccu"]
 
+[ext_resource type="Texture2D" uid="uid://dd2jxmxj2nhgj" path="res://assets/backgrounds/ladder1.png" id="1_3ddgv"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8v2q6"]
 size = Vector2(32, 32)
 
@@ -10,3 +12,8 @@ collision_mask = 0
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=537195626]
 position = Vector2(16, 16)
 shape = SubResource("RectangleShape2D_8v2q6")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1531084745]
+position = Vector2(18, 14)
+scale = Vector2(0.22, 0.34)
+texture = ExtResource("1_3ddgv")

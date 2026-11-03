@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://b8txq3t5bmd77" path="res://scenes/forest_level/trap_spawn.tscn" id="4_i2tyy"]
 [ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
 [ext_resource type="PackedScene" uid="uid://d1op6l3re2esw" path="res://scenes/forest_level/enemy_mid.tscn" id="5_njreo"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_gx5nl"]
 [ext_resource type="PackedScene" uid="uid://b62yvml7ui2ej" path="res://scenes/forest_level/tilemap_forest.tscn" id="6_tbocs"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
@@ -994,12 +993,6 @@ scale = Vector2(0.5, 0.5)
 
 [node name="TilemapForest" parent="Test_Collision" unique_id=952531352 instance=ExtResource("6_tbocs")]
 
-[node name="Player" parent="Test_Collision" unique_id=1947376411 instance=ExtResource("6_gx5nl")]
-position = Vector2(40, 240)
-
-[node name="Camera2D" type="Camera2D" parent="Test_Collision/Player" unique_id=1148108785]
-position_smoothing_enabled = true
-
 [node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1278651966]
 script = ExtResource("3_ladder")
 
@@ -1272,6 +1265,14 @@ position = Vector2(5992, 8)
 shape = SubResource("RectangleShape2D_tc012")
 
 [node name="J10" type="Node2D" parent="Test_Collision/Floors" unique_id=1080731666]
+
+[node name="FU1" parent="Test_Collision/Floors/J10" unique_id=1812286728 instance=ExtResource("14_ypel1")]
+position = Vector2(2735.9998, 520)
+scale = Vector2(0.16, 0.1)
+
+[node name="FU2" parent="Test_Collision/Floors/J10" unique_id=1104397940 instance=ExtResource("14_ypel1")]
+position = Vector2(2775.9998, 520)
+scale = Vector2(0.16, 0.1)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/J10" unique_id=591173982]
 collision_layer = 2
@@ -1746,9 +1747,6 @@ collision_layer = 2
 position = Vector2(2032, 216)
 shape = SubResource("RectangleShape2D_6f86f")
 
-[node name="W17" type="Node2D" parent="Test_Collision/Walls" unique_id=1608726542]
-visible = false
-
 [node name="LadderMarkers" type="Node2D" parent="Test_Collision" unique_id=789418563]
 
 [node name="M01" type="Node2D" parent="Test_Collision/LadderMarkers" unique_id=112494509]
@@ -1973,7 +1971,7 @@ scale = Vector2(0.22, 0.16)
 
 [node name="FloorUnder" type="Node2D" parent="Test_Collision" unique_id=671312125]
 
-[node name="FloorUnder" parent="Test_Collision/FloorUnder" unique_id=1812286728 instance=ExtResource("14_ypel1")]
+[node name="FloorUnder" parent="Test_Collision/FloorUnder" unique_id=543566359 instance=ExtResource("14_ypel1")]
 position = Vector2(2496, 632)
 
 [node name="FloorUnder2" parent="Test_Collision/FloorUnder" unique_id=926575993 instance=ExtResource("14_ypel1")]
