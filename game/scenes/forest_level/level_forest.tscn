@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://drtv3mqblrlyp" path="res://scenes/forest_level/enemy_large.tscn" id="4_lojjl"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_gx5nl"]
 [ext_resource type="PackedScene" uid="uid://b62yvml7ui2ej" path="res://scenes/forest_level/tilemap_forest.tscn" id="6_tbocs"]
+[ext_resource type="Texture2D" uid="uid://d0nntfoqsw06v" path="res://assets/backgrounds/floor_platform_right.png" id="9_sks2j"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 360)
@@ -51,7 +52,7 @@ size = Vector2(32, 64)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6f86f"]
 size = Vector2(32, 112)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tc001"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w5fb7"]
 size = Vector2(640, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc002"]
@@ -936,6 +937,9 @@ position = Vector2(6224, -48)
 
 [node name="FarParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=183485071]
 
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/FarParallaxLayer" unique_id=501954586]
+position = Vector2(320, 336)
+
 [node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
 
 [node name="Test_Collision" type="Node2D" parent="." unique_id=1851610838]
@@ -943,27 +947,52 @@ position = Vector2(6224, -48)
 [node name="TilemapForest" parent="Test_Collision" unique_id=952531352 instance=ExtResource("6_tbocs")]
 
 [node name="Player" parent="Test_Collision" unique_id=1947376411 instance=ExtResource("6_gx5nl")]
-position = Vector2(32, 240)
+position = Vector2(40, 240)
 
 [node name="Camera2D" type="Camera2D" parent="Test_Collision/Player" unique_id=1148108785]
 position_smoothing_enabled = true
 
 [node name="Floors" type="Node2D" parent="Test_Collision" unique_id=1278651966]
-visible = false
 script = ExtResource("3_ladder")
 
-[node name="F01" type="ColorRect" parent="Test_Collision/Floors" unique_id=1329364106]
-offset_top = 272.0
-offset_right = 640.0
-offset_bottom = 288.0
-color = Color(0.27507135, 0.5493173, 0.22258928, 1)
+[node name="F01" type="Node2D" parent="Test_Collision/Floors" unique_id=1555136278]
 
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F01" unique_id=933601447]
+[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F01" unique_id=50621045]
 collision_layer = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F01/StaticBody2D" unique_id=810545087]
-position = Vector2(320, 8)
-shape = SubResource("RectangleShape2D_tc001")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F01/StaticBody2D" unique_id=1227086021]
+position = Vector2(320, 280)
+shape = SubResource("RectangleShape2D_w5fb7")
+
+[node name="S01" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=469781717]
+position = Vector2(160, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
+
+[node name="S02" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=311539650]
+position = Vector2(256, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
+
+[node name="S03" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=281360698]
+position = Vector2(368, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
+
+[node name="S04" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=556680813]
+position = Vector2(472, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
+
+[node name="S05" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=1182436947]
+position = Vector2(576, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
+
+[node name="S06" type="Sprite2D" parent="Test_Collision/Floors/F01" unique_id=776162225]
+position = Vector2(680, 288)
+scale = Vector2(0.2, 0.16)
+texture = ExtResource("9_sks2j")
 
 [node name="F02" type="ColorRect" parent="Test_Collision/Floors" unique_id=297440291]
 offset_left = 640.0
@@ -1742,7 +1771,6 @@ position = Vector2(104, 8)
 shape = SubResource("RectangleShape2D_tc015")
 
 [node name="Walls" type="Node2D" parent="Test_Collision" unique_id=727261027]
-visible = false
 
 [node name="W01" type="Node2D" parent="Test_Collision/Walls" unique_id=972493698]
 
@@ -1754,13 +1782,6 @@ position = Vector2(-8, 180)
 shape = SubResource("RectangleShape2D_444n0")
 
 [node name="W03" type="Node2D" parent="Test_Collision/Walls" unique_id=473607551]
-
-[node name="ColorRect" type="ColorRect" parent="Test_Collision/Walls/W03" unique_id=932553705]
-offset_left = 2528.0
-offset_top = -16.0
-offset_right = 2544.0
-offset_bottom = 368.0
-color = Color(0.74509805, 0.46666667, 0.19215687, 1)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W03" unique_id=1782989545]
 collision_layer = 2
