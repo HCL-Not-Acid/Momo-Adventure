@@ -43,3 +43,10 @@ offset_top = 124.0
 offset_right = 240.0
 offset_bottom = 148.0
 text = "血瓶：0"
+
+[node name="PetExpLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 152.0
+offset_right = 300.0
+offset_bottom = 176.0
+text = "灵宠经验：0 / 200"
