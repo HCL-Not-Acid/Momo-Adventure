@@ -4,5 +4,5 @@
 
 [node name="FloorMid" type="Sprite2D" unique_id=618204877]
 position = Vector2(240.00002, 192)
-scale = Vector2(0.2, 0.16)
+scale = Vector2(0.21, 0.16)
 texture = ExtResource("1_s8i8l")
