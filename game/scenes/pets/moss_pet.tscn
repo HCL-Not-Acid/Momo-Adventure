@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/pets/moss_pet.gd" id="1_pet"]
+
+[sub_resource type="RectangleShape2D" id="PetBodyShape"]
+size = Vector2(18, 20)
+
+[node name="MossPet" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("1_pet")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("PetBodyShape")

@@ -5,6 +5,7 @@ extends Control
 @onready var score_label: Label = $ScoreLabel
 @onready var xp_label: Label = $XpLabel
 @onready var potion_label: Label = $PotionLabel
+@onready var pet_exp_label: Label = $PetExpLabel
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func bind_player(player: Node) -> void:
 		int(player.get("xp")),
 		int(player.get("potions_used"))
 	)
+	_bind_pet_manager(player)
 
 
 func _connect_if_available(player: Node, signal_name: StringName, callback: Callable) -> void:
@@ -53,3 +55,22 @@ func update_inventory(coins: int, xp: int, potions_used: int) -> void:
 	score_label.text = "金币：%d" % coins
 	xp_label.text = "经验：%d" % xp
 	potion_label.text = "血瓶：%d" % potions_used
+
+
+func _bind_pet_manager(player: Node) -> void:
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null:
+		pet_exp_label.text = "灵宠经验：—"
+		return
+	if manager.has_signal("pet_exp_changed") and not manager.is_connected("pet_exp_changed", Callable(self, "update_pet_exp")):
+		manager.connect("pet_exp_changed", Callable(self, "update_pet_exp"))
+	if manager.has_method("get_exp_info"):
+		var info: Dictionary = manager.call("get_exp_info")
+		update_pet_exp(int(info["exp"]), int(info["required"]), int(info["stage"]), bool(info["maxed"]))
+
+
+func update_pet_exp(current: int, required: int, stage: int, maxed: bool) -> void:
+	if maxed:
+		pet_exp_label.text = "灵宠：阶段 3（满级）"
+		return
+	pet_exp_label.text = "灵宠经验：%d / %d（阶段 %d）" % [current, required, stage]

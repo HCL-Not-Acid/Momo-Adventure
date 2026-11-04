@@ -14,6 +14,7 @@ const ITEM_LIFT: Dictionary = {
 	"coin": 10.0,        # 169px * 0.12 ≈ 20px 高，半高 10
 	"xp_shard": 12.0,    # 235px * 0.10 ≈ 23.5px 高，半高 12
 	"health_potion": 14.0,  # 235px * 0.12 ≈ 28px 高，半高 14
+	"pet_egg_moss": 0.0,    # 蛋贴图底边已对齐节点原点，节点直接放地面
 }
 
 # 测试用计数
