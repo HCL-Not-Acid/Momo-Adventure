@@ -50,6 +50,8 @@ const MAX_BUILD_TRIES := 120
 @export var down_actions: Array[StringName] = [&"move_down", &"ui_down", &"down"]
 ## 额外轮询 方向下键 / S 键（玩家脚本没有自定义动作时也能用）
 @export var poll_arrow_and_s_keys := true
+## 玩家攀爬梯子时的 z_index（保证画在梯子贴图前面，离开梯子后恢复原值）
+@export var climb_z_index := 10
 @export var debug := false
 
 var _links: Array = []            # [{name, rect, lane, shapes, zone_rects, active}]
@@ -57,6 +59,8 @@ var _player: Node2D = null
 var _player_shapes: Array = []
 var _built := false
 var _tries := 0
+var _player_base_z := 0           # 玩家原始 z_index（进梯子前记录）
+var _player_z_boosted := false    # 玩家 z_index 是否处于提升状态
 
 
 # ---------------------------------------------------------------- 生命周期
@@ -72,10 +76,12 @@ func _physics_process(_delta: float) -> void:
 	var p := _resolve_player()
 	if p == null:
 		_set_all_areas_detectable(true)
+		_update_player_z(false)
 		return
 	var prect := _player_rect()
 	var down := _down_pressed()
 	var velocity := _player_velocity()
+	var in_any_zone := false
 	for l in _links:
 		var floor_rect: Rect2 = l["rect"]
 		var floor_top := floor_rect.position.y
@@ -84,6 +90,8 @@ func _physics_process(_delta: float) -> void:
 		# 身体中心已越过平台表面（单向碰撞此时才会从上方接住玩家）
 		var above_surface := center_y <= floor_top + top_recover_margin
 		var zone := _in_zone(l["zone_rects"], prect)
+		if zone:
+			in_any_zone = true
 		var over: bool = down and _standing_over_lane(l, prect)
 		# embedded 仅用于“延续已关闭状态”（下落穿过带区时不会中途恢复），
 		# 不会主动触发关闭，避免正常跳上平台时被误关
@@ -101,6 +109,22 @@ func _physics_process(_delta: float) -> void:
 		var landed := auto_exit_climb_at_top and not disable and \
 				feet <= floor_top + foot_tolerance and _over_lane_x(l, prect)
 		_set_link_areas_detectable(l, not landed)
+	# 玩家在梯道内时抬高 z_index，画在梯子贴图前面；离开后恢复
+	_update_player_z(in_any_zone)
+
+
+## 进入梯道时提升玩家 z_index，离开后恢复原值（只在运行期生效）
+func _update_player_z(in_zone: bool) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player_z_boosted = false
+		return
+	if in_zone and not _player_z_boosted:
+		_player_base_z = _player.z_index
+		_player.z_index = maxi(_player_base_z, climb_z_index)
+		_player_z_boosted = true
+	elif not in_zone and _player_z_boosted:
+		_player.z_index = _player_base_z
+		_player_z_boosted = false
 
 
 # ---------------------------------------------------------------- 链接构建

@@ -3,6 +3,6 @@
 [ext_resource type="Texture2D" uid="uid://d3gqt7xvd2df7" path="res://assets/backgrounds/floor_r_without_grass.png" id="1_xcdvn"]
 
 [node name="FloorUnder" type="Sprite2D" unique_id=1812286728]
-position = Vector2(608, 384)
-scale = Vector2(0.15, 0.1)
+position = Vector2(208, 176)
+scale = Vector2(0.16, 0.1)
 texture = ExtResource("1_xcdvn")
