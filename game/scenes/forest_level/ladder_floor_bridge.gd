@@ -26,7 +26,14 @@ extends Node2D
 ##       玩家 ClimbDetector 失去重叠后自动退出攀爬状态；
 ##       玩家按下“下”离开平台时立即恢复检测区域，随时可以再进梯子。
 ##
-##  4) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
+##  4) 删除部分梯子/地板后无需改脚本：启动时重新扫描 LadderMarkers，
+##     只为仍然存在的梯子建立链接；多个梯子共用同一块顶板时自动合并管理，
+##     避免碰撞开关相互覆盖。
+##
+##  5) 运行期把"顶部相连地板"强制设为单向碰撞（可关 force_one_way），
+##     保证"爬到顶端直接站上平台"不因地板增删/替换而失效。
+##
+##  6) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
 
 const MAX_BUILD_TRIES := 120
 
@@ -52,6 +59,8 @@ const MAX_BUILD_TRIES := 120
 @export var poll_arrow_and_s_keys := true
 ## 玩家攀爬梯子时的 z_index（保证画在梯子贴图前面，离开梯子后恢复原值）
 @export var climb_z_index := 10
+## 运行期强制把链接到的顶部地板设为单向碰撞（场景地板增删后功能仍可靠）
+@export var force_one_way := true
 @export var debug := false
 
 var _links: Array = []            # [{name, rect, lane, shapes, zone_rects, active}]
@@ -144,6 +153,9 @@ func _build_links() -> void:
 
 	var floor_rects := _collect_floor_rects()
 	var floor_shapes := _collect_floor_shapes()
+	# 按顶板聚合：多个梯子共用同一块顶板时合并为一个链接，
+	# 避免各自开关碰撞互相覆盖（删除梯子后常见的情况）
+	var per_floor := {}
 
 	for group in markers.get_children():
 		var zone_rects: Array = []
@@ -170,24 +182,48 @@ func _build_links() -> void:
 		if shapes.is_empty():
 			continue
 
-		var area_layers: Array = []
+		var entry: Dictionary
+		if per_floor.has(top_name):
+			entry = per_floor[top_name]
+		else:
+			entry = {
+				"name": top_name,
+				"rect": floor_rects[top_name],
+				"shapes": shapes,
+				"lanes": [],
+				"zone_rects": [],
+				"areas": [],
+				"area_layers": [],
+			}
+			per_floor[top_name] = entry
+		entry["lanes"].append(lane)
+		entry["zone_rects"].append_array(zone_rects)
+		entry["areas"].append_array(areas)
 		for a in areas:
-			area_layers.append((a as Area2D).collision_layer)
-
-		_links.append({
-			"name": top_name,
-			"rect": floor_rects[top_name],
-			"lane": lane,
-			"shapes": shapes,
-			"zone_rects": zone_rects,
-			"areas": areas,
-			"area_layers": area_layers,
-			"areas_visible": true,
-			"active": false,
-		})
+			entry["area_layers"].append((a as Area2D).collision_layer)
 		_log("梯子 %s -> 顶部相连地板 %s" % [group.name, top_name])
 
+	for top_name in per_floor:
+		var e: Dictionary = per_floor[top_name]
+		e["areas_visible"] = true
+		e["active"] = false
+		_links.append(e)
+		_log("链接地板 %s（%d 个梯道）" % [top_name, (e["lanes"] as Array).size()])
+
+	if force_one_way:
+		_ensure_one_way_top_floors()
+
 	_built = true
+
+
+## 运行期把链接到的顶部地板设为单向碰撞：
+## 防止场景调整（删除/替换地板）后顶板挡住攀爬，或恢复碰撞时把玩家卡在地板里
+func _ensure_one_way_top_floors() -> void:
+	for l in _links:
+		for s in l["shapes"]:
+			if is_instance_valid(s) and not s.one_way_collision:
+				s.one_way_collision = true
+				_log("地板 %s 碰撞形状已设为单向（运行期）" % l["name"])
 
 
 func _collect_floor_rects() -> Dictionary:
@@ -394,11 +430,14 @@ func _standing_over_lane(link: Dictionary, prect: Rect2) -> bool:
 	return _over_lane_x(link, prect)
 
 
-## 玩家水平中心是否位于该梯道正上方
+## 玩家水平中心是否位于该地板任一梯道正上方
 func _over_lane_x(link: Dictionary, prect: Rect2) -> bool:
-	var lane: Rect2 = (link["lane"] as Rect2).grow(lane_edge_margin)
 	var center_x := prect.position.x + prect.size.x * 0.5
-	return center_x >= lane.position.x and center_x <= lane.position.x + lane.size.x
+	for lane in link["lanes"]:
+		var r: Rect2 = (lane as Rect2).grow(lane_edge_margin)
+		if center_x >= r.position.x and center_x <= r.position.x + r.size.x:
+			return true
+	return false
 
 
 func _player_velocity() -> Vector2:
