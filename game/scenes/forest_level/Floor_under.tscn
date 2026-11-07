@@ -4,5 +4,5 @@
 
 [node name="FloorUnder" type="Sprite2D" unique_id=1812286728]
 position = Vector2(208, 176)
-scale = Vector2(0.16, 0.1)
+scale = Vector2(0.16, 0.08)
 texture = ExtResource("1_xcdvn")
