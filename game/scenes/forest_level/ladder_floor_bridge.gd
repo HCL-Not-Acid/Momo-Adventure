@@ -33,7 +33,10 @@ extends Node2D
 ##  5) 运行期把"顶部相连地板"强制设为单向碰撞（可关 force_one_way），
 ##     保证"爬到顶端直接站上平台"不因地板增删/替换而失效。
 ##
-##  6) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
+##  6) 梯子与顶板的对应关系优先取 link_overrides 显式映射（如 F09<->M05、
+##     F10<->M04 等 11 组），未命中映射的梯子仍走几何自动匹配。
+##
+##  7) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
 
 const MAX_BUILD_TRIES := 120
 
@@ -61,6 +64,22 @@ const MAX_BUILD_TRIES := 120
 @export var climb_z_index := 10
 ## 运行期强制把链接到的顶部地板设为单向碰撞（场景地板增删后功能仍可靠）
 @export var force_one_way := true
+## 显式指定 梯子分组名 -> 顶板地板名 的对应关系（优先于几何自动匹配）；
+## 当前对应：F09/M05、F10/M04、F12/M06、F13/M08、F14/M10、
+##           J03/M02、J06/M01、J07/M03、J15/M07、J41/M09、J43/M11
+@export var link_overrides: Dictionary = {
+	"M05": "F09",
+	"M04": "F10",
+	"M06": "F12",
+	"M08": "F13",
+	"M10": "F14",
+	"M02": "J03",
+	"M01": "J06",
+	"M03": "J07",
+	"M07": "J15",
+	"M09": "J41",
+	"M11": "J43",
+}
 @export var debug := false
 
 var _links: Array = []            # [{name, rect, lane, shapes, zone_rects, active}]
@@ -175,8 +194,16 @@ func _build_links() -> void:
 		for i in range(1, zone_rects.size()):
 			lane = lane.merge(zone_rects[i])
 
-		var top_name := _find_top_floor(lane, floor_rects)
+		var top_name: StringName = &""
+		# 显式对应优先：命中 link_overrides 时直接使用指定地板，
+		# 保证新增的对应关系与既有梯子的行为完全一致
+		var override: String = link_overrides.get(String(group.name), "")
+		if override != "" and floor_rects.has(StringName(override)):
+			top_name = StringName(override)
+		else:
+			top_name = _find_top_floor(lane, floor_rects)
 		if top_name == &"":
+			_log("梯子 %s 未找到顶板（覆盖项：%s）" % [group.name, override])
 			continue
 		var shapes: Array = floor_shapes.get(top_name, [])
 		if shapes.is_empty():

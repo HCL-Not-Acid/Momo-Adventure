@@ -1870,3 +1870,7 @@ position = Vector2(-254.3, 285)
 position = Vector2(-368.3, 285)
 
 [node name="Traps" type="Node2D" parent="Test_Collision" unique_id=170835140]
+
+[node name="Sign" type="Node2D" parent="Test_Collision" unique_id=1270051662]
+
+[node name="S01" type="Sprite2D" parent="Test_Collision/Sign" unique_id=1144340207]
