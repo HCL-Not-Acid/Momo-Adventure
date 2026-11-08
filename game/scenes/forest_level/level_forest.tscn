@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
+[ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
 [ext_resource type="PackedScene" uid="uid://ch4432mxthnmm" path="res://scenes/forest_level/Wall_Mid.tscn" id="11_ory17"]
@@ -1848,6 +1849,9 @@ position = Vector2(4160, 776)
 
 [node name="Traps" type="Node2D" parent="." unique_id=170835140]
 
+[node name="T01" parent="Traps" unique_id=1681971968 instance=ExtResource("8_tbocs")]
+position = Vector2(976, 272)
+
 [node name="Sign" type="Node2D" parent="." unique_id=1270051662]
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
@@ -2382,7 +2386,7 @@ shape = SubResource("RectangleShape2D_tc012")
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F16/StaticBody2D" unique_id=532772586]
-position = Vector2(1104, 296)
+position = Vector2(1096, 296)
 shape = SubResource("RectangleShape2D_p2ltp")
 
 [node name="F17" type="Node2D" parent="Test_Collision/Floors" unique_id=38574785]
