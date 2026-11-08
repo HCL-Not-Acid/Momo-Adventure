@@ -1,6 +1,6 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://cdrjs2swawwqj"]
 
-[ext_resource type="Texture2D" uid="uid://k8ls0tnb176s" path="res://assets/sprites/enemies/slime_sheet.png" id="1_sheet"]
+[ext_resource type="Texture2D" uid="uid://bfd304a4ygrn" path="res://assets/sprites/enemies/slime_sheet.png" id="1_sheet"]
 
 [sub_resource type="AtlasTexture" id="at_attack_0"]
 atlas = ExtResource("1_sheet")
