@@ -47,9 +47,9 @@ level_forest
 ├── Traps                       # 陷阱容器（摆放 Trap 实例）
 ├── Sign                        # 提示牌/标识容器
 └── Test_Collision              # 碰撞调试分组（结构与根级 Floors/Walls/LadderMarkers 一致）
-    ├── Floors                  # F/J 系列各组：StaticBody2D 碰撞 + 贴图实例
-    ├── Walls                   # W01–W17：StaticBody2D 碰撞 + Wall_Mid/Wall_Top 实例
-    └── LadderMarkers           # M01–M11：每组若干 ladder_marker 实例叠成梯道
+	├── Floors                  # F/J 系列各组：StaticBody2D 碰撞 + 贴图实例
+	├── Walls                   # W01–W17：StaticBody2D 碰撞 + Wall_Mid/Wall_Top 实例
+	└── LadderMarkers           # M01–M11：每组若干 ladder_marker 实例叠成梯道
 ```
 
 要点：
