@@ -47,16 +47,17 @@ level_forest
 ├── Traps                       # 陷阱容器（摆放 Trap 实例）
 ├── Sign                        # 提示牌/标识容器
 └── Test_Collision              # 碰撞调试分组（结构与根级 Floors/Walls/LadderMarkers 一致）
-    ├── Floors                  # F01–F18 / J 系列各组：StaticBody2D 碰撞 + 贴图实例
-    ├── Walls                   # W01–W19：StaticBody2D 碰撞 + Wall_Mid/Wall_Top 实例
+    ├── Floors                  # F/J 系列各组：StaticBody2D 碰撞 + 贴图实例
+    ├── Walls                   # W01–W17：StaticBody2D 碰撞 + Wall_Mid/Wall_Top 实例
     └── LadderMarkers           # M01–M11：每组若干 ladder_marker 实例叠成梯道
 ```
 
 要点：
 
-- **Floors**：43 组（F01–F18 普通地面、J 系列跳跃/悬空段），碰撞统一为 `collision_layer = 2`；
-- **Walls**：19 组竖直墙，贴图与碰撞体同步摆放；
+- **Floors**：42 组（F01–F18 普通地面、J 系列跳跃/悬空段），碰撞统一为 `collision_layer = 2`；
+- **Walls**：17 组竖直墙（W01–W17），贴图与碰撞体同步摆放；
 - **LadderMarkers**：11 组梯道，对应关系见下文映射表；
+- **Traps**：已摆放 1 个陷阱实例 `T01`（位置约 (976, 272)）；
 - 当前场景**不含玩家实例**，整合时在根节点下实例化 `res://scenes/player/player.tscn` 即可。
 
 ## 4. 梯子与地板对应关系
@@ -84,7 +85,7 @@ level_forest
 1. **打开与运行**：用 Godot 4 打开工程后，把 `level_forest.tscn` 设为主场景（或直接 F6 运行当前场景）。
 2. **摆放地形**：从文件系统面板把 `Floor_mid.tscn`、`Floor_under.tscn`、`Jump_floor_mid.tscn`、`Wall_Mid.tscn`、`Wall_Top.tscn` 拖到对应分组下；每段地板记得配一个 `StaticBody2D + CollisionShape2D`（`collision_layer` 统一为 2），并让贴图视觉顶边与碰撞顶面对齐（对齐公式见调试注意事项）。
 3. **摆放宝箱**：把 `chest_normal.tscn` 实例拖到 `Chests` 节点下；奖励逻辑写在 `chest_normal.gd` 的 `_give_reward()` 里，开箱后通过 `opened` 信号联动其他系统。
-4. **摆放陷阱**：把 `Trap.tscn` 实例拖到 `Traps` 节点下。
+4. **摆放陷阱**：把 `Trap.tscn` 实例拖到 `Traps` 节点下（当前已有 `T01`，可复制调整）。
 5. **新增梯子**：在 `LadderMarkers` 下新建 `Mxx` 分组 → 放入若干 `ladder_marker.tscn` 垂直叠成梯道 → 在 `ladder_floor_bridge.gd` 的 `link_overrides` 中加一行 `"Mxx": "Fxx"/"Jxx"` 指定顶板。
 6. **接入玩家**：在根节点下实例化玩家场景（当前场景未包含）；玩家需在 `players` 组内，桥接脚本按该组查找。
 7. **改完保存**（Ctrl+S）再交给他人或脚本处理，编辑器未保存的内容读不到。
@@ -95,7 +96,7 @@ level_forest
 | --- | --- | --- |
 | 梯子穿越桥接 | `ladder_floor_bridge.gd`（运行时生效，不改场景） | 已接入 |
 | 普通宝箱 | `chest_normal.tscn`（玩家靠近显示"按E打开"，单次开启，奖励接口 `_give_reward()` 预留） | 预制体完成，关卡内未摆放 |
-| 尖刺藤蔓陷阱 | `Trap.tscn`（Area2D 触发） | 预制体完成，关卡内未摆放 |
+| 尖刺藤蔓陷阱 | `Trap.tscn`（Area2D 触发） | 已接入 1 个：`T01`（Traps 下，位置约 (976, 272)） |
 | Boss 门 | `boss_lock_door.tscn` | 未接入关卡 |
 | 大型敌人 | `enemy_large.tscn`（占位） | 未接入关卡 |
 
