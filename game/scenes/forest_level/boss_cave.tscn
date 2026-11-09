@@ -1,3 +1,31 @@
 [gd_scene format=3 uid="uid://chxil0bl0k6wg"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
+
 [node name="BossCave" type="Node2D" unique_id=934061175]
+
+[node name="BlackScreen" type="ColorRect" parent="." unique_id=204853535]
+modulate = Color(1, 1, 1, 0)
+offset_right = 40.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1196112908]
+
+[node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=789075717]
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1265704299]
+
+[node name="Floors" type="Node2D" parent="." unique_id=407300347]
+
+[node name="Boss" type="Node2D" parent="." unique_id=425216957]
+
+[node name="WinDoor" type="Node2D" parent="." unique_id=1974911720]
+position = Vector2(0, 280)
+
+[node name="Area2D" type="Area2D" parent="WinDoor" unique_id=98317952]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WinDoor/Area2D" unique_id=780033720]
+shape = SubResource("RectangleShape2D_444n0")
+
+[node name="Sprite2D" type="Sprite2D" parent="WinDoor" unique_id=1293480398]

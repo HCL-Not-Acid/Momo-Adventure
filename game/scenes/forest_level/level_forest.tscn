@@ -188,6 +188,15 @@ size = Vector2(192, 16)
 
 [node name="level_forest" type="Node2D" unique_id=2040196073]
 
+[node name="BlackScreen" type="ColorRect" parent="." unique_id=1604016260]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
 [node name="Floors" type="Node2D" parent="." unique_id=1278651966]
 visible = false
 script = ExtResource("3_ladder")
@@ -1910,7 +1919,8 @@ position = Vector2(2064, 264)
 [node name="BossDoor" type="Node2D" parent="." unique_id=199586950]
 
 [node name="BossEnter" type="Area2D" parent="BossDoor" unique_id=451399220]
-collision_layer = 8
+collision_layer = 16
+collision_mask = 2
 
 [node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossEnter" unique_id=1214581898]
 
@@ -1918,15 +1928,17 @@ collision_layer = 8
 position = Vector2(5696, -64)
 shape = SubResource("RectangleShape2D_llvlt")
 
-[node name="BossWin" type="Area2D" parent="BossDoor" unique_id=210516318]
+[node name="GameWin" type="Area2D" parent="BossDoor" unique_id=210516318]
 position = Vector2(128, 0)
+collision_layer = 16
+collision_mask = 2
 
-[node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossWin" unique_id=864718566]
+[node name="Sprite2D" type="Sprite2D" parent="BossDoor/GameWin" unique_id=864718566]
 position = Vector2(6576.0005, -64)
 scale = Vector2(0.15, 0.15)
 texture = ExtResource("9_njreo")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/BossWin" unique_id=910049119]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/GameWin" unique_id=910049119]
 position = Vector2(6576, -64)
 shape = SubResource("RectangleShape2D_geuvc")
 
@@ -3575,7 +3587,7 @@ position = Vector2(4160, 776)
 
 [node name="Player" type="Node2D" parent="." unique_id=590968385]
 
-[node name="Player" parent="Player" unique_id=1306256970 instance=ExtResource("2_sks2j")]
+[node name="Player" parent="Player" unique_id=1970904351 instance=ExtResource("2_sks2j")]
 position = Vector2(48, 240)
 
-[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=902879137]
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1230027679]
