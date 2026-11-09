@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://dplelvmx4ksf6"]
+
+[ext_resource type="Texture2D" uid="uid://ckoo73l3picwc" path="res://assets/backgrounds/spike_thorn_vine.png" id="1_o6akn"]
+[ext_resource type="Texture2D" uid="uid://d3gqt7xvd2df7" path="res://assets/backgrounds/floor_r_without_grass.png" id="2_6axpp"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
+size = Vector2(32, 32)
+
+[node name="Trap" type="Node2D" unique_id=1681971968]
+
+[node name="Area2D" type="Area2D" parent="." unique_id=252578401]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1842589251]
+position = Vector2(0, 8)
+shape = SubResource("RectangleShape2D_444n0")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1204616292]
+scale = Vector2(0.08, 0.08)
+texture = ExtResource("1_o6akn")
+
+[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=1769741875]
+position = Vector2(0, 16)
+scale = Vector2(0.15, 0.08)
+texture = ExtResource("2_6axpp")
