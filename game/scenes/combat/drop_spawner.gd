@@ -35,7 +35,7 @@ var potions: int = 0
 var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
-func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_boss: bool = false) -> void:
+func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
 	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
 	if drop_table_id in EGG_ITEM_IDS:
 		_spawn_egg(drop_table_id, at_pos)
@@ -47,8 +47,9 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_b
 	var drops: Array[Dictionary] = _roll(table as DropTable)
 	if drops.is_empty():
 		return
-	# 每小怪最多 2~3 个拾取物，超过丢弃
-	drops = drops.slice(0, MAX_PICKUPS_PER_KILL)
+	# 每小怪最多 2~3 个拾取物，Boss 掉落多（规则表上限 5），放宽到 5
+	var limit := MAX_PICKUPS_PER_KILL if not is_boss else 5
+	drops = drops.slice(0, limit)
 	for d in drops:
 		var p: Area2D = PICKUP_SCENE.instantiate()
 		var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
