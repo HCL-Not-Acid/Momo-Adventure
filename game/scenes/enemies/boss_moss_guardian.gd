@@ -87,6 +87,9 @@ var _cd_slam := 0.0
 var _cd_sweep := 0.0
 var _cd_combo := 0.0
 var _fight_time := 0.0
+# 追击卡住检测：想走但位移几乎为 0（撞隐形边界墙/平台边缘主动停步）→ 不原地踏步
+var _chase_probe_t := 0.0
+var _chase_probe_x := 0.0
 
 # 各帧在“脚底位置”上的对齐偏移：图集里每帧内容高度不同（高举/迸溅/碎裂帧更矮），
 # 精灵居中绘制会让高举帧悬空、碎裂帧飘起来；这里按扫描出的接地基准行逐帧下压，
@@ -111,6 +114,22 @@ const OFFSET_CAST: Array = [2.9, 12.9, 11.9, 8.9, 1.4]
 # 死亡碎裂 7 帧的每帧时长（与 boss_moss_guardian_frames.tres 的 death 动画 speed 对齐）
 const DEATH_FRAME_TIME := 0.14
 
+# --- 头顶血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
+# 只有一张"满血整图"（红填充+两端深色圆角边框合在一起），做法是两层同图叠加：
+#   底轨 = 满血图压暗（空槽），两端圆角边框任何血量下都完整；
+#   填充 = 同图按 current/max 从左侧裁切 region（centered=false 左对齐），掉血从右往左缩短。
+# 挂在 Boss 根节点下：跟随移动；Boss 转向只改 sprite.flip_h、根节点不翻转不缩放，
+# 所以血条不会镜像也不会被缩放；纯 Sprite2D 无碰撞，不挡碰撞箱。
+const BAR_TEX := preload("res://assets/ui/ui_boss_bar_frame.png")
+const BAR_SCALE := 0.12                          # 1207×83 → 约 145×10px
+const BAR_POS := Vector2(0, -78)                 # 血条中心：头顶（-48）再抬高约 30px
+# 满血图内的像素范围（分析图得出）：内容 x 4..1202，红色填充 x 11..1194
+const BAR_FILL_L := 11
+const BAR_FILL_R := 1194
+const BAR_HEIGHT := 78   # 裁到 78 行：图最底部 y=78 整行是白色像素（白边来源），切掉不画
+
+var _bar_fill: Sprite2D = null                   # 红色填充层（region 裁切）
+
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 
@@ -120,8 +139,49 @@ func _ready() -> void:
 	add_to_group("attack_targets")
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
+	_build_hp_bar()
+	health_changed.connect(_on_hp_bar_health_changed)
 	_idle_wait = randf_range(idle_gap_min, idle_gap_max)
 	print("[苔林遗迹守卫 %s] 苏醒（HP %d，两阶段，砸地 %d）" % [name, max_hp, slam_damage])
+
+## --- 头顶血条 ---
+## 组装：HPBar 容器（居中、在头顶上方）+ 压暗底轨 + 左对齐的红色填充
+func _build_hp_bar() -> void:
+	var bar := Node2D.new()
+	bar.name = "HPBar"
+	bar.z_index = 20                       # 盖在 Boss 与弹幕之上
+	bar.position = BAR_POS + Vector2(-BAR_TEX.get_width() * BAR_SCALE * 0.5, 0)
+	bar.scale = Vector2(BAR_SCALE, BAR_SCALE)
+	add_child(bar)
+	var track := Sprite2D.new()
+	track.name = "Track"
+	track.texture = BAR_TEX
+	track.centered = false
+	track.region_enabled = true            # 同样裁掉底部白边行，两层保持逐像素对齐
+	track.region_rect = Rect2(0, 0, BAR_TEX.get_width(), BAR_HEIGHT)
+	track.modulate = Color(0.25, 0.18, 0.18, 0.95)   # 压暗 = 空槽底色
+	bar.add_child(track)
+	_bar_fill = Sprite2D.new()
+	_bar_fill.name = "Fill"
+	_bar_fill.texture = BAR_TEX
+	_bar_fill.centered = false             # 裁切缩短时左端锚点不动 → 从右往左缩
+	_bar_fill.region_enabled = true
+	bar.add_child(_bar_fill)
+	_update_hp_bar(1.0)
+
+## 血量信号 → 比例（血条不自己存血量，只按 hp/max_hp 显示）
+func _on_hp_bar_health_changed(cur_hp: int, cur_max: int) -> void:
+	_update_hp_bar(float(cur_hp) / float(maxi(cur_max, 1)))
+
+func _update_hp_bar(frac: float) -> void:
+	if _bar_fill == null:
+		return
+	frac = clampf(frac, 0.0, 1.0)
+	# 可见宽度 = 左边框(固定) + 红色填充段 × 比例：填充按比例从右往左缩短，
+	# 裁切不压扁、不变形；两端圆角由底轨层保证永远完整
+	var span := float(BAR_FILL_R + 1 - BAR_FILL_L)
+	var w := roundf(float(BAR_FILL_L) + span * frac)
+	_bar_fill.region_rect = Rect2(0, 0, w, BAR_HEIGHT)
 
 ## 播帧时逐帧对齐脚底（行走/横扫/施放图集分辨率各不同）
 func _on_frame_changed() -> void:
@@ -187,7 +247,7 @@ func _physics_process(delta: float) -> void:
 			if _idle_wait <= 0.0:
 				_decide_next(p)     # 空档结束 → 检索技能冷却，随机选一招
 		State.CHASE:
-			# 跟随玩家：行走动画，玩家一站进攻击范围就从待机起手
+			# 跟随玩家：行走动画真实移动，玩家一站进攻击范围就停步进观察窗口再选招
 			_play_anim("walk")
 			if p == null:
 				_enter_idle(0.4)
@@ -196,6 +256,20 @@ func _physics_process(delta: float) -> void:
 				var d := absf(p.global_position.x - global_position.x)
 				if d <= engage_distance and _state_timer >= 0.25:
 					_enter_idle(randf_range(idle_gap_min, idle_gap_max))    # 贴身 → 强制观察窗口 → 再选招
+				else:
+					# 卡住检测：每 0.3s 看一次位移，想走却几乎没动（撞隐形墙/平台边缘）
+					# → 不原地踏步：组合技好了就远程惩罚（地刺+横扫），否则收手进观察窗口
+					_chase_probe_t += delta
+					if _chase_probe_t >= 0.3:
+						if absf(global_position.x - _chase_probe_x) < 4.0 and d > melee_distance:
+							if _cd_combo <= 0.0 and _fight_time >= combo_lock_time:
+								_cd_combo = combo_cd
+								_enter_cast(p)
+								return
+							_enter_idle(randf_range(idle_gap_min, idle_gap_max))
+							return
+						_chase_probe_t = 0.0
+						_chase_probe_x = global_position.x
 		State.WINDUP:
 			# 起势 → 高举（抬得高、节奏快，砸下去才有力）
 			_show_attack_frame(0 if _state_timer < windup_time * 0.35 else 1)
@@ -375,6 +449,8 @@ func _enter_rest() -> void:
 func _enter_chase() -> void:
 	state = State.CHASE
 	_state_timer = 0.0
+	_chase_probe_t = 0.0
+	_chase_probe_x = global_position.x
 	_play_anim("walk")    # 追击时播放行走动画
 	print("[苔林遗迹守卫 %s] 玩家太远，迈步跟过去" % name)
 
