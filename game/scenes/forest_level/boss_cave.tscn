@@ -18,6 +18,9 @@ offset_right = 40.0
 offset_bottom = 40.0
 color = Color(0, 0, 0, 1)
 
+[node name="PlayerSpawnFromForest" type="Marker2D" parent="." unique_id=1929247236]
+position = Vector2(48, 240)
+
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1196112908]
 
 [node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=789075717]
@@ -114,7 +117,7 @@ shape = SubResource("RectangleShape2D_858gt")
 [node name="Boss" type="Node2D" parent="." unique_id=425216957]
 
 [node name="WinDoor" type="Node2D" parent="." unique_id=1974911720]
-position = Vector2(0, 280)
+position = Vector2(560, 256)
 
 [node name="Area2D" type="Area2D" parent="WinDoor" unique_id=98317952]
 collision_layer = 16
