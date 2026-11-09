@@ -3,8 +3,9 @@ extends Area2D
 ## 挂载位置：level_forest.tscn 中的 BossEnter（Area2D）
 ##
 ## 使用前提：
-## 1. 编辑器中把本节点的碰撞层设为 layer5（_ready 中也会强制设置）；
+## 1. 编辑器中把本节点的碰撞层设为 layer5（_ready 中也会强制设置为位掩码 16）；
 ##    检测掩码会在运行时自动对准玩家所在层，保证能收到玩家进入事件；
+##    注意：玩家需要在 player.tscn 根节点加入 "player" 分组，否则进入事件会被过滤；
 ## 2. level_forest 场景根节点下存在全屏 ColorRect，名称固定为 BlackScreen（用于淡入）；
 ## 3. boss_cave 场景根节点下同样有 BlackScreen（用于淡出），
 ##    且根节点下有 PlayerSpawnFromForest（Marker2D），作为玩家落点；
@@ -20,13 +21,29 @@ var _transitioning := false
 
 
 func _ready() -> void:
-	# 使用碰撞层 layer5
-	collision_layer = 5
-	# 检测掩码对准玩家所在层（玩家通常在 layer1），确保 body_entered 能触发
-	var p := get_tree().get_first_node_in_group("player") as CollisionObject2D
+	# 使用碰撞层 layer5（位掩码：1 << 4 = 16）
+	collision_layer = 16
+	# 检测掩码对准玩家所在层，确保 body_entered 能触发：
+	# 1) 优先按 "player" 分组找玩家；
+	# 2) 分组没配置时，兜底查找场景里的 CharacterBody2D（玩家本体）；
+	# 3) 都找不到时退回 layer1（玩家常规所在层）
+	var p := _find_player_node()
 	if p != null:
 		collision_mask = p.collision_layer
+	else:
+		collision_mask = 1
 	body_entered.connect(_on_body_entered)
+
+
+## 按 "player" 分组查找玩家；分组未配置时退回查找场景中的 CharacterBody2D
+func _find_player_node() -> CollisionObject2D:
+	var p := get_tree().get_first_node_in_group("player") as CollisionObject2D
+	if p != null:
+		return p
+	var scene := get_tree().current_scene
+	if scene == null:
+		return null
+	return scene.find_children("*", "CharacterBody2D", true, false).front() as CollisionObject2D
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -35,6 +52,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	# 仅响应属于 "player" 分组的玩家
 	if not body.is_in_group("player"):
+		# 玩家没加组时给出明确提示（选中 player.tscn 根节点 -> 分组 -> 添加 "player"）
+		push_warning("BossEnter：检测到物体进入，但其不在 \"player\" 分组，已忽略（请在 player.tscn 根节点添加 player 分组）")
 		return
 	_transitioning = true
 	# 物理回调中安全关闭检测，防止同帧重复触发
