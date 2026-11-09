@@ -8,10 +8,6 @@ size = Vector2(96, 128)
 
 [node name="BossLockDoor" type="Node2D" unique_id=1727584443]
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=1703263352]
-offset_right = 96.0
-offset_bottom = 128.0
-
 [node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=2016680356]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=394286233]

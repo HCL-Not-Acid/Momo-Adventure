@@ -181,6 +181,16 @@ func _update_locomotion_animation(horizontal: float) -> void:
 		body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 		body_visual.position.y = -7.7
 		return
+	if is_climbing_ladder:
+		if body_visual.animation != "climb":
+			body_visual.play("climb")
+		body_visual.scale = Vector2(0.18, 0.18) * visual_scale_multiplier
+		body_visual.position.y = -8.1
+		if is_zero_approx(Input.get_axis("climb_up", "climb_down")):
+			body_visual.pause()
+		elif not body_visual.is_playing():
+			body_visual.play("climb")
+		return
 	var moving := not is_zero_approx(horizontal) or dash_remaining > 0.0
 	var animation_name := "jump" if not is_climbing_ladder and not is_on_floor() else ("run" if moving else "idle")
 	if body_visual.animation != animation_name:

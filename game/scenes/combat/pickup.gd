@@ -26,6 +26,7 @@ const SCALE_BY_ITEM := {
 	"coin": 0.12,
 	"xp_shard": 0.1,
 	"health_potion": 0.12,
+	"pet_egg_moss": 0.18,
 }
 const LIFETIME := 30.0
 const BLINK_LAST := 5.0
@@ -46,7 +47,9 @@ func _ready() -> void:
 	# 纯物体：拾取交给玩家主动扫描 pickups 组，自己不需要检测别人；
 	# 仍保留 monitorable，玩家若想改用 Area2D 检测也接得上
 	monitoring = false
-	_start_float()
+	# 宠物蛋需要稳定贴地，不做上下浮动
+	if item_id != "pet_egg_moss":
+		_start_float()
 	_start_lifetime()
 
 func setup(item: String, amt: int = 1) -> void:
@@ -56,8 +59,18 @@ func setup(item: String, amt: int = 1) -> void:
 	var s := $Sprite as Sprite2D
 	if TEX_BY_ITEM.has(item):
 		s.texture = TEX_BY_ITEM[item]
+	elif item == "pet_egg_moss":
+		var egg_atlas := AtlasTexture.new()
+		egg_atlas.atlas = preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
+		egg_atlas.region = Rect2(40.0, 70.0, 180.0, 205.0)
+		s.texture = egg_atlas
 	if SCALE_BY_ITEM.has(item):
 		s.scale = Vector2(SCALE_BY_ITEM[item], SCALE_BY_ITEM[item])
+	# 宠物蛋：把贴图底边对齐节点原点（节点原点即地面），避免蛋悬空或陷地
+	if item == "pet_egg_moss":
+		s.position.y = -205.0 * 0.5 * s.scale.y
+		if _float_tween != null and _float_tween.is_valid():
+			_float_tween.kill()
 
 ## E 键拾取入口：由玩家调用。
 ## 只有玩家明确接受（receive_pickup 返回 true）才真正消失并广播 item_picked；
@@ -69,7 +82,11 @@ func try_pickup(player: Node) -> bool:
 		push_warning("[Pickup] %s 没有 receive_pickup(item_id, amount) 接口，捡不走 %s" % [player.name, item_id])
 		return false
 	# 约定玩家返回 bool；万一实现成 void（返回 null）按"接受"处理，避免物品永远捡不走
-	var res: Variant = player.call("receive_pickup", item_id, amount)
+	var res: Variant
+	if item_id == "pet_egg_moss":
+		res = player.call("receive_pickup", item_id, amount, global_position)
+	else:
+		res = player.call("receive_pickup", item_id, amount)
 	if res is bool and not (res as bool):
 		return false
 	_picked = true
