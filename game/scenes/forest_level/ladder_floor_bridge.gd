@@ -416,6 +416,10 @@ func _collect_shapes(n: Node, out: Array, depth: int) -> void:
 	if depth > 4:
 		return
 	for c in n.get_children():
+		if c is Area2D:
+			# 跳过 Area2D 子树：攻击框、攀爬检测器等检测区域
+			# 不属于身体碰撞，混入会偏移梯子的位置判定
+			continue
 		if c is CollisionShape2D:
 			out.append(c)
 		else:

@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="PackedScene" uid="uid://ycqlfljor685" path="res://scenes/forest_level/Sign.tscn" id="9_awa0c"]
+[ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="9_njreo"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
 [ext_resource type="PackedScene" uid="uid://ch4432mxthnmm" path="res://scenes/forest_level/Wall_Mid.tscn" id="11_ory17"]
@@ -1918,12 +1919,16 @@ position = Vector2(5696, -64)
 shape = SubResource("RectangleShape2D_llvlt")
 
 [node name="BossWin" type="Area2D" parent="BossDoor" unique_id=210516318]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/BossWin" unique_id=910049119]
-position = Vector2(64, 64)
-shape = SubResource("RectangleShape2D_geuvc")
+position = Vector2(128, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossWin" unique_id=864718566]
+position = Vector2(6576.0005, -64)
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("9_njreo")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/BossWin" unique_id=910049119]
+position = Vector2(6576, -64)
+shape = SubResource("RectangleShape2D_geuvc")
 
 [node name="Sign" type="Node2D" parent="." unique_id=1270051662]
 
@@ -3355,6 +3360,10 @@ position = Vector2(3712, 480)
 shape = SubResource("RectangleShape2D_v6qmt")
 
 [node name="W17" type="Node2D" parent="Test_Collision/Walls" unique_id=1230128800]
+
+[node name="WallMid" parent="Test_Collision/Walls/W17" unique_id=1985735650 instance=ExtResource("11_ory17")]
+position = Vector2(3984, 680)
+scale = Vector2(0.12, 0.13)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Walls/W17" unique_id=583816835]
 collision_layer = 2
