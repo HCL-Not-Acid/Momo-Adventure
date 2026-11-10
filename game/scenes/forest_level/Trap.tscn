@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://dcpj5awvqs750" path="res://scenes/forest_level/trap.gd" id="1_6axpp"]
 [ext_resource type="Texture2D" uid="uid://ckoo73l3picwc" path="res://assets/backgrounds/spike_thorn_vine.png" id="1_o6akn"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
-size = Vector2(64, 32)
+[sub_resource type="CircleShape2D" id="CircleShape2D_m7qwn"]
+radius = 33.0
 
 [node name="Trap" type="Node2D" unique_id=1681971968]
 script = ExtResource("1_6axpp")
@@ -14,7 +14,8 @@ collision_layer = 32
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1842589251]
-shape = SubResource("RectangleShape2D_444n0")
+position = Vector2(0, 14)
+shape = SubResource("CircleShape2D_m7qwn")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1204616292]
 scale = Vector2(0.16, 0.16)
