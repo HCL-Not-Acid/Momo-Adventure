@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
+[ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="1_dptgl"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
@@ -169,6 +170,9 @@ grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
+
+[node name="ChestNormal" parent="Chests" unique_id=1693349430 instance=ExtResource("1_dptgl")]
+position = Vector2(2496, 160)
 
 [node name="Traps" type="Node2D" parent="." unique_id=170835140]
 
