@@ -20,16 +20,21 @@ var sfx_volume := 0.7
 var music_volume := 0.7
 
 const KNOB_TEX := preload("res://assets/ui/ui_slider_knob.png")
+const MENU_BGM := preload("res://assets/audio/bgm_main_menu.mp3")
 const LOGO_BREATH_AMP := 0.035
 const LOGO_BREATH_PERIOD := 2.6
+
+var music_player: AudioStreamPlayer
 
 
 func _ready() -> void:
 	_setup_font()
 	_setup_slider_style(sfx_slider)
 	_setup_slider_style(music_slider)
+	_setup_audio()
 	_load_settings()
 	_refresh_all()
+	_start_menu_music()
 	_setup_animations()
 	sfx_slider.value_changed.connect(func(v: float) -> void:
 		sfx_volume = v
@@ -39,6 +44,34 @@ func _ready() -> void:
 		music_volume = v
 		_apply_volume("Music", music_volume if music_enabled else 0.0)
 		_update_fill(music_fill, music_slider, music_enabled))
+	# Persist volume after the drag ends (value_changed fires per pixel).
+	sfx_slider.drag_ended.connect(func(_changed: bool) -> void: _save_settings())
+	music_slider.drag_ended.connect(func(_changed: bool) -> void: _save_settings())
+
+
+## Create the Music / SFX buses once and build the menu BGM player.
+func _setup_audio() -> void:
+	for bus_name in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+
+	music_player = AudioStreamPlayer.new()
+	music_player.name = "MusicPlayer"
+	music_player.stream = MENU_BGM
+	music_player.bus = "Music"
+	add_child(music_player)
+
+
+func _start_menu_music() -> void:
+	if music_player.stream == null:
+		return
+	if music_player.stream is AudioStreamMP3:
+		(music_player.stream as AudioStreamMP3).loop = true
+	if not music_player.playing:
+		music_player.play()
 
 
 func _setup_font() -> void:
@@ -114,7 +147,8 @@ func _apply_volume(bus_name: String, vol: float) -> void:
 	if idx == -1:
 		idx = AudioServer.get_bus_index("Master")
 	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(vol, 0.0, 1.0)))
+		# linear_to_db(0) is -inf, so clamp to a near-silent floor instead.
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(clampf(vol, 0.0, 1.0), 0.0001)))
 
 
 func _on_start_pressed() -> void:
