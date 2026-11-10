@@ -26,8 +26,15 @@ const PET_EXP_BONUS_PER_PICKUP := 30  # 玩家满级后，每个经验瓶转给�
 @export var attack_interval := 0.35
 @export var dash_distance := 80.0
 @export var dash_duration := 0.25
-@export var dash_invulnerability := 0.18
+@export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
+
+## 冲刺四帧画布高度不同（160/170），内容以画布中心对齐，脚底会上下跳；
+## 这里记录每帧“鞋底”到画布中心的距离（像素，已排除比鞋底更低的尘土/阴影），
+## 播放时逐帧补偿，保证脚贴地不悬空、不跳动。
+const DASH_FRAME_BOOT_OFFSET: Array[float] = [66.0, 61.0, 60.0, 54.0]
+## 玩家根节点到脚底的距离（碰撞体高 40，根节点居中）；略大一点让尘土贴地不悬空
+const FEET_OFFSET := 21.5
 
 @onready var body_visual: AnimatedSprite2D = $Sprite2D
 @onready var attack_area: Area2D = $AttackArea
@@ -51,7 +58,7 @@ var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
 var dash_remaining := 0.0
 var dash_queued := false
-var dash_invulnerability_remaining := 0.0
+var dash_cooldown_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
 var dead := false
@@ -75,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
 	hurt_animation_remaining = maxf(0.0, hurt_animation_remaining - delta)
-	dash_invulnerability_remaining = maxf(0.0, dash_invulnerability_remaining - delta)
+	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
 	dash_end_lag_remaining = maxf(0.0, dash_end_lag_remaining - delta)
 
 	var horizontal := Input.get_axis("move_left", "move_right")
@@ -132,13 +139,16 @@ func _apply_gravity(delta: float) -> void:
 
 
 func _try_start_dash(horizontal: float) -> void:
+	if dash_cooldown_remaining > 0.0:
+		dash_queued = false
+		return
 	if dash_remaining > 0.0:
 		dash_queued = true
 		return
 	dash_queued = false
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
 	dash_remaining = dash_duration
-	dash_invulnerability_remaining = dash_invulnerability
+	dash_cooldown_remaining = dash_cooldown
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
@@ -194,8 +204,10 @@ func _update_locomotion_animation(horizontal: float) -> void:
 	if dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
 		if body_visual.animation != "dash":
 			body_visual.play("dash")
-		body_visual.scale = Vector2(0.4, 0.4) * visual_scale_multiplier
-		body_visual.position.y = -8.1
+		var dash_scale := 0.4 * visual_scale_multiplier
+		body_visual.scale = Vector2(dash_scale, dash_scale)
+		var dash_frame := clampi(body_visual.frame, 0, DASH_FRAME_BOOT_OFFSET.size() - 1)
+		body_visual.position.y = FEET_OFFSET - DASH_FRAME_BOOT_OFFSET[dash_frame] * dash_scale
 		return
 	if is_attacking:
 		return
@@ -247,11 +259,16 @@ func _update_attack_position() -> void:
 
 
 func take_damage(amount: int) -> bool:
-	if dead or hurt_invulnerability_remaining > 0.0 or dash_invulnerability_remaining > 0.0:
+	if dead or hurt_invulnerability_remaining > 0.0:
 		return false
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability
 	_cancel_attack()
+	# 冲刺不提供无敌：受击立即打断冲刺（含硬直与排队），播放受伤动画
+	dash_remaining = 0.0
+	dash_end_lag_remaining = 0.0
+	dash_queued = false
+	velocity.x = 0.0
 	hurt_animation_remaining = 0.25
 	body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 	body_visual.position.y = -7.7
@@ -291,7 +308,7 @@ func _try_pickup_nearby() -> void:
 	var amount := int(nearest.get("amount"))
 	if receive_pickup(item_id, amount, nearest.global_position):
 		nearest.queue_free()
-		if item_id == "pet_egg_moss":
+		if item_id == "pet_moss_egg":
 			notice_requested.emit("拾取苔团蛋：开始孵化")
 		else:
 			notice_requested.emit("拾取：%s × %d" % [item_id, amount])
@@ -309,7 +326,7 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 			potions_used += amount
 			health = mini(max_health, health + 30 * amount)
 			health_changed.emit(health, max_health)
-		"pet_egg_moss":
+		"pet_moss_egg":
 			if amount != 1 or not pet_manager.has_method("start_moss_hatching"):
 				return false
 			var egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
@@ -386,4 +403,4 @@ func _grant_pet_exp_after_max_level(pickups: int) -> void:
 
 
 func is_invulnerable() -> bool:
-	return hurt_invulnerability_remaining > 0.0 or dash_invulnerability_remaining > 0.0
+	return hurt_invulnerability_remaining > 0.0
