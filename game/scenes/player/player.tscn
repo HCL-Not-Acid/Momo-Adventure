@@ -1,13 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://scenes/player/player_frames.tres" id="2"]
+[ext_resource type="Script" path="res://scenes/pets/pet_manager.gd" id="3_pet_manager"]
 
 [sub_resource type="RectangleShape2D" id="PlayerBodyShape"]
 size = Vector2(18, 40)
 
 [sub_resource type="RectangleShape2D" id="AttackShape"]
-size = Vector2(32, 24)
+size = Vector2(64, 36)
 
 [sub_resource type="RectangleShape2D" id="ClimbDetectorShape"]
 size = Vector2(28, 44)
@@ -44,3 +45,6 @@ monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ClimbDetector"]
 shape = SubResource("ClimbDetectorShape")
+
+[node name="PetManager" type="Node2D" parent="."]
+script = ExtResource("3_pet_manager")

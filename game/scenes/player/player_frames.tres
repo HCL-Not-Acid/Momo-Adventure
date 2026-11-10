@@ -10,39 +10,35 @@
 [ext_resource type="Texture2D" uid="uid://dwrrfehbk5ac4" path="res://assets/sprites/player/attack_sword_03.png" id="8_attack_03"]
 [ext_resource type="Texture2D" uid="uid://cymhx6sfl8pr3" path="res://assets/sprites/player/player_jump.png" id="9_jump"]
 [ext_resource type="Texture2D" uid="uid://def8rtwqucxa8" path="res://assets/sprites/player/player_hurt.png" id="10_hurt"]
-[ext_resource type="Texture2D" uid="uid://bfjftjihpir1w" path="res://assets/sprites/player/climb.png" id="11_climb"]
+[ext_resource type="Texture2D" uid="uid://b4a6i25t78bw8" path="res://assets/sprites/player/climb3.png" id="11_climb3"]
+[ext_resource type="Texture2D" uid="uid://daktregcx24ay" path="res://assets/sprites/player/rush_01.png" id="12_rush_01"]
+[ext_resource type="Texture2D" uid="uid://cykmyu018mqu" path="res://assets/sprites/player/rush_02.png" id="13_rush_02"]
+[ext_resource type="Texture2D" uid="uid://d37d4gl5gc1io" path="res://assets/sprites/player/rush_03.png" id="14_rush_03"]
+[ext_resource type="Texture2D" uid="uid://b7jnc75j7v1dt" path="res://assets/sprites/player/rush_04.png" id="15_rush_04"]
 
 [sub_resource type="AtlasTexture" id="ClimbFrame0"]
-atlas = ExtResource("11_climb")
-region = Rect2(0, 0, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(19, 150, 195, 384)
 
 [sub_resource type="AtlasTexture" id="ClimbFrame1"]
-atlas = ExtResource("11_climb")
-region = Rect2(384, 0, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(371, 150, 195, 384)
 
 [sub_resource type="AtlasTexture" id="ClimbFrame2"]
-atlas = ExtResource("11_climb")
-region = Rect2(768, 0, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(730, 150, 195, 384)
 
 [sub_resource type="AtlasTexture" id="ClimbFrame3"]
-atlas = ExtResource("11_climb")
-region = Rect2(1152, 0, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(1083, 150, 195, 384)
 
 [sub_resource type="AtlasTexture" id="ClimbFrame4"]
-atlas = ExtResource("11_climb")
-region = Rect2(0, 512, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(1448, 150, 195, 384)
 
 [sub_resource type="AtlasTexture" id="ClimbFrame5"]
-atlas = ExtResource("11_climb")
-region = Rect2(384, 512, 384, 512)
-
-[sub_resource type="AtlasTexture" id="ClimbFrame6"]
-atlas = ExtResource("11_climb")
-region = Rect2(768, 512, 384, 512)
-
-[sub_resource type="AtlasTexture" id="ClimbFrame7"]
-atlas = ExtResource("11_climb")
-region = Rect2(1152, 512, 384, 512)
+atlas = ExtResource("11_climb3")
+region = Rect2(1812, 150, 195, 384)
 
 [resource]
 animations = [{
@@ -78,12 +74,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("ClimbFrame5")
-}, {
-"duration": 1.0,
-"texture": SubResource("ClimbFrame6")
-}, {
-"duration": 1.0,
-"texture": SubResource("ClimbFrame7")
 }],
 "loop": 1,
 "name": &"climb",
@@ -129,4 +119,21 @@ animations = [{
 "loop": 1,
 "name": &"run",
 "speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("12_rush_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_rush_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_rush_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_rush_04")
+}],
+"loop": 0,
+"name": &"dash",
+"speed": 16.0
 }]

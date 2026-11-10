@@ -13,10 +13,30 @@ extends Node2D
 ##
 ##  2) 本脚本只负责“从上往下进入梯子”：
 ##     玩家站在顶部相连地板上、位于梯道正上方、且按下“下”方向时，
-##     临时关闭该地板碰撞；进入梯子检测区域后继续保持关闭；
+##     临时关闭该地板碰撞；下落穿过地板带区期间继续保持关闭；
 ##     完全离开区域并脱出地板带区后立刻恢复。
 ##
-##  3) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
+##  3) “爬到顶端直接站上平台”（无需跳跃）：
+##     - 玩家在梯道内向上攀爬时，只要身体中心还明显低于平台表面，
+##       顶部地板保持关闭，攀爬畅通；
+##     - 一旦身体中心越过平台表面，立刻恢复碰撞，单向碰撞会把玩家
+##       托到平台表面并正常触发 is_on_floor()（中心在表面之下时
+##       单向碰撞自动放行，因此不会把角色卡进碰撞内部）；
+##     - 落地瞬间临时把该梯子的检测区域 collision_layer 置 0，
+##       玩家 ClimbDetector 失去重叠后自动退出攀爬状态；
+##       玩家按下“下”离开平台时立即恢复检测区域，随时可以再进梯子。
+##
+##  4) 删除部分梯子/地板后无需改脚本：启动时重新扫描 LadderMarkers，
+##     只为仍然存在的梯子建立链接；多个梯子共用同一块顶板时自动合并管理，
+##     避免碰撞开关相互覆盖。
+##
+##  5) 运行期把"顶部相连地板"强制设为单向碰撞（可关 force_one_way），
+##     保证"爬到顶端直接站上平台"不因地板增删/替换而失效。
+##
+##  6) 梯子与顶板的对应关系优先取 link_overrides 显式映射（如 F09<->M05、
+##     F10<->M04 等 11 组），未命中映射的梯子仍走几何自动匹配。
+##
+##  7) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
 
 const MAX_BUILD_TRIES := 120
 
@@ -31,10 +51,35 @@ const MAX_BUILD_TRIES := 120
 @export var lane_edge_margin := 4.0
 ## 判定“站在地板表面”的脚部容差（像素）
 @export var foot_tolerance := 6.0
+## 判定“身体中心已越过平台表面”的裕量（像素）：
+## 中心低于表面该值以上时保持关闭；越过后恢复碰撞，由单向碰撞接住玩家
+@export var top_recover_margin := 2.0
+## 爬到顶端落地后自动退出梯子攀爬状态（临时隐藏该梯子的检测区域）
+@export var auto_exit_climb_at_top := true
 ## 触发“向下进入梯子”的输入动作（按存在与否自动过滤）
 @export var down_actions: Array[StringName] = [&"move_down", &"ui_down", &"down"]
 ## 额外轮询 方向下键 / S 键（玩家脚本没有自定义动作时也能用）
 @export var poll_arrow_and_s_keys := true
+## 玩家攀爬梯子时的 z_index（保证画在梯子贴图前面，离开梯子后恢复原值）
+@export var climb_z_index := 10
+## 运行期强制把链接到的顶部地板设为单向碰撞（场景地板增删后功能仍可靠）
+@export var force_one_way := true
+## 显式指定 梯子分组名 -> 顶板地板名 的对应关系（优先于几何自动匹配）；
+## 当前对应：F09/M05、F10/M04、F12/M06、F13/M08、F14/M10、
+##           J03/M02、J06/M01、J07/M03、J15/M07、J41/M09、J43/M11
+@export var link_overrides: Dictionary = {
+	"M05": "F09",
+	"M04": "F10",
+	"M06": "F12",
+	"M08": "F13",
+	"M10": "F14",
+	"M02": "J03",
+	"M01": "J06",
+	"M03": "J07",
+	"M07": "J15",
+	"M09": "J41",
+	"M11": "J43",
+}
 @export var debug := false
 
 var _links: Array = []            # [{name, rect, lane, shapes, zone_rects, active}]
@@ -42,6 +87,8 @@ var _player: Node2D = null
 var _player_shapes: Array = []
 var _built := false
 var _tries := 0
+var _player_base_z := 0           # 玩家原始 z_index（进梯子前记录）
+var _player_z_boosted := false    # 玩家 z_index 是否处于提升状态
 
 
 # ---------------------------------------------------------------- 生命周期
@@ -56,20 +103,56 @@ func _physics_process(_delta: float) -> void:
 		return
 	var p := _resolve_player()
 	if p == null:
+		_set_all_areas_detectable(true)
+		_update_player_z(false)
 		return
 	var prect := _player_rect()
 	var down := _down_pressed()
+	var velocity := _player_velocity()
+	var in_any_zone := false
 	for l in _links:
+		var floor_rect: Rect2 = l["rect"]
+		var floor_top := floor_rect.position.y
+		var feet := prect.position.y + prect.size.y
+		var center_y := prect.get_center().y
+		# 身体中心已越过平台表面（单向碰撞此时才会从上方接住玩家）
+		var above_surface := center_y <= floor_top + top_recover_margin
 		var zone := _in_zone(l["zone_rects"], prect)
+		if zone:
+			in_any_zone = true
 		var over: bool = down and _standing_over_lane(l, prect)
-		var embedded: bool = l["active"] and _embedded_in_band(l["rect"], prect)
-		var disable: bool = zone or over or embedded
+		# embedded 仅用于“延续已关闭状态”（下落穿过带区时不会中途恢复），
+		# 不会主动触发关闭，避免正常跳上平台时被误关
+		var embedded: bool = l["active"] and _embedded_in_band(floor_rect, prect)
+		var disable: bool = over or \
+				((zone or embedded) and (not above_surface or velocity.y > 1.0))
 		if disable != l["active"]:
 			l["active"] = disable
 			_log("顶部地板 %s 碰撞 -> %s" % [l["name"], "关闭" if disable else "恢复"])
 		for s in l["shapes"]:
 			if is_instance_valid(s) and s.disabled != disable:
 				s.disabled = disable
+		# 爬到顶端：碰撞已恢复且脚部到达平台表面 —— 隐藏该梯子检测区域，
+		# 让玩家 ClimbDetector 失去重叠，自动退出攀爬并站在平台上
+		var landed := auto_exit_climb_at_top and not disable and \
+				feet <= floor_top + foot_tolerance and _over_lane_x(l, prect)
+		_set_link_areas_detectable(l, not landed)
+	# 玩家在梯道内时抬高 z_index，画在梯子贴图前面；离开后恢复
+	_update_player_z(in_any_zone)
+
+
+## 进入梯道时提升玩家 z_index，离开后恢复原值（只在运行期生效）
+func _update_player_z(in_zone: bool) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player_z_boosted = false
+		return
+	if in_zone and not _player_z_boosted:
+		_player_base_z = _player.z_index
+		_player.z_index = maxi(_player_base_z, climb_z_index)
+		_player_z_boosted = true
+	elif not in_zone and _player_z_boosted:
+		_player.z_index = _player_base_z
+		_player_z_boosted = false
 
 
 # ---------------------------------------------------------------- 链接构建
@@ -89,6 +172,9 @@ func _build_links() -> void:
 
 	var floor_rects := _collect_floor_rects()
 	var floor_shapes := _collect_floor_shapes()
+	# 按顶板聚合：多个梯子共用同一块顶板时合并为一个链接，
+	# 避免各自开关碰撞互相覆盖（删除梯子后常见的情况）
+	var per_floor := {}
 
 	for group in markers.get_children():
 		var zone_rects: Array = []
@@ -108,25 +194,63 @@ func _build_links() -> void:
 		for i in range(1, zone_rects.size()):
 			lane = lane.merge(zone_rects[i])
 
-		var top_name := _find_top_floor(lane, floor_rects)
+		var top_name: StringName = &""
+		# 显式对应优先：命中 link_overrides 时直接使用指定地板，
+		# 保证新增的对应关系与既有梯子的行为完全一致
+		var override: String = link_overrides.get(String(group.name), "")
+		if override != "" and floor_rects.has(StringName(override)):
+			top_name = StringName(override)
+		else:
+			top_name = _find_top_floor(lane, floor_rects)
 		if top_name == &"":
+			_log("梯子 %s 未找到顶板（覆盖项：%s）" % [group.name, override])
 			continue
 		var shapes: Array = floor_shapes.get(top_name, [])
 		if shapes.is_empty():
 			continue
 
-		_links.append({
-			"name": top_name,
-			"rect": floor_rects[top_name],
-			"lane": lane,
-			"shapes": shapes,
-			"zone_rects": zone_rects,
-			"areas": areas,
-			"active": false,
-		})
+		var entry: Dictionary
+		if per_floor.has(top_name):
+			entry = per_floor[top_name]
+		else:
+			entry = {
+				"name": top_name,
+				"rect": floor_rects[top_name],
+				"shapes": shapes,
+				"lanes": [],
+				"zone_rects": [],
+				"areas": [],
+				"area_layers": [],
+			}
+			per_floor[top_name] = entry
+		entry["lanes"].append(lane)
+		entry["zone_rects"].append_array(zone_rects)
+		entry["areas"].append_array(areas)
+		for a in areas:
+			entry["area_layers"].append((a as Area2D).collision_layer)
 		_log("梯子 %s -> 顶部相连地板 %s" % [group.name, top_name])
 
+	for top_name in per_floor:
+		var e: Dictionary = per_floor[top_name]
+		e["areas_visible"] = true
+		e["active"] = false
+		_links.append(e)
+		_log("链接地板 %s（%d 个梯道）" % [top_name, (e["lanes"] as Array).size()])
+
+	if force_one_way:
+		_ensure_one_way_top_floors()
+
 	_built = true
+
+
+## 运行期把链接到的顶部地板设为单向碰撞：
+## 防止场景调整（删除/替换地板）后顶板挡住攀爬，或恢复碰撞时把玩家卡在地板里
+func _ensure_one_way_top_floors() -> void:
+	for l in _links:
+		for s in l["shapes"]:
+			if is_instance_valid(s) and not s.one_way_collision:
+				s.one_way_collision = true
+				_log("地板 %s 碰撞形状已设为单向（运行期）" % l["name"])
 
 
 func _collect_floor_rects() -> Dictionary:
@@ -292,6 +416,10 @@ func _collect_shapes(n: Node, out: Array, depth: int) -> void:
 	if depth > 4:
 		return
 	for c in n.get_children():
+		if c is Area2D:
+			# 跳过 Area2D 子树：攻击框、攀爬检测器等检测区域
+			# 不属于身体碰撞，混入会偏移梯子的位置判定
+			continue
 		if c is CollisionShape2D:
 			out.append(c)
 		else:
@@ -330,9 +458,43 @@ func _standing_over_lane(link: Dictionary, prect: Rect2) -> bool:
 	var feet := prect.position.y + prect.size.y
 	if absf(feet - floor_rect.position.y) > foot_tolerance:
 		return false
-	var lane: Rect2 = (link["lane"] as Rect2).grow(lane_edge_margin)
+	return _over_lane_x(link, prect)
+
+
+## 玩家水平中心是否位于该地板任一梯道正上方
+func _over_lane_x(link: Dictionary, prect: Rect2) -> bool:
 	var center_x := prect.position.x + prect.size.x * 0.5
-	return center_x >= lane.position.x and center_x <= lane.position.x + lane.size.x
+	for lane in link["lanes"]:
+		var r: Rect2 = (lane as Rect2).grow(lane_edge_margin)
+		if center_x >= r.position.x and center_x <= r.position.x + r.size.x:
+			return true
+	return false
+
+
+func _player_velocity() -> Vector2:
+	if _player is CharacterBody2D:
+		return (_player as CharacterBody2D).velocity
+	return Vector2.ZERO
+
+
+## 临时隐藏（collision_layer = 0）/恢复该梯子的检测区域，
+## 使玩家 ClimbDetector 立刻失去/重新获得重叠 —— 只在运行期生效
+func _set_link_areas_detectable(l: Dictionary, detectable: bool) -> void:
+	if l["areas_visible"] == detectable:
+		return
+	l["areas_visible"] = detectable
+	var layers: Array = l["area_layers"]
+	var areas: Array = l["areas"]
+	for i in areas.size():
+		var a: Area2D = areas[i]
+		if is_instance_valid(a):
+			a.collision_layer = layers[i] if detectable else 0
+	_log("梯子 %s 检测区域 -> %s" % [l["name"], "恢复" if detectable else "隐藏（已到顶端）"])
+
+
+func _set_all_areas_detectable(detectable: bool) -> void:
+	for l in _links:
+		_set_link_areas_detectable(l, detectable)
 
 
 ## 玩家身体是否仍嵌在地板带区内部
