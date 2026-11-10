@@ -5,6 +5,14 @@ signal health_changed(current: int, maximum: int)
 signal notice_requested(message: String)
 signal died
 signal inventory_changed(coins: int, xp: int, potions_used: int)
+signal level_changed(level: int, xp: int, xp_required: int)
+
+## 玩家等级与成长（见人物设定表“等级与成长”）
+const MAX_LEVEL := 5
+const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
+const ATTACK_PER_LEVEL := 2
+const MAX_HEALTH_PER_LEVEL := 15
+const PET_EXP_BONUS_PER_PICKUP := 30  # 玩家满级后，每个经验瓶转给宠物的经验
 
 @export var move_speed := 180.0
 @export var jump_speed := -300.0
@@ -15,7 +23,7 @@ signal inventory_changed(coins: int, xp: int, potions_used: int)
 @export var max_health := 120
 @export var visual_scale_multiplier := 1.0
 @export var attack_damage := 10
-@export var attack_interval := 0.5
+@export var attack_interval := 0.35
 @export var dash_distance := 80.0
 @export var dash_duration := 0.25
 @export var dash_invulnerability := 0.18
@@ -31,6 +39,7 @@ var health: int
 var coins := 0
 var xp := 0
 var potions_used := 0
+var level := 1
 var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
@@ -56,6 +65,7 @@ func _ready() -> void:
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
 	inventory_changed.emit(coins, xp, potions_used)
+	level_changed.emit(level, xp, _xp_required())
 
 
 func _physics_process(delta: float) -> void:
@@ -169,7 +179,7 @@ func _update_attack() -> void:
 		var target_id := target.get_instance_id()
 		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage") and not _is_attack_blocked(target):
 			attacked_target_ids[target_id] = true
-			target.call("take_damage", attack_damage)
+			target.call("take_damage", current_attack_damage())
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
@@ -294,8 +304,7 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 		"coin":
 			coins += amount
 		"xp_shard":
-			xp += 20 * amount
-			_notify_pet_exp()
+			_gain_player_exp(20 * amount, amount)
 		"health_potion":
 			potions_used += amount
 			health = mini(max_health, health + 30 * amount)
@@ -316,6 +325,64 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 func _notify_pet_exp() -> void:
 	if is_instance_valid(pet_manager) and pet_manager.has_method("add_pet_exp"):
 		pet_manager.call("add_pet_exp", 10)
+
+
+## 当前攻击力 = 武器基础伤害 + 等级加成（每级 +2）
+func current_attack_damage() -> int:
+	return attack_damage + (level - 1) * ATTACK_PER_LEVEL
+
+
+## 升到下一级所需经验；满级返回 0
+func _xp_required() -> int:
+	if level >= MAX_LEVEL:
+		return 0
+	return LEVEL_XP_REQUIRED[level - 1]
+
+
+## HUD 绑定用：返回当前等级信息
+func get_level_info() -> Dictionary:
+	return {"level": level, "xp": xp, "required": _xp_required(), "maxed": level >= MAX_LEVEL}
+
+
+## 经验结算：支持一次拾取跨多级；满级后经验瓶转为宠物经验
+func _gain_player_exp(amount: int, pickups: int) -> void:
+	if level >= MAX_LEVEL:
+		_grant_pet_exp_after_max_level(pickups)
+		return
+	xp += amount
+	while level < MAX_LEVEL and xp >= LEVEL_XP_REQUIRED[level - 1]:
+		xp -= LEVEL_XP_REQUIRED[level - 1]
+		_apply_level_up()
+	if level >= MAX_LEVEL:
+		xp = 0
+		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
+	_notify_pet_exp()
+	level_changed.emit(level, xp, _xp_required())
+
+
+## 升级：只提升攻击力与最大生命，不恢复当前生命
+func _apply_level_up() -> void:
+	level += 1
+	max_health += MAX_HEALTH_PER_LEVEL
+	health_changed.emit(health, max_health)
+	notice_requested.emit("升级！Lv.%d：攻击 +%d，生命上限 +%d" % [level, ATTACK_PER_LEVEL, MAX_HEALTH_PER_LEVEL])
+
+
+## 玩家满级后，经验瓶改为给宠物加经验；宠物也满级或未出战时提示“已满级”
+func _grant_pet_exp_after_max_level(pickups: int) -> void:
+	if pickups <= 0:
+		return
+	if not is_instance_valid(pet_manager) or not pet_manager.has_method("get_exp_info") \
+			or not is_instance_valid(pet_manager.get("active_pet")):
+		notice_requested.emit("已满级")
+		return
+	var info: Dictionary = pet_manager.call("get_exp_info")
+	if bool(info["maxed"]):
+		notice_requested.emit("已满级")
+		return
+	var bonus := PET_EXP_BONUS_PER_PICKUP * pickups
+	pet_manager.call("add_pet_exp", bonus)
+	notice_requested.emit("已满级：灵宠经验 +%d" % bonus)
 
 
 func is_invulnerable() -> bool:

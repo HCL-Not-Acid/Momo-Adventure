@@ -46,7 +46,7 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("6_attack_01")
 }, {
-"duration": 1.0,
+"duration": 1.2,
 "texture": ExtResource("7_attack_02")
 }, {
 "duration": 1.0,
@@ -54,7 +54,7 @@ animations = [{
 }],
 "loop": 0,
 "name": &"attack",
-"speed": 10.0
+"speed": 14.0
 }, {
 "frames": [{
 "duration": 1.0,
