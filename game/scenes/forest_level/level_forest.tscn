@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://6pgwmxdteafh"]
 
+[ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="1_dptgl"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
@@ -169,6 +170,9 @@ color = Color(0, 0, 0, 1)
 
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
 
+[node name="ChestNormal" parent="Chests" unique_id=1693349430 instance=ExtResource("1_dptgl")]
+position = Vector2(2496, 160)
+
 [node name="Traps" type="Node2D" parent="." unique_id=170835140]
 
 [node name="T01" parent="Traps" unique_id=1681971968 instance=ExtResource("8_tbocs")]
@@ -192,18 +196,16 @@ position = Vector2(2064, 264)
 [node name="BossDoor" type="Node2D" parent="." unique_id=199586950]
 
 [node name="BossEnter" type="Area2D" parent="BossDoor" unique_id=451399220]
-position = Vector2(-32, 0)
+position = Vector2(5696, -64)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("9_ory17")
 
 [node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossEnter" unique_id=1214581898]
-position = Vector2(5696, -64)
 scale = Vector2(0.15, 0.15)
 texture = ExtResource("9_njreo")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/BossEnter" unique_id=813145479]
-position = Vector2(5696, -64)
 shape = SubResource("RectangleShape2D_llvlt")
 
 [node name="Sign" type="Node2D" parent="." unique_id=1270051662]
@@ -715,6 +717,21 @@ position = Vector2(5632.0005, 12)
 
 [node name="FloorMid9" parent="Test_Collision/Floors/F14" unique_id=1378492829 instance=ExtResource("11_njreo")]
 position = Vector2(5700, 12)
+
+[node name="FloorMid10" parent="Test_Collision/Floors/F14" unique_id=618204877 instance=ExtResource("11_njreo")]
+position = Vector2(5808, 12)
+
+[node name="FloorMid11" parent="Test_Collision/Floors/F14" unique_id=371338517 instance=ExtResource("11_njreo")]
+position = Vector2(5920, 12)
+
+[node name="FloorMid12" parent="Test_Collision/Floors/F14" unique_id=1822435806 instance=ExtResource("11_njreo")]
+position = Vector2(6032, 12)
+
+[node name="FloorMid13" parent="Test_Collision/Floors/F14" unique_id=433905477 instance=ExtResource("11_njreo")]
+position = Vector2(6144, 12)
+
+[node name="FloorMid14" parent="Test_Collision/Floors/F14" unique_id=905209625 instance=ExtResource("11_njreo")]
+position = Vector2(6256, 12)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F14" unique_id=1716954921]
 collision_layer = 2

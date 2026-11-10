@@ -5,7 +5,8 @@ extends Area2D
 ## 使用前提：
 ## 1. 本节点使用碰撞层 layer5（_ready 中强制设置为位掩码 16）；
 ##    检测掩码会在运行时自动对准玩家所在层，保证只检测玩家；
-##    注意：玩家需要在 player.tscn 根节点加入 "player" 分组，否则进入事件会被过滤；
+##    注意：玩家分组为 "players"（player.gd 第 52 行 add_to_group("players")），
+##    本脚本按该分组识别玩家；
 ## 2. boss_cave 场景根节点下存在全屏 ColorRect，名称固定为 BlackScreen（用于黑屏过渡与通关展示）；
 ## 3. Boss 死亡时由 Boss 逻辑调用 enable_portal() 启用传送检测（启用前默认不检测）。
 
@@ -33,7 +34,7 @@ func _ready() -> void:
 	# 使用碰撞层 layer5（位掩码：1 << 4 = 16）
 	collision_layer = 16
 	# 检测掩码对准玩家所在层，确保 body_entered 能触发：
-	# 1) 优先按 "player" 分组找玩家；
+	# 1) 优先按 "players" 分组找玩家（player.gd 实际所在分组）；
 	# 2) 分组没配置时，兜底查找场景里的 CharacterBody2D（玩家本体）；
 	# 3) 都找不到时退回 layer1（玩家常规所在层）
 	var p := _find_player_node()
@@ -57,10 +58,10 @@ func _on_body_entered(body: Node2D) -> void:
 	# 未启用（Boss 未死）或已触发（通关锁）：直接忽略
 	if not _enabled or _triggered:
 		return
-	# 只响应属于 "player" 分组的玩家
-	if not body.is_in_group("player"):
-		# 玩家没加组时给出明确提示（选中 player.tscn 根节点 -> 分组 -> 添加 "player"）
-		push_warning("WinDoor：检测到物体进入，但其不在 \"player\" 分组，已忽略（请在 player.tscn 根节点添加 player 分组）")
+	# 只响应属于 "players" 分组的玩家（与 player.gd 第 52 行一致）
+	if not body.is_in_group("players"):
+		# 分组异常时给出明确提示（正常情况下玩家 _ready 已自动加入 "players" 组）
+		push_warning("WinDoor：检测到物体进入，但其不在 \"players\" 分组，已忽略")
 		return
 	# 上锁，防止重复触发
 	_triggered = true
@@ -108,9 +109,10 @@ func _find_black_screen(scene: Node) -> ColorRect:
 	return scene.get_node_or_null("BlackScreen") as ColorRect
 
 
-## 按 "player" 分组查找玩家；分组未配置时退回查找场景中的 CharacterBody2D
+## 按 "players" 分组查找玩家（player.gd 第 52 行 add_to_group("players")）；
+## 分组异常时退回查找场景中的 CharacterBody2D
 func _find_player_node() -> CollisionObject2D:
-	var p := get_tree().get_first_node_in_group("player") as CollisionObject2D
+	var p := get_tree().get_first_node_in_group("players") as CollisionObject2D
 	if p != null:
 		return p
 	var scene := get_tree().current_scene
