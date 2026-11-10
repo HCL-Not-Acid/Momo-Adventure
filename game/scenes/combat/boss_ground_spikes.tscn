@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/boss_ground_spikes.gd" id="1"]
+
+[node name="BossGroundSpikes" type="Area2D"]
+script = ExtResource("1")
+
+[node name="Sprite" type="Sprite2D" parent="."]
