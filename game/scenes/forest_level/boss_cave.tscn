@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://chxil0bl0k6wg"]
 
 [ext_resource type="PackedScene" uid="uid://ds8hf4vfd82wy" path="res://scenes/forest_level/Floor_under.tscn" id="1_53d3k"]
-[ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="2_i22sw"]
+[ext_resource type="Script" uid="uid://b7ehoujg41v8t" path="res://scenes/forest_level/win_door.gd" id="2_i22sw"]
+[ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
 size = Vector2(640, 16)
@@ -176,10 +177,11 @@ shape = SubResource("RectangleShape2D_858gt")
 position = Vector2(720, 220)
 collision_layer = 16
 collision_mask = 2
+script = ExtResource("2_i22sw")
 
 [node name="Sprite2D" type="Sprite2D" parent="WinDoor" unique_id=1293480398]
 scale = Vector2(0.15, 0.15)
-texture = ExtResource("2_i22sw")
+texture = ExtResource("3_6eouu")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WinDoor" unique_id=780033720]
 shape = SubResource("RectangleShape2D_444n0")
