@@ -2,12 +2,10 @@
 
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
-[ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="PackedScene" uid="uid://ycqlfljor685" path="res://scenes/forest_level/Sign.tscn" id="9_awa0c"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="9_njreo"]
-[ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
 [ext_resource type="PackedScene" uid="uid://ch4432mxthnmm" path="res://scenes/forest_level/Wall_Mid.tscn" id="11_ory17"]
@@ -52,9 +50,6 @@ size = Vector2(656, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jqewr"]
 size = Vector2(976, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_02f1g"]
-size = Vector2(800, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ilv7j"]
 size = Vector2(720, 16)
@@ -172,9 +167,6 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="PlayerSpawnFromCave" type="Marker2D" parent="." unique_id=638827185]
-position = Vector2(5792, -32)
-
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
 
 [node name="Traps" type="Node2D" parent="." unique_id=170835140]
@@ -200,10 +192,9 @@ position = Vector2(2064, 264)
 [node name="BossDoor" type="Node2D" parent="." unique_id=199586950]
 
 [node name="BossEnter" type="Area2D" parent="BossDoor" unique_id=451399220]
+position = Vector2(-32, 0)
 collision_layer = 16
 collision_mask = 2
-script = ExtResource("9_ory17")
-cave_scene = ExtResource("3_dptgl")
 
 [node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossEnter" unique_id=1214581898]
 position = Vector2(5696, -64)
@@ -730,15 +721,6 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F14/StaticBody2D" unique_id=1670149590]
 position = Vector2(5272, 8)
 shape = SubResource("RectangleShape2D_jqewr")
-
-[node name="F15" type="Node2D" parent="Test_Collision/Floors" unique_id=828254134]
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Test_Collision/Floors/F15" unique_id=1354940956]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F15/StaticBody2D" unique_id=175363618]
-position = Vector2(6160, 8)
-shape = SubResource("RectangleShape2D_02f1g")
 
 [node name="F18" type="Node2D" parent="Test_Collision/Floors" unique_id=19306868]
 
@@ -1539,7 +1521,7 @@ shape = SubResource("RectangleShape2D_tc022")
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Walls/W10/StaticBody2D" unique_id=1003248368]
-position = Vector2(6576, -112)
+position = Vector2(5776, -64)
 shape = SubResource("RectangleShape2D_tc023")
 
 [node name="W11" type="Node2D" parent="Test_Collision/Walls" unique_id=153376758]
