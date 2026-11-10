@@ -40,7 +40,7 @@ extends Node2D
 
 const MAX_BUILD_TRIES := 120
 
-@export var player_group: StringName = &"player"
+@export var player_group: StringName = &"players"
 ## 找不到玩家碰撞形状时的兜底身体尺寸
 @export var player_body_size := Vector2(24.0, 40.0)
 ## 地板与梯道的最大判定间距（像素）
