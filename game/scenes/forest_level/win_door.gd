@@ -1,27 +1,46 @@
 extends Area2D
-## Boss 洞窟 → 森林关卡 返回传送门
+## Boss 洞窟 通关传送门（WinDoor）
 ## 挂载位置：boss_cave.tscn 中 WinDoor 下的 Area2D
 ##
 ## 使用前提：
-## 1. boss_cave 场景根节点下存在全屏 ColorRect，名称固定为 BlackScreen（用于淡入淡出）；
-## 2. level_forest.tscn 场景根节点下有 PlayerSpawnFromCave（Marker2D），作为返回后的玩家落点；
+## 1. 本节点使用碰撞层 layer5（_ready 中强制设置为位掩码 16）；
+##    检测掩码会在运行时自动对准玩家所在层，保证只检测玩家；
+##    注意：玩家需要在 player.tscn 根节点加入 "player" 分组，否则进入事件会被过滤；
+## 2. boss_cave 场景根节点下存在全屏 ColorRect，名称固定为 BlackScreen（用于黑屏过渡与通关展示）；
 ## 3. Boss 死亡时由 Boss 逻辑调用 enable_portal() 启用传送检测（启用前默认不检测）。
 
-## 返回的森林关卡场景路径
-const FOREST_SCENE_PATH := "res://scenes/forest_level/level_forest.tscn"
-
-## 单程黑屏淡入/淡出时长（秒）
+## 黑屏淡入时长（秒）
 @export var transition_time: float = 0.6
+## 通关提示文本
+@export var win_text: String = "恭喜通关！"
+## 提示文字颜色
+@export var win_text_color: Color = Color.WHITE
+## 提示文字大小
+@export var win_text_size: int = 48
+
+## 通关时发出，供其他系统（存档、结算界面等）监听
+signal game_won
 
 ## Boss 死亡后才会启用传送检测
 var _enabled := false
-## 转场锁：转场进行期间禁止连续重复触发
-var _transitioning := false
+## 转场/通关锁：防止重复触发
+var _triggered := false
 
 
 func _ready() -> void:
-	# 初始化时关闭检测，默认不响应任何碰撞
+	# 初始化时关闭检测，默认不响应任何碰撞（Boss 未死前传送门无效）
 	monitoring = false
+	# 使用碰撞层 layer5（位掩码：1 << 4 = 16）
+	collision_layer = 16
+	# 检测掩码对准玩家所在层，确保 body_entered 能触发：
+	# 1) 优先按 "player" 分组找玩家；
+	# 2) 分组没配置时，兜底查找场景里的 CharacterBody2D（玩家本体）；
+	# 3) 都找不到时退回 layer1（玩家常规所在层）
+	var p := _find_player_node()
+	if p != null:
+		collision_mask = p.collision_layer
+	else:
+		collision_mask = 1
 	body_entered.connect(_on_body_entered)
 
 
@@ -35,90 +54,66 @@ func enable_portal() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	# 未启用（Boss 未死）或已在转场中：直接忽略
-	if not _enabled or _transitioning:
+	# 未启用（Boss 未死）或已触发（通关锁）：直接忽略
+	if not _enabled or _triggered:
 		return
-	# 仅响应属于 "player" 分组的玩家
+	# 只响应属于 "player" 分组的玩家
 	if not body.is_in_group("player"):
+		# 玩家没加组时给出明确提示（选中 player.tscn 根节点 -> 分组 -> 添加 "player"）
+		push_warning("WinDoor：检测到物体进入，但其不在 \"player\" 分组，已忽略（请在 player.tscn 根节点添加 player 分组）")
 		return
-	_transitioning = true
+	# 上锁，防止重复触发
+	_triggered = true
+	# 物理回调中安全关闭检测
 	set_deferred("monitoring", false)
-	_start_transition()
+	_start_win_sequence()
 
 
-func _start_transition() -> void:
-	# change_scene_to_file 会释放当前场景（本节点随之销毁），
-	# 因此把跨场景的转场流程交给一个挂在树根上的临时执行器节点完成
-	var runner := FadeRunner.new()
-	runner.fade_time = transition_time
-	runner.scene_path = FOREST_SCENE_PATH
-	runner.spawn_marker_name = "PlayerSpawnFromCave"
-	get_tree().root.add_child.call_deferred(runner)
+## 通关流程：黑屏淡入 -> 黑屏上弹出通关提示 -> 发出 game_won 信号
+func _start_win_sequence() -> void:
+	var tree := get_tree()
+	var black := _find_black_screen(tree.current_scene)
+
+	# 1) 用本场景的 BlackScreen 做黑屏淡入
+	if black != null:
+		black.visible = true
+		black.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(black, "modulate:a", 1.0, transition_time)
+		await tw.finished
+
+	# 2) 黑屏之上弹出通关提示（动态创建居中 Label，无需手摆 UI 节点）
+	if black != null:
+		var label := Label.new()
+		label.name = "WinText"
+		label.text = win_text
+		# 铺满黑屏并居中显示
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", win_text_size)
+		label.add_theme_color_override("font_color", win_text_color)
+		# 不拦截鼠标，避免挡住后续交互
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		black.add_child(label)
+
+	# 3) 通知其他系统游戏已通关
+	game_won.emit()
 
 
-## 跨场景转场执行器：直接挂到场景树根（root）下，
-## change_scene_to_file 只替换 current_scene，挂在 root 的节点可以跨场景存活
-class FadeRunner:
-	extends Node
-
-	var fade_time := 0.6
-	var scene_path := ""
-	var spawn_marker_name := ""
+## 在当前场景根节点下按名称查找 BlackScreen（ColorRect）
+func _find_black_screen(scene: Node) -> ColorRect:
+	if scene == null:
+		return null
+	return scene.get_node_or_null("BlackScreen") as ColorRect
 
 
-	func _ready() -> void:
-		_run()
-
-
-	func _run() -> void:
-		var tree := get_tree()
-
-		# 1) 洞窟场景：黑屏淡入（把 BlackScreen 显示出来并从透明渐变到不透明）
-		var black := _find_black_screen(tree.current_scene)
-		if black != null:
-			black.visible = true
-			black.modulate.a = 0.0
-			var tw := create_tween()
-			tw.tween_property(black, "modulate:a", 1.0, fade_time)
-			await tw.finished
-
-		# 2) 切回森林关卡场景（level_forest.tscn）
-		var err := tree.change_scene_to_file(scene_path)
-		if err != OK:
-			push_warning("FadeRunner：场景切换失败，path=%s" % scene_path)
-			queue_free()
-			return
-		# 等待新场景完成挂载（change_scene 延迟到帧末生效）
-		await tree.process_frame
-		await tree.process_frame
-		var new_scene := tree.current_scene
-		if new_scene == null:
-			queue_free()
-			return
-
-		# 3) 把玩家移动到森林场景根节点下的 PlayerSpawnFromCave 标记位置
-		var player := tree.get_first_node_in_group("player") as Node2D
-		var marker := new_scene.get_node_or_null(NodePath(spawn_marker_name)) as Marker2D
-		if player != null and marker != null:
-			player.global_position = marker.global_position
-
-		# 4) 新场景：先保持全黑（避免切换瞬间闪一帧），再黑屏淡出
-		var black2 := _find_black_screen(new_scene)
-		if black2 != null:
-			black2.visible = true
-			black2.modulate.a = 1.0
-			var tw2 := create_tween()
-			tw2.tween_property(black2, "modulate:a", 0.0, fade_time)
-			await tw2.finished
-			# 淡出完成后隐藏，避免 ColorRect 挡住后续交互
-			black2.visible = false
-
-		# 转场结束，执行器自我销毁
-		queue_free()
-
-
-	## 在指定场景根节点下按名称查找 BlackScreen（ColorRect）
-	func _find_black_screen(scene: Node) -> ColorRect:
-		if scene == null:
-			return null
-		return scene.get_node_or_null("BlackScreen") as ColorRect
+## 按 "player" 分组查找玩家；分组未配置时退回查找场景中的 CharacterBody2D
+func _find_player_node() -> CollisionObject2D:
+	var p := get_tree().get_first_node_in_group("player") as CollisionObject2D
+	if p != null:
+		return p
+	var scene := get_tree().current_scene
+	if scene == null:
+		return null
+	return scene.find_children("*", "CharacterBody2D", true, false).front() as CollisionObject2D
