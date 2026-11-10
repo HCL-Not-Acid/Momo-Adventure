@@ -1,5 +1,6 @@
 extends CharacterBody2D
 ## 苔藓灵宠首版：独立受重力与地面碰撞影响，跟随、越障、近战攻击与Q技能。
+## 索敌规则：优先攻击正在攻击的敌人；宠物空闲而玩家正在攻击时，跟随玩家去打玩家攻击的目标。
 
 const SHEET := preload("res://assets/sprites/enemies/mossbud_stage123_spritesheet.png")
 # 各阶段数值（见灵宠设定表“六、宠物经验与进化”）：attack_range 为进入攻击距离，命中判定额外 +8 像素。
@@ -120,6 +121,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		# 被地形持续挡住后的等待期内不重新索敌，否则下一帧又会扑回障碍物上弹跳。
 		var target: Node2D = null if _blocked_wait > 0.0 else _find_target()
+		# 索敌范围内没目标（宠物无事）时支援玩家：玩家正在攻击谁，就跟过去打谁（含下平台）。
+		if target == null:
+			target = _player_combat_target()
 		if target != null:
 			# 站位停在攻击距离边缘，不再试图跑到敌人身体中心（避免顶住敌人来回蹭）。
 			var approach_dir := signf(target.global_position.x - global_position.x)
@@ -254,9 +258,13 @@ func _move_toward_x(target_x: float, delta: float) -> void:
 		_sprite.flip_h = difference < 0.0
 
 
+## 索敌：优先攻击正在攻击（蓄力/弹跳/瞄准）的敌人，其次选最近的；均在索敌范围内。
 func _find_target() -> Node2D:
+	var acquire := float(_stats()["acquire"])
 	var closest: Node2D
-	var closest_distance := float(_stats()["acquire"])
+	var closest_distance := acquire
+	var closest_attacking: Node2D
+	var closest_attacking_distance := acquire
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
 			continue
@@ -264,6 +272,57 @@ func _find_target() -> Node2D:
 		if not enemy.has_method("take_damage") or _is_defeated(enemy):
 			continue
 		var distance := global_position.distance_to(enemy.global_position)
+		if distance <= closest_attacking_distance and _is_enemy_attacking(enemy):
+			closest_attacking = enemy
+			closest_attacking_distance = distance
+		if distance <= closest_distance:
+			closest = enemy
+			closest_distance = distance
+	return closest_attacking if closest_attacking != null else closest
+
+
+## 敌人是否处于攻击动作中。不修改敌人脚本，只读取它们已有的公开数据：
+## 1) 未来敌人若提供 is_attacking() 则直接用；2) 否则读 state 枚举值判断。
+## 现有两类敌人的枚举：史莱姆 1=蓄力 2=弹跳；孢子菇 1=瞄准 2=射击后摇（也算刚攻击过）。
+func _is_enemy_attacking(enemy: Node2D) -> bool:
+	if enemy.has_method("is_attacking"):
+		return bool(enemy.call("is_attacking"))
+	var state := int(enemy.get("state"))
+	return state == 1 or state == 2
+
+
+## 玩家正在交战的敌人：优先取玩家本段攻击实际命中的目标，其次取玩家攻击判定区旁的最近敌人。
+## 仅在玩家处于攻击动作或攻击冷却未结束时生效；宠物空闲时以此为支援目标，跟着玩家下平台去打。
+func _player_combat_target() -> Node2D:
+	if not is_instance_valid(player):
+		return null
+	var attacking := bool(player.get("is_attacking"))
+	var cooldown := float(player.get("attack_cooldown_remaining"))
+	if not attacking and cooldown <= 0.0:
+		return null
+	# 玩家本段攻击命中的目标最可信（attacked_target_ids 存实例 ID，挥砍结束前不清空）
+	var hit_ids_variant: Variant = player.get("attacked_target_ids")
+	if hit_ids_variant is Dictionary:
+		for id in hit_ids_variant:
+			var enemy := instance_from_id(int(id)) as Node2D
+			if enemy != null and is_instance_valid(enemy) and enemy.has_method("take_damage") and not _is_defeated(enemy):
+				return enemy
+	if not attacking:
+		return null
+	# 挥砍前摇或落空：取玩家攻击判定区附近的最近敌人，视为玩家"正要打"的目标
+	var anchor := global_position
+	var attack_area := player.get_node_or_null("AttackArea") as Node2D
+	if attack_area != null:
+		anchor = attack_area.global_position
+	var closest: Node2D
+	var closest_distance := 80.0
+	for candidate in get_tree().get_nodes_in_group("enemies"):
+		if not candidate is Node2D or not is_instance_valid(candidate):
+			continue
+		var enemy := candidate as Node2D
+		if not enemy.has_method("take_damage") or _is_defeated(enemy):
+			continue
+		var distance := anchor.distance_to(enemy.global_position)
 		if distance <= closest_distance:
 			closest = enemy
 			closest_distance = distance
