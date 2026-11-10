@@ -7,14 +7,16 @@ extends Node2D
 const PICKUP_SCENE := preload("res://scenes/combat/pickup.tscn")
 const MAX_PICKUPS_PER_KILL := 3
 const SCATTER := 12.0
-# 掉落物要做贴地：死亡点 at_pos 是敌人脚底(=地面顶)，而 pickup 贴图以中心对齐该点，
-# 直接放下去会有一半陷进草地，故按各物品显示半高上抬一点。
-const PICKUP_LIFT := 10.0
+# 掉落物要做贴地：死亡点 at_pos 是敌人脚底(=碰撞地面顶)，
+# 实测可视草地上边缘比碰撞顶面低约 8px。物品贴图以节点原点居中，底边 = 节点y + 显示半高，
+# 要底边贴住草地上边缘 → 上抬量 = 半高 − 8px（各物品显示高度不同，不能统一一个值，
+# 之前统一 -8 把高个物品扎进草地里了）：
+const PICKUP_LIFT := 2.0
 const ITEM_LIFT: Dictionary = {
-	"coin": 10.0,        # 169px * 0.12 ≈ 20px 高，半高 10
-	"xp_shard": 12.0,    # 235px * 0.10 ≈ 23.5px 高，半高 12
-	"health_potion": 14.0,  # 235px * 0.12 ≈ 28px 高，半高 14
-	"pet_egg_moss": 0.0,    # 蛋贴图底边已对齐节点原点，节点直接放地面
+	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
+	"xp_shard": 4.0,        # 235px*0.10≈23.5px 高，半高 12 → 12-8=4
+	"health_potion": 6.0,   # 235px*0.12≈28px 高，半高 14 → 14-8=6
+	"pet_egg_moss": 0.0,    # 蛋底边已对齐节点原点：0-8 在 _spawn_egg 里单独处理
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---
@@ -101,7 +103,8 @@ func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
 			t.stop()
 			t.start()
 			break
-	var lift := EGG_REGION.size.y * EGG_SCALE * 0.5
+	# 半高上抬后再下压 8px：蛋底边贴住可视草地上边缘（同其他掉落物）
+	var lift := EGG_REGION.size.y * EGG_SCALE * 0.5 - 8.0
 	p.global_position = at_pos + Vector2(0, -lift)
 	eggs += 1
 	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])

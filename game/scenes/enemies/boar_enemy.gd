@@ -49,6 +49,7 @@ const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
 # walk 帧内容约 157px 宽 → 0.3 显示成 47px（48x48 画布）；改体型只改 tscn 里的 scale
 const SPRITE_SCALE := 0.3
+const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
 const EDGE_PROBE_X := 30.0   # 冲锋/巡逻前沿探测距离（半宽 24 + 6）
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
@@ -314,7 +315,8 @@ func _apply_frame() -> void:
 	# 用 position 不用 offset：AnimatedSprite2D 的 offset 会被节点自身的 scale 再缩一次，
 	# 结果脚底整体上飘、看着悬空。position 在父节点坐标系，不受自身 scale 影响，底边能真正落在脚底。
 	sprite.offset = Vector2.ZERO
-	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
+	# SPRITE_SINK：碰撞顶面比可视草地上边缘高约 4px，精灵整体下压贴住草地
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y + SPRITE_SINK
 
 func _advance_anim(delta: float) -> void:
 	if _anim == "" or sprite.sprite_frames == null:

@@ -48,6 +48,7 @@ const PLATFORM_TOLERANCE := 16.0  # 玩家脚底与蘑菇脚底高度差在这�
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0   # 脚底相对节点原点的偏移（= BODY_HEIGHT / 2）
+const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
 # 注意：本体 collision_layer 保持 0，不进 layer 2。
 #   1) 玩家的攻击遮挡射线用 collision_mask=2，蘑菇在 layer 2 会把对自己的攻击全判成"被挡住"；
 #   2) 孢子弹 collision_mask=3 含 layer 2，生成在蘑菇体内会立刻命中自己而消失。
@@ -296,7 +297,8 @@ func _apply_frame() -> void:
 	# 用 position 不用 offset：AnimatedSprite2D 的 offset 会被节点自身的 scale 再缩一次，
 	# 结果脚底整体上飘、看着悬空。position 在父节点坐标系，不受自身 scale 影响，底边能真正落在脚底。
 	sprite.offset = Vector2.ZERO
-	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
+	# SPRITE_SINK：碰撞顶面比可视草地上边缘高约 4px，精灵整体下压贴住草地
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y + SPRITE_SINK
 
 ## 按 SpriteFrames 里配的 fps / loop 推进帧
 func _advance_anim(delta: float) -> void:

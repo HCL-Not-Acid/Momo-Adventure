@@ -7,11 +7,15 @@ var lifetime: float = 0.18
 
 var _t := 0.0
 var _hit: Array = []
+var _facing_right := true
 
 func setup(at: Vector2, p_damage: int, facing_right: bool) -> void:
 	global_position = at
 	damage = p_damage
-	scale.x = -1.0 if not facing_right else 1.0   # 判定盒跟着朝向翻
+	# 记下朝向，_ready 里按朝向直接摆放判定盒。
+	# 之前用 scale.x=-1 翻转：Godot 物理对负缩放碰撞体支持不可靠，
+	# 朝左时判定盒实际仍停在右侧 → 扫到背后。改成正/负偏移，物理必然正确。
+	_facing_right = facing_right
 
 func _ready() -> void:
 	add_to_group("boss_attacks")
@@ -21,9 +25,10 @@ func _ready() -> void:
 	z_index = 4
 	var cs := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(110, 80)    # 挥拳弧光判定：收紧到贴身一小段，玩家拉开一步就躲得掉
+	shape.size = Vector2(90, 70)     # 挥拳弧光判定：再收紧，只有贴身一小段
 	cs.shape = shape
-	cs.position = Vector2(65, -16)   # 中心偏向前方（节点原点 = Boss 中心）
+	# 判定盒只放在面朝的一侧：+55 前方 / -55 就在另一边，背后永远没有判定
+	cs.position = Vector2(55.0 if _facing_right else -55.0, -16)
 	add_child(cs)
 	for body in get_overlapping_bodies():
 		_try_hit(body)

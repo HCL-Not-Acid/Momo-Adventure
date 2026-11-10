@@ -47,7 +47,7 @@ enum State { IDLE, CHASE, WINDUP, SLAM, RECOVER, SWEEP, CAST, REST, HURT, PHASE,
 @export var engage_distance: float = 120.0  # 追到这个距离就停下待机起手（略小于砸地半径，保证砸得到）
 @export var melee_distance: float = 160.0   # 贴身近战（砸地/横扫交替）的距离上限
 @export var cast_distance: float = 240.0    # 玩家比这更远时：站定施放地刺（远程惩罚）
-@export var slam_radius: float = 130.0      # 砸地爆炸半径（以 Boss 中心为圆心向四周，缩小版）
+@export var slam_radius: float = 100.0      # 砸地爆炸半径（以 Boss 中心为圆心，再缩小一档）
 @export var spikes_count: int = 3           # 一阶段地刺数（玩家脚下 + 两侧）
 @export var phase2_spikes_count: int = 5    # 二阶段地刺变 5 根
 @export var spikes_spacing: float = 240.0   # 地刺间距
@@ -90,6 +90,10 @@ var _fight_time := 0.0
 # 追击卡住检测：想走但位移几乎为 0（撞隐形边界墙/平台边缘主动停步）→ 不原地踏步
 var _chase_probe_t := 0.0
 var _chase_probe_x := 0.0
+# 卡住记忆：被障碍挡住后不再反复发起追击（否则每次待机结束都走两步又被挡回）
+# 玩家位置大幅变化（绕过障碍）才解除
+var _stuck_blocked := false
+var _stuck_player_x := 0.0
 
 # 各帧在“脚底位置”上的对齐偏移：图集里每帧内容高度不同（高举/迸溅/碎裂帧更矮），
 # 精灵居中绘制会让高举帧悬空、碎裂帧飘起来；这里按扫描出的接地基准行逐帧下压，
@@ -258,10 +262,12 @@ func _physics_process(delta: float) -> void:
 					_enter_idle(randf_range(idle_gap_min, idle_gap_max))    # 贴身 → 强制观察窗口 → 再选招
 				else:
 					# 卡住检测：每 0.3s 看一次位移，想走却几乎没动（撞隐形墙/平台边缘）
-					# → 不原地踏步：组合技好了就远程惩罚（地刺+横扫），否则收手进观察窗口
+					# → 记住被挡，站着待机；组合技好了就远程惩罚，不再原地反复迈步
 					_chase_probe_t += delta
 					if _chase_probe_t >= 0.3:
 						if absf(global_position.x - _chase_probe_x) < 4.0 and d > melee_distance:
+							_stuck_blocked = true
+							_stuck_player_x = p.global_position.x
 							if _cd_combo <= 0.0 and _fight_time >= combo_lock_time:
 								_cd_combo = combo_cd
 								_enter_cast(p)
@@ -481,6 +487,15 @@ func _decide_next(p: Node2D) -> void:
 		options.append("combo")
 	if options.is_empty():
 		if d > engage_distance:
+			# 被障碍挡住过且玩家没绕过来：不追（追也是走两步被挡回=原地踏步），
+			# 站着待机，组合技 CD 好了直接远程惩罚
+			if _stuck_blocked and absf(p.global_position.x - _stuck_player_x) <= 150.0:
+				if _cd_combo <= 0.0 and _fight_time >= combo_lock_time:
+					_cd_combo = combo_cd
+					_enter_cast(p)
+				else:
+					_enter_idle(randf_range(idle_gap_min, idle_gap_max))
+				return
 			_enter_chase()      # 招式都在冷却 → 继续贴近/追击，CD 好了再打
 		else:
 			_enter_idle(0.3)    # 贴身但全在冷却 → 原地再观察一下

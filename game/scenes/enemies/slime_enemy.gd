@@ -46,6 +46,7 @@ const FOOT_OFFSET := 16.0
 # 显示缩放参考：帧内容约 105px 宽 → 0.3 显示成 32px（32x32 画布）
 # 实际缩放值在 slime_enemy.tscn 的 Sprite.scale 上（0.3），要改体型只改那里即可
 const SPRITE_SCALE := 0.3
+const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
 # 本体 collision_layer 保持 0：玩家的攻击遮挡射线用 mask=2，敌人进了 layer 2 会把自己
 # 的攻击判成"被挡住"；这里靠 _check_touch_damage() 做接触伤害，不靠物理层挡人。
 const EDGE_PROBE_X := 20.0
@@ -295,7 +296,8 @@ func _apply_frame() -> void:
 	# 用 position 不用 offset：AnimatedSprite2D 的 offset 会被节点自身的 scale 再缩一次，
 	# 结果脚底整体上飘、看着悬空。position 在父节点坐标系，不受自身 scale 影响。
 	sprite.offset = Vector2.ZERO
-	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
+	# SPRITE_SINK：碰撞顶面比可视草地上边缘高约 4px，精灵整体下压贴住草地
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y + SPRITE_SINK
 
 func _advance_anim(delta: float) -> void:
 	if _anim == "" or sprite.sprite_frames == null:

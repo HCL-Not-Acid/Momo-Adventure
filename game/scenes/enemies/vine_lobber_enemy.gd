@@ -39,6 +39,7 @@ const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
 # 待机帧内容约 187px 高 → 0.25 显示成 47px（48x48 画布）；改体型只改 tscn 里的 scale
 const SPRITE_SCALE := 0.25
+const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1），结果再按 StaticBody2D 过滤
 const GROUND_PROBE_DOWN := 800.0  # 落点往下找地面的探测深度
 
@@ -307,7 +308,8 @@ func _apply_frame() -> void:
 		return
 	var h := tex.region.size.y
 	sprite.offset = Vector2.ZERO
-	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y
+	# SPRITE_SINK：碰撞顶面比可视草地上边缘高约 4px，精灵整体下压贴住草地
+	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y + SPRITE_SINK
 
 func _advance_anim(delta: float) -> void:
 	if _anim == "":
