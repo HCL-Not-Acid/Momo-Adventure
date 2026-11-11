@@ -7,6 +7,10 @@ extends Control
 @onready var potion_label: Label = $PotionLabel
 @onready var pet_exp_label: Label = $PetExpLabel
 
+var _level := 1
+var _xp := 0
+var _xp_required := 0
+
 
 func _ready() -> void:
 	# 单人场景下尝试自动绑定；若玩家稍后才加入场景，
@@ -27,6 +31,7 @@ func bind_player(player: Node) -> void:
 	_connect_if_available(player, "health_changed", Callable(self, "update_health"))
 	_connect_if_available(player, "stamina_changed", Callable(self, "update_stamina"))
 	_connect_if_available(player, "inventory_changed", Callable(self, "update_inventory"))
+	_connect_if_available(player, "level_changed", Callable(self, "update_level"))
 
 	update_health(int(player.get("health")), int(player.get("max_health")))
 	update_stamina(float(player.get("stamina")), float(player.get("max_stamina")))
@@ -35,6 +40,9 @@ func bind_player(player: Node) -> void:
 		int(player.get("xp")),
 		int(player.get("potions_used"))
 	)
+	if player.has_method("get_level_info"):
+		var info: Dictionary = player.call("get_level_info")
+		update_level(int(info["level"]), int(info["xp"]), int(info["required"]))
 	_bind_pet_manager(player)
 
 
@@ -53,8 +61,23 @@ func update_stamina(current: float, maximum: float) -> void:
 
 func update_inventory(coins: int, xp: int, potions_used: int) -> void:
 	score_label.text = "金币：%d" % coins
-	xp_label.text = "经验：%d" % xp
+	_xp = xp
+	_refresh_xp_label()
 	potion_label.text = "血瓶：%d" % potions_used
+
+
+func update_level(level: int, xp: int, xp_required: int) -> void:
+	_level = level
+	_xp = xp
+	_xp_required = xp_required
+	_refresh_xp_label()
+
+
+func _refresh_xp_label() -> void:
+	if _xp_required <= 0:
+		xp_label.text = "Lv.%d 经验：已满级" % _level
+		return
+	xp_label.text = "Lv.%d 经验：%d / %d" % [_level, _xp, _xp_required]
 
 
 func _bind_pet_manager(player: Node) -> void:
