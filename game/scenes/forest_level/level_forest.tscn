@@ -1882,9 +1882,9 @@ position = Vector2(4160, 744)
 [node name="11_3" parent="Test_Collision/LadderMarkers/M11" unique_id=231412120 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, 776)
 
-[node name="Node2D" type="Node2D" parent="." unique_id=1354021411]
+[node name="Player" type="Node2D" parent="." unique_id=1280286870]
 
-[node name="Player" parent="Node2D" unique_id=1640134116 instance=ExtResource("2_sks2j")]
-position = Vector2(192, 240)
+[node name="Player" parent="Player" unique_id=1171429276 instance=ExtResource("2_sks2j")]
+position = Vector2(176, 240)
 
-[node name="Camera2D" type="Camera2D" parent="Node2D/Player" unique_id=1404710190]
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=609992753]
