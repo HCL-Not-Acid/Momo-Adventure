@@ -26,8 +26,16 @@ const SCALE_BY_ITEM := {
 	"coin": 0.12,
 	"xp_shard": 0.1,
 	"health_potion": 0.12,
-	"pet_egg_moss": 0.18,
 }
+# --- 宠物蛋外观（唯一定义处）---
+# 掉落编号与物品编号统一为 pet_<物种>_egg 后，蛋的外观在这里只写一份，
+# drop_spawner 只负责寿命与落点，不再覆盖贴图/缩放。
+# 贴图取蛋图集第 1 帧（已裁掉帧下方的地面参考线）。
+# 缩放 0.22：与孵化动画（pet_egg_hatch，incubation 帧内蛋 202x156 @0.2 ≈ 40x31px）的蛋高对齐，
+# 实测掉落蛋显示 25x31px，与孵化开场的蛋几乎同大，拾取→孵化切换时不跳尺寸
+const EGG_ATLAS := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
+const EGG_REGION := Rect2(71.0, 98.0, 115.0, 139.0)
+const EGG_SCALE := 0.22
 const LIFETIME := 30.0
 const BLINK_LAST := 5.0
 const COLLECT_TIME := 0.18   # 拾取时的上浮淡出时间
@@ -48,7 +56,7 @@ func _ready() -> void:
 	# 仍保留 monitorable，玩家若想改用 Area2D 检测也接得上
 	monitoring = false
 	# 宠物蛋需要稳定贴地，不做上下浮动
-	if item_id != "pet_egg_moss":
+	if item_id != "pet_moss_egg":
 		_start_float()
 	_start_lifetime()
 
@@ -59,16 +67,19 @@ func setup(item: String, amt: int = 1) -> void:
 	var s := $Sprite as Sprite2D
 	if TEX_BY_ITEM.has(item):
 		s.texture = TEX_BY_ITEM[item]
-	elif item == "pet_egg_moss":
+	elif item == "pet_moss_egg":
 		var egg_atlas := AtlasTexture.new()
-		egg_atlas.atlas = preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
-		egg_atlas.region = Rect2(40.0, 70.0, 180.0, 205.0)
+		egg_atlas.atlas = EGG_ATLAS
+		egg_atlas.region = EGG_REGION
 		s.texture = egg_atlas
+		s.scale = Vector2(EGG_SCALE, EGG_SCALE)
 	if SCALE_BY_ITEM.has(item):
 		s.scale = Vector2(SCALE_BY_ITEM[item], SCALE_BY_ITEM[item])
-	# 宠物蛋：把贴图底边对齐节点原点（节点原点即地面），避免蛋悬空或陷地
-	if item == "pet_egg_moss":
-		s.position.y = -205.0 * 0.5 * s.scale.y
+	# 宠物蛋不浮动（_ready 时 item_id 尚未赋值会先启动浮动，这里补杀掉），
+	# 且蛋底对齐节点原点：PetManager 的孵化动画在蛋拾取物的"节点位置"生成、
+	# 蛋底对齐它自己的节点原点，这里对齐后孵化动画从同一贴地位置接着播，不会悬空
+	if item == "pet_moss_egg":
+		s.position.y = -EGG_REGION.size.y * 0.5 * EGG_SCALE
 		if _float_tween != null and _float_tween.is_valid():
 			_float_tween.kill()
 
@@ -83,7 +94,7 @@ func try_pickup(player: Node) -> bool:
 		return false
 	# 约定玩家返回 bool；万一实现成 void（返回 null）按"接受"处理，避免物品永远捡不走
 	var res: Variant
-	if item_id == "pet_egg_moss":
+	if item_id == "pet_moss_egg":
 		res = player.call("receive_pickup", item_id, amount, global_position)
 	else:
 		res = player.call("receive_pickup", item_id, amount)
