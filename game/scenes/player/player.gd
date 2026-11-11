@@ -35,12 +35,27 @@ const PET_EXP_BONUS_PER_PICKUP := 30  # 玩家满级后，每个经验瓶转给�
 const DASH_FRAME_BOOT_OFFSET: Array[float] = [66.0, 61.0, 60.0, 54.0]
 ## 玩家根节点到脚底的距离（碰撞体高 40，根节点居中）；略大一点让尘土贴地不悬空
 const FEET_OFFSET := 21.5
+const SWORD_SLASH_TEXTURE := preload("res://assets/sprites/player/sword_slash_effect.png")
+const UPGRADE_TEXTURE := preload("res://assets/sprites/player/upgrade.png")
+const UPGRADE_FRAME_RECTS: Array[Rect2] = [
+	Rect2(0, 0, 515, 740),
+	Rect2(515, 0, 538, 740),
+	Rect2(1053, 0, 523, 740),
+	Rect2(1576, 0, 550, 740),
+]
+const UPGRADE_FRAME_DURATION := 0.13
 
 @onready var body_visual: AnimatedSprite2D = $Sprite2D
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_shape: CollisionShape2D = $AttackArea/CollisionShape2D
 @onready var climb_detector: Area2D = $ClimbDetector
 @onready var pet_manager: Node2D = $PetManager
+var slash_visual: Sprite2D
+var upgrade_visual: Sprite2D
+var upgrade_frame_textures: Array[Texture2D] = []
+var upgrade_effect_remaining := 0.0
+var upgrade_frame_timer := 0.0
+var upgrade_frame_index := 0
 
 var health: int
 var coins := 0
@@ -68,6 +83,25 @@ func _ready() -> void:
 	add_to_group("players")
 	health = max_health
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
+	slash_visual = Sprite2D.new()
+	slash_visual.name = "SwordSlashEffect"
+	slash_visual.texture = SWORD_SLASH_TEXTURE
+	slash_visual.centered = true
+	slash_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	slash_visual.visible = false
+	add_child(slash_visual)
+	upgrade_visual = Sprite2D.new()
+	upgrade_visual.name = "UpgradeEffect"
+	upgrade_visual.centered = true
+	upgrade_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	upgrade_visual.visible = false
+	upgrade_visual.z_index = 2
+	add_child(upgrade_visual)
+	for frame_rect in UPGRADE_FRAME_RECTS:
+		var atlas_frame := AtlasTexture.new()
+		atlas_frame.atlas = UPGRADE_TEXTURE
+		atlas_frame.region = frame_rect
+		upgrade_frame_textures.append(atlas_frame)
 	_update_attack_position()
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
@@ -78,6 +112,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	_update_upgrade_effect(delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
@@ -180,6 +215,11 @@ func _try_start_attack(climbing: bool) -> void:
 func _update_attack() -> void:
 	var hit_frame_active := is_attacking and body_visual.animation == "attack" and body_visual.frame == 1
 	attack_area.monitoring = hit_frame_active
+	if is_instance_valid(slash_visual):
+		slash_visual.visible = hit_frame_active
+		slash_visual.flip_h = facing < 0
+		slash_visual.position = Vector2(43.0 * facing, -8.0)
+		slash_visual.scale = Vector2(0.085, 0.085)
 	if not hit_frame_active:
 		return
 	for hitbox in attack_area.get_overlapping_areas():
@@ -251,6 +291,8 @@ func _on_sprite_animation_finished() -> void:
 func _cancel_attack() -> void:
 	is_attacking = false
 	attack_area.monitoring = false
+	if is_instance_valid(slash_visual):
+		slash_visual.visible = false
 
 
 func _update_attack_position() -> void:
@@ -381,8 +423,36 @@ func _gain_player_exp(amount: int, pickups: int) -> void:
 func _apply_level_up() -> void:
 	level += 1
 	max_health += MAX_HEALTH_PER_LEVEL
+	_start_upgrade_effect()
 	health_changed.emit(health, max_health)
 	notice_requested.emit("升级！Lv.%d：攻击 +%d，生命上限 +%d" % [level, ATTACK_PER_LEVEL, MAX_HEALTH_PER_LEVEL])
+
+
+func _start_upgrade_effect() -> void:
+	if upgrade_frame_textures.is_empty():
+		return
+	upgrade_frame_index = 0
+	upgrade_frame_timer = 0.0
+	upgrade_effect_remaining = UPGRADE_FRAME_DURATION * upgrade_frame_textures.size()
+	upgrade_visual.texture = upgrade_frame_textures[0]
+	upgrade_visual.scale = Vector2(0.18, 0.18) * visual_scale_multiplier
+	upgrade_visual.position = Vector2(0.0, -18.0)
+	upgrade_visual.visible = true
+
+
+func _update_upgrade_effect(delta: float) -> void:
+	if upgrade_effect_remaining <= 0.0:
+		return
+	upgrade_effect_remaining = maxf(0.0, upgrade_effect_remaining - delta)
+	upgrade_frame_timer += delta
+	if upgrade_frame_timer >= UPGRADE_FRAME_DURATION:
+		upgrade_frame_timer -= UPGRADE_FRAME_DURATION
+		upgrade_frame_index += 1
+		if upgrade_frame_index >= upgrade_frame_textures.size():
+			upgrade_effect_remaining = 0.0
+			upgrade_visual.visible = false
+			return
+		upgrade_visual.texture = upgrade_frame_textures[upgrade_frame_index]
 
 
 ## 玩家满级后，经验瓶改为给宠物加经验；宠物也满级或未出战时提示“已满级”
