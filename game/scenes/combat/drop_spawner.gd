@@ -7,23 +7,40 @@ extends Node2D
 const PICKUP_SCENE := preload("res://scenes/combat/pickup.tscn")
 const MAX_PICKUPS_PER_KILL := 3
 const SCATTER := 12.0
-# 掉落物要做贴地：死亡点 at_pos 是敌人脚底(=地面顶)，而 pickup 贴图以中心对齐该点，
-# 直接放下去会有一半陷进草地，故按各物品显示半高上抬一点。
-const PICKUP_LIFT := 10.0
+# 掉落物要做贴地：死亡点 at_pos 是敌人脚底(=碰撞地面顶)，
+# 实测可视草地上边缘比碰撞顶面低约 8px。物品贴图以节点原点居中，底边 = 节点y + 显示半高，
+# 要底边贴住草地上边缘 → 上抬量 = 半高 − 8px（各物品显示高度不同，不能统一一个值，
+# 之前统一 -8 把高个物品扎进草地里了）：
+const PICKUP_LIFT := 2.0
 const ITEM_LIFT: Dictionary = {
-	"coin": 10.0,        # 169px * 0.12 ≈ 20px 高，半高 10
-	"xp_shard": 12.0,    # 235px * 0.10 ≈ 23.5px 高，半高 12
-	"health_potion": 14.0,  # 235px * 0.12 ≈ 28px 高，半高 14
-	"pet_egg_moss": 0.0,    # 蛋贴图底边已对齐节点原点，节点直接放地面
+	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
+	"xp_shard": 4.0,        # 235px*0.10≈23.5px 高，半高 12 → 12-8=4
+	"health_potion": 6.0,   # 235px*0.12≈28px 高，半高 14 → 14-8=6
 }
+
+# --- 灵宠蛋特例（enemy-rules.md §7）---
+# 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；保留 60s（普通掉落 30s），最后 5s 闪烁。
+# 蛋的外观（贴图/缩放）由 pickup.gd 唯一定义（EGG_ATLAS/EGG_REGION/EGG_SCALE），这里不再覆盖。
+const EGG_ITEM_IDS := ["pet_moss_egg", "pet_firefox_egg"]
+# 注：蛋这个特例不走掉落表，敌人传来的编号会被直接当物品编号用（_spawn_egg -> pickup.setup），
+# 所以掉落编号与物品编号必须同名（统一为 pet_<物种>_egg，如 pet_moss_egg / pet_firefox_egg）。
+const EGG_LIFETIME := 60.0
+# pickup.gd 内部"开始闪烁"计时器的默认 wait_time（LIFETIME 30 - BLINK_LAST 5），
+# 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
+const PICKUP_BLINK_AT := 25.0
 
 # 测试用计数
 var coins: int = 0
 var xp: int = 0
 var potions: int = 0
+var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
-func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_boss: bool = false) -> void:
+func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
+	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
+	if drop_table_id in EGG_ITEM_IDS:
+		_spawn_egg(drop_table_id, at_pos)
+		return
 	var table := load("res://data/drop_tables/%s.tres" % drop_table_id)
 	if table == null or not table is DropTable:
 		push_warning("找不到掉落表: %s" % drop_table_id)
@@ -31,8 +48,9 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", _is_b
 	var drops: Array[Dictionary] = _roll(table as DropTable)
 	if drops.is_empty():
 		return
-	# 每小怪最多 2~3 个拾取物，超过丢弃
-	drops = drops.slice(0, MAX_PICKUPS_PER_KILL)
+	# 每小怪最多 2~3 个拾取物，Boss 掉落多（规则表上限 5），放宽到 5
+	var limit := MAX_PICKUPS_PER_KILL if not is_boss else 5
+	drops = drops.slice(0, limit)
 	for d in drops:
 		var p: Area2D = PICKUP_SCENE.instantiate()
 		var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
@@ -59,3 +77,25 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		var amount := randi_range(e.min_amount, maxi(e.min_amount, e.max_amount))
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
+
+## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
+func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
+	var p: Area2D = PICKUP_SCENE.instantiate()
+	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
+	parent.add_child(p)
+	p.setup(item_id, 1)
+	# 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
+	# 55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
+	for c in p.get_children():
+		var t := c as Timer
+		if t != null and is_equal_approx(t.wait_time, PICKUP_BLINK_AT):
+			t.wait_time = EGG_LIFETIME - 5.0
+			t.stop()
+			t.start()
+			break
+	# 落点：节点直接放在死亡点脚底（= 碰撞地面顶）。蛋的精灵底边已在 pickup.setup
+	# 里对齐节点原点，所以蛋底=脚底；孵化动画也在这个原点生成，天然贴地不悬空。
+	# 注意不要像其他掉落物那样按半高上抬——节点原点一旦抬高，孵化动画起点也会跟着悬空。
+	p.global_position = at_pos
+	eggs += 1
+	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])

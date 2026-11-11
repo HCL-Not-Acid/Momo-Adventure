@@ -5,7 +5,8 @@ extends Area2D
 ## 使用前提：
 ## 1. 编辑器中把本节点的碰撞层设为 layer5（_ready 中也会强制设置为位掩码 16）；
 ##    检测掩码会在运行时自动对准玩家所在层，保证能收到玩家进入事件；
-##    注意：玩家需要在 player.tscn 根节点加入 "player" 分组，否则进入事件会被过滤；
+##    注意：玩家分组为 "players"（player.gd 第 52 行 add_to_group("players")），
+##    本脚本按该分组识别玩家；
 ## 2. level_forest 场景根节点下存在全屏 ColorRect，名称固定为 BlackScreen（用于淡入）；
 ## 3. boss_cave 场景根节点下同样有 BlackScreen（用于淡出），
 ##    且根节点下有 PlayerSpawnFromForest（Marker2D），作为玩家落点；
@@ -24,7 +25,7 @@ func _ready() -> void:
 	# 使用碰撞层 layer5（位掩码：1 << 4 = 16）
 	collision_layer = 16
 	# 检测掩码对准玩家所在层，确保 body_entered 能触发：
-	# 1) 优先按 "player" 分组找玩家；
+	# 1) 优先按 "players" 分组找玩家（player.gd 实际所在分组）；
 	# 2) 分组没配置时，兜底查找场景里的 CharacterBody2D（玩家本体）；
 	# 3) 都找不到时退回 layer1（玩家常规所在层）
 	var p := _find_player_node()
@@ -35,9 +36,10 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-## 按 "player" 分组查找玩家；分组未配置时退回查找场景中的 CharacterBody2D
+## 按 "players" 分组查找玩家（player.gd 第 52 行 add_to_group("players")）；
+## 分组异常时退回查找场景中的 CharacterBody2D
 func _find_player_node() -> CollisionObject2D:
-	var p := get_tree().get_first_node_in_group("player") as CollisionObject2D
+	var p := get_tree().get_first_node_in_group("players") as CollisionObject2D
 	if p != null:
 		return p
 	var scene := get_tree().current_scene
@@ -50,10 +52,10 @@ func _on_body_entered(body: Node2D) -> void:
 	# 转场锁：转场中忽略一切后续进入事件
 	if _transitioning:
 		return
-	# 仅响应属于 "player" 分组的玩家
-	if not body.is_in_group("player"):
-		# 玩家没加组时给出明确提示（选中 player.tscn 根节点 -> 分组 -> 添加 "player"）
-		push_warning("BossEnter：检测到物体进入，但其不在 \"player\" 分组，已忽略（请在 player.tscn 根节点添加 player 分组）")
+	# 仅响应属于 "players" 分组的玩家（与 player.gd 第 52 行一致）
+	if not body.is_in_group("players"):
+		# 分组异常时给出明确提示（正常情况下玩家 _ready 已自动加入 "players" 组）
+		push_warning("BossEnter：检测到物体进入，但其不在 \"players\" 分组，已忽略")
 		return
 	_transitioning = true
 	# 物理回调中安全关闭检测，防止同帧重复触发
@@ -117,7 +119,7 @@ class FadeRunner:
 			return
 
 		# 3) 把玩家移动到新场景根节点下的 PlayerSpawnFromForest 标记位置
-		var player := tree.get_first_node_in_group("player") as Node2D
+		var player := tree.get_first_node_in_group("players") as Node2D
 		var marker := new_scene.get_node_or_null(NodePath(spawn_marker_name)) as Marker2D
 		if player != null and marker != null:
 			player.global_position = marker.global_position
