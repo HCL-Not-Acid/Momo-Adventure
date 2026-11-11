@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
-[ext_resource type="PackedScene" uid="uid://ycqlfljor685" path="res://scenes/forest_level/Sign.tscn" id="9_awa0c"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="9_njreo"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
@@ -215,9 +214,6 @@ texture = ExtResource("9_njreo")
 shape = SubResource("RectangleShape2D_llvlt")
 
 [node name="Sign" type="Node2D" parent="." unique_id=1270051662]
-
-[node name="Sign" parent="Sign" unique_id=216918972 instance=ExtResource("9_awa0c")]
-position = Vector2(80, 224)
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
 
