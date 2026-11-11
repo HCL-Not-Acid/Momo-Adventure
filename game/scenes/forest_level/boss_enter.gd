@@ -15,7 +15,7 @@ extends Area2D
 ## 目标洞窟场景（编辑器中填入 boss_cave.tscn）
 @export var cave_scene: PackedScene
 ## 单程黑屏淡入/淡出时长（秒）
-@export var transition_time: float = 0.6
+@export var transition_time: float = 0.8
 
 ## 转场锁：转场进行期间禁止连续重复触发
 var _transitioning := false
@@ -75,6 +75,11 @@ func _start_transition() -> void:
 	runner.fade_time = transition_time
 	runner.scene_path = cave_scene.resource_path
 	runner.spawn_marker_name = "PlayerSpawnFromForest"
+	# 记录当前玩家的场景路径：change_scene_to_file 会连同玩家一起销毁旧场景，
+	# 若目标场景里没有玩家实例（boss_cave 目前没有），执行器按此路径重新实例化
+	var player := get_tree().get_first_node_in_group("players") as Node
+	if player != null:
+		runner.player_scene_path = player.scene_file_path
 	get_tree().root.add_child.call_deferred(runner)
 
 
@@ -83,9 +88,11 @@ func _start_transition() -> void:
 class FadeRunner:
 	extends Node
 
-	var fade_time := 0.6
+	var fade_time := 0.8
 	var scene_path := ""
 	var spawn_marker_name := ""
+	## 切场景前记录的玩家场景文件路径（用于在无玩家实例的目标场景中重建玩家）
+	var player_scene_path := ""
 
 
 	func _ready() -> void:
@@ -95,9 +102,12 @@ class FadeRunner:
 	func _run() -> void:
 		var tree := get_tree()
 
-		# 1) 旧场景：黑屏淡入（把 BlackScreen 显示出来并从透明渐变到不透明）
+		# 1) 旧场景：黑屏淡入（把 BlackScreen 显示出来并从透明渐变到不透明）。
+		# move_to_front 把黑幕提到最上层：场景里 BlackScreen 常排在第一个子节点，
+		# 默认会被地形/玩家/背景全部盖住，淡入淡出会“看不见”
 		var black := _find_black_screen(tree.current_scene)
 		if black != null:
+			black.move_to_front()
 			black.visible = true
 			black.modulate.a = 0.0
 			var tw := create_tween()
@@ -118,15 +128,43 @@ class FadeRunner:
 			queue_free()
 			return
 
-		# 3) 把玩家移动到新场景根节点下的 PlayerSpawnFromForest 标记位置
+		# 3) 把玩家放到 PlayerSpawnFromForest 标记位置。
+		# 旧场景的玩家已被 change_scene_to_file 销毁；目标场景自带玩家实例时
+		# 直接使用，否则按切换前记录的路径重新实例化一个玩家
 		var player := tree.get_first_node_in_group("players") as Node2D
+		if player == null and player_scene_path != "":
+			var ps: PackedScene = load(player_scene_path)
+			if ps != null:
+				var inst := ps.instantiate() as Node2D
+				new_scene.add_child(inst)
+				player = inst
+			else:
+				push_warning("FadeRunner：无法加载玩家场景 %s" % player_scene_path)
 		var marker := new_scene.get_node_or_null(NodePath(spawn_marker_name)) as Marker2D
-		if player != null and marker != null:
-			player.global_position = marker.global_position
+		if player != null:
+			if marker != null:
+				player.global_position = marker.global_position
+			else:
+				push_warning("FadeRunner：目标场景缺少 %s 标记" % spawn_marker_name)
+			# 清掉残留速度，避免出现瞬间被旧速度带偏/滑出平台
+			if player is CharacterBody2D:
+				(player as CharacterBody2D).velocity = Vector2.ZERO
+			# 3.5) 相机补齐：level_forest 的相机是加在玩家实例上的覆盖子节点
+			# （Camera2D parent="Player/Player"），不在 player.tscn 预制体里，
+			# 重新实例化的玩家不会自带相机；新场景里也没有相机时，
+			# 给玩家挂一个跟随相机，避免进入新场景后没有镜头
+			if new_scene.find_children("*", "Camera2D", true, false).is_empty():
+				var cam := Camera2D.new()
+				cam.name = "FollowCamera"
+				player.add_child(cam)
+				cam.make_current()
+		else:
+			push_warning("FadeRunner：新场景中未找到也无法重建玩家")
 
 		# 4) 新场景：先保持全黑（避免切换瞬间闪一帧），再黑屏淡出
 		var black2 := _find_black_screen(new_scene)
 		if black2 != null:
+			black2.move_to_front()
 			black2.visible = true
 			black2.modulate.a = 1.0
 			var tw2 := create_tween()

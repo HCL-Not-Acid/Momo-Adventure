@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
-size = Vector2(640, 16)
+size = Vector2(960, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_858gt"]
 size = Vector2(32, 256)
@@ -33,6 +33,7 @@ position = Vector2(48, 240)
 [node name="Floors" type="Node2D" parent="." unique_id=407300347]
 
 [node name="F01" type="Node2D" parent="Floors" unique_id=2131167969]
+position = Vector2(96, 0)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/F01" unique_id=946685313]
 collision_layer = 2
@@ -64,6 +65,24 @@ position = Vector2(-176, 288)
 
 [node name="FloorUnder28" parent="Floors/F01" unique_id=1080686180 instance=ExtResource("1_53d3k")]
 position = Vector2(-208, 288)
+
+[node name="FloorUnder39" parent="Floors/F01" unique_id=158456375 instance=ExtResource("1_53d3k")]
+position = Vector2(-240, 288)
+
+[node name="FloorUnder40" parent="Floors/F01" unique_id=58036221 instance=ExtResource("1_53d3k")]
+position = Vector2(-272, 288)
+
+[node name="FloorUnder41" parent="Floors/F01" unique_id=110374378 instance=ExtResource("1_53d3k")]
+position = Vector2(-304, 288)
+
+[node name="FloorUnder42" parent="Floors/F01" unique_id=191246292 instance=ExtResource("1_53d3k")]
+position = Vector2(-336, 288)
+
+[node name="FloorUnder43" parent="Floors/F01" unique_id=1536465523 instance=ExtResource("1_53d3k")]
+position = Vector2(-368, 288)
+
+[node name="FloorUnder44" parent="Floors/F01" unique_id=1369738365 instance=ExtResource("1_53d3k")]
+position = Vector2(-400, 288)
 
 [node name="FloorUnder2" parent="Floors/F01" unique_id=1425213323 instance=ExtResource("1_53d3k")]
 position = Vector2(48, 288)
@@ -152,26 +171,47 @@ position = Vector2(944, 288)
 [node name="FloorUnder38" parent="Floors/F01" unique_id=1608760843 instance=ExtResource("1_53d3k")]
 position = Vector2(976, 288)
 
+[node name="FloorUnder45" parent="Floors/F01" unique_id=185516384 instance=ExtResource("1_53d3k")]
+position = Vector2(1008, 288)
+
+[node name="FloorUnder46" parent="Floors/F01" unique_id=1919382722 instance=ExtResource("1_53d3k")]
+position = Vector2(1040, 288)
+
+[node name="FloorUnder47" parent="Floors/F01" unique_id=1906206588 instance=ExtResource("1_53d3k")]
+position = Vector2(1072, 288)
+
+[node name="FloorUnder48" parent="Floors/F01" unique_id=1824296979 instance=ExtResource("1_53d3k")]
+position = Vector2(1104, 288)
+
+[node name="FloorUnder49" parent="Floors/F01" unique_id=2040941286 instance=ExtResource("1_53d3k")]
+position = Vector2(1136, 288)
+
+[node name="FloorUnder50" parent="Floors/F01" unique_id=2140064510 instance=ExtResource("1_53d3k")]
+position = Vector2(1168, 288)
+
 [node name="FloorUnder22" parent="Floors/F01" unique_id=1835025735 instance=ExtResource("1_53d3k")]
 position = Vector2(656, 288)
 
 [node name="W01" type="Node2D" parent="Floors" unique_id=2059088441]
+position = Vector2(832, 208)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/W01" unique_id=1936633472]
+collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/W01/StaticBody2D" unique_id=1604780342]
-position = Vector2(832, 208)
 shape = SubResource("RectangleShape2D_858gt")
 
 [node name="W02" type="Node2D" parent="Floors" unique_id=956483057]
+position = Vector2(-16, 208)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/W02" unique_id=992454170]
+collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/W02/StaticBody2D" unique_id=1646082145]
-position = Vector2(-16, 208)
 shape = SubResource("RectangleShape2D_858gt")
 
 [node name="Boss" type="Node2D" parent="." unique_id=425216957]
+position = Vector2(576, 224)
 
 [node name="WinDoor" type="Area2D" parent="." unique_id=98317952]
 position = Vector2(720, 220)
