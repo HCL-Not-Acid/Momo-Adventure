@@ -172,7 +172,10 @@ color = Color(0, 0, 0, 1)
 
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
 
-[node name="ChestNormal" parent="Chests" unique_id=1693349430 instance=ExtResource("1_dptgl")]
+[node name="C01" parent="Chests" unique_id=1693349430 instance=ExtResource("1_dptgl")]
+position = Vector2(360, 256)
+
+[node name="C02" parent="Chests" unique_id=1763452610 instance=ExtResource("1_dptgl")]
 position = Vector2(2496, 160)
 
 [node name="Traps" type="Node2D" parent="." unique_id=170835140]
@@ -1847,9 +1850,9 @@ position = Vector2(4160, 744)
 [node name="11_3" parent="Test_Collision/LadderMarkers/M11" unique_id=231412120 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, 776)
 
-[node name="Player" type="Node2D" parent="." unique_id=1286495992]
+[node name="Player" type="Node2D" parent="." unique_id=97246883]
 
-[node name="Player" parent="Player" unique_id=1461483685 instance=ExtResource("2_sks2j")]
-position = Vector2(144, 240)
+[node name="Player" parent="Player" unique_id=562128413 instance=ExtResource("2_sks2j")]
+position = Vector2(176, 240)
 
-[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=668265631]
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1737201090]

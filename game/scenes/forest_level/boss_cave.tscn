@@ -196,6 +196,7 @@ position = Vector2(656, 288)
 position = Vector2(832, 208)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/W01" unique_id=1936633472]
+collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/W01/StaticBody2D" unique_id=1604780342]
 shape = SubResource("RectangleShape2D_858gt")
@@ -204,6 +205,7 @@ shape = SubResource("RectangleShape2D_858gt")
 position = Vector2(-16, 208)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/W02" unique_id=992454170]
+collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/W02/StaticBody2D" unique_id=1646082145]
 shape = SubResource("RectangleShape2D_858gt")
