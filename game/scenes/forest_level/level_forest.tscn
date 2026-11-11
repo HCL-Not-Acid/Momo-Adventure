@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
+[ext_resource type="Texture2D" uid="uid://buk026b3r0ieu" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="9_njreo"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
@@ -16,6 +17,9 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_llvlt"]
 size = Vector2(128, 128)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_18kvw"]
+size = Vector2(96, 128)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w5fb7"]
 size = Vector2(640, 16)
@@ -214,6 +218,38 @@ texture = ExtResource("9_njreo")
 shape = SubResource("RectangleShape2D_llvlt")
 
 [node name="Sign" type="Node2D" parent="." unique_id=1270051662]
+
+[node name="S01" type="Area2D" parent="Sign" unique_id=2006246098]
+position = Vector2(96, 214)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Sign/S01" unique_id=1670555939]
+shape = SubResource("RectangleShape2D_18kvw")
+
+[node name="Sprite2D" type="Sprite2D" parent="Sign/S01" unique_id=844630809]
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("6_ypel1")
+
+[node name="Label" type="Label" parent="Sign/S01" unique_id=1437780273]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -51.0
+offset_top = -55.0
+offset_right = 51.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.36, 0.22, 0.1, 1)
+theme_override_font_sizes/font_size = 6
+text = "嘿，冒险者！出发前别忘掌握本领：
+A/D 行走，W/S 攀梯
+空格跳跃，E 探索周遭
+J 挥刃，K 疾冲，Q 召唤旅伴
+秘境处处藏着危机，多加小心！"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
 
@@ -1848,7 +1884,7 @@ position = Vector2(4160, 776)
 
 [node name="Player" type="Node2D" parent="." unique_id=97246883]
 
-[node name="Player" parent="Player" unique_id=562128413 instance=ExtResource("2_sks2j")]
+[node name="Player" parent="Player" unique_id=953084305 instance=ExtResource("2_sks2j")]
 position = Vector2(176, 240)
 
-[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1737201090]
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1580073876]

@@ -127,13 +127,17 @@ const PICKUP_SCENE := preload("res://scenes/combat/pickup.tscn")
 const DROP_COUNT_MIN := 3
 const DROP_COUNT_MAX := 5
 ## 弹出效果参数：物品从箱口沿抛物线弹出
-## 落点水平距离范围（px），即弹出落点离宝箱的远近
-const POP_DISTANCE_MIN := 32.0
-const POP_DISTANCE_MAX := 64.0
+## 落点水平距离范围（px），最远弹出半径不超过 32px。
+## 最小距离取 12px 的原因：掉 5 个物品、每段间隔最大 5px 时，
+## 4 段间隔合计 20px，12 + 20 = 32，恰好能保证最远落点不越界。
+const POP_DISTANCE_MIN := 12.0
+const POP_DISTANCE_MAX := 32.0
 ## 弹起最高点相对落点的高度（px）
 const POP_HEIGHT := 34.0
 ## 弹出全程耗时（秒）
 const POP_TIME := 0.45
+## 弹出后最终落点整体下移量（px）：物品落地位置在贴地位置的基础上再往下压 16px
+const POP_LAND_DROP := 16.0
 ## 地形碰撞层位掩码：Walls/Floors 所在的 layer 1+2（与玩家 collision_mask=3 一致）
 const TERRAIN_MASK := 3
 ## 弹出被墙/地板挡住时，落点沿弹出方向回缩的间距（px），避免物品贴进碰撞体内部
@@ -150,12 +154,13 @@ const AMOUNT_BY_ITEM: Dictionary = {
 	"xp_shard": [1, 2],
 	"health_potion": [1, 1],
 }
-## 各物品贴地所需的上抬量（与 drop_spawner.gd 的 ITEM_LIFT 保持一致：
-## 物品底边贴住可视草地上边缘，实测草地上边缘比节点原点低约 8px）
+## 各物品掉落后的统一高度：全部与金币同高（金币上抬量 2.0 = 半高 10 - 草地边缘 8px）。
+## 注意：不再按各物品贴图半高分别上抬，金币/经验/血瓶最终落点 y 完全一致，
+## 三种物品在地面上排成同一水平线（再叠加 POP_LAND_DROP 整体下移）。
 const ITEM_LIFT: Dictionary = {
 	"coin": 2.0,
-	"xp_shard": 4.0,
-	"health_potion": 6.0,
+	"xp_shard": 2.0,
+	"health_potion": 2.0,
 }
 
 
@@ -172,24 +177,28 @@ func _give_reward() -> void:
 		_spawn_pickup(item_id, amount, distances[i])
 
 
-## 相邻两个弹出距离的最小间隔（px）：保证每个物品的弹出半径明显不同、
-## 落点互不重叠。物品贴图约 16~20px 宽，间隔取 10px 足以在视觉上错开。
-const POP_DISTANCE_GAP := 10.0
+## 相邻两个物品弹出距离的间隔范围（px）：每种物品的间距差随机取 3~5px，
+## 保证互不相等又彼此贴近（间距最小 3px，物品贴图约 16~20px 宽，落点不会完全重叠）。
+const POP_DISTANCE_GAP_MIN := 3.0
+const POP_DISTANCE_GAP_MAX := 5.0
 
 
-## 生成 count 个互不相同的弹出距离，且任意两个至少相差一个间隔：
-##   1) 最小间隔 gap 默认 POP_DISTANCE_GAP；若"间隔×(count-1)"超出整个
-##      弹出范围（32~64px 最多塞下 4 个 10px 间隔），则自适应收缩 gap，
-##      保证所有距离仍落在范围内且互不相等（掉 5 个时 gap 收缩为 8px）；
-##   2) 扣掉最小间隔占用的空间后，剩余自由空间按随机权重摊到各段间隔里，
-##      这样距离既有明显错开，整体分布又保持随机（不会每次都是等差数列）；
+## 生成 count 个互不相同的弹出距离，相邻两个的间距差随机为 3~5px：
+##   1) 每段间隔单独随机取 GAP_MIN~GAP_MAX；掉 5 个物品时 4 段间隔合计
+##      最多 20px，12px 起点 + 20px 间隔 = 32px，恰好不超出最远弹出半径；
+##   2) 扣掉间隔占用的空间后，剩余自由空间按随机权重摊到各段间隔里，
+##      让整体分布也保持随机（不会每次都是等差数列）；
 ##   3) 最后打乱顺序，让距离与物品的配对也随机。
 func _roll_pop_distances(count: int) -> Array[float]:
 	var span := POP_DISTANCE_MAX - POP_DISTANCE_MIN
-	var gap := POP_DISTANCE_GAP
-	if count > 1:
-		gap = minf(gap, span / (count - 1))
-	var free := span - gap * (count - 1)
+	# 每段间隔随机取 3~5px
+	var gaps: Array[float] = []
+	var gap_total := 0.0
+	for i in count - 1:
+		var g := randf_range(POP_DISTANCE_GAP_MIN, POP_DISTANCE_GAP_MAX)
+		gaps.append(g)
+		gap_total += g
+	var free := maxf(span - gap_total, 0.0)
 	# 随机权重用于分配自由空间
 	var weights: Array[float] = []
 	var total := 0.0
@@ -207,7 +216,7 @@ func _roll_pop_distances(count: int) -> Array[float]:
 		d += weights[i] / total * free
 		out.append(d)
 		if i < count - 1:
-			d += gap
+			d += gaps[i]
 	out.shuffle()
 	return out
 
@@ -228,7 +237,7 @@ func _roll_item_id() -> String:
 ## 生成一个拾取物并让它从箱口"弹出"：
 ## 从宝箱口沿抛物线飞出，左右随机方向，弹出距离由 _roll_pop_distances 预分配
 ## （互不相同），落点先经射线检测约束，保证不穿过 Walls/Floors 的碰撞体，
-## 落地后按 ITEM_LIFT 贴地。抛物线用两段 Tween 拟合：
+## 落地后按 ITEM_LIFT 贴地，再整体下移 POP_LAND_DROP。抛物线用两段 Tween 拟合：
 ## 前半程 x 匀减速前冲 + y 上升（EaseOut），后半程 x 继续冲 + y 下落（EaseIn）。
 func _spawn_pickup(item_id: String, amount: int, pop_distance: float) -> void:
 	var p: Area2D = PICKUP_SCENE.instantiate()
@@ -236,9 +245,9 @@ func _spawn_pickup(item_id: String, amount: int, pop_distance: float) -> void:
 	parent.add_child(p)
 	p.setup(item_id, amount)
 	var lift := float(ITEM_LIFT.get(item_id, 2.0))
-	# 落点：箱口前方左右随机、按预分配距离摆放（y 上抬贴地）
+	# 落点：箱口前方左右随机、按预分配距离摆放（y 上抬贴地后再下移 16px）
 	var dir := 1.0 if randf() < 0.5 else -1.0
-	var land := global_position + Vector2(dir * pop_distance, -lift)
+	var land := global_position + Vector2(dir * pop_distance, -lift + POP_LAND_DROP)
 	# 约束落点：弹出路径被地形（Walls/Floors，layer 1+2）挡住时截断并回缩
 	land = _clamp_land_to_terrain(global_position, land)
 	p.global_position = global_position
