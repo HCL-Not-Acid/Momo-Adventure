@@ -30,6 +30,7 @@ func _ready() -> void:
 	_setup_slider_style(music_slider)
 	_load_settings()
 	_refresh_all()
+	_start_menu_music()
 	_setup_animations()
 	sfx_slider.value_changed.connect(func(v: float) -> void:
 		sfx_volume = v
@@ -39,6 +40,17 @@ func _ready() -> void:
 		music_volume = v
 		_apply_volume("Music", music_volume if music_enabled else 0.0)
 		_update_fill(music_fill, music_slider, music_enabled))
+	# Persist volume after the drag ends (value_changed fires per pixel).
+	sfx_slider.drag_ended.connect(func(_changed: bool) -> void: _save_settings())
+	music_slider.drag_ended.connect(func(_changed: bool) -> void: _save_settings())
+
+
+## Menu BGM is owned by the MusicManager autoload so it keeps playing
+## while the player moves between menu scenes.
+func _start_menu_music() -> void:
+	var manager := get_node_or_null("/root/MusicManager")
+	if manager != null:
+		manager.call("play_menu_music")
 
 
 func _setup_font() -> void:
@@ -114,7 +126,8 @@ func _apply_volume(bus_name: String, vol: float) -> void:
 	if idx == -1:
 		idx = AudioServer.get_bus_index("Master")
 	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(vol, 0.0, 1.0)))
+		# linear_to_db(0) is -inf, so clamp to a near-silent floor instead.
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(clampf(vol, 0.0, 1.0), 0.0001)))
 
 
 func _on_start_pressed() -> void:
