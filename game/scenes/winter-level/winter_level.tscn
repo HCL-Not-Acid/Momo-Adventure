@@ -3,13 +3,16 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_ifmpw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb01"]
-size = Vector2(640, 16)
+size = Vector2(1280, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb02"]
 size = Vector2(512, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb03"]
 size = Vector2(448, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ifmpw"]
+size = Vector2(448, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb04"]
 size = Vector2(640, 16)
@@ -53,12 +56,15 @@ size = Vector2(16, 176)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb17"]
 size = Vector2(16, 624)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
+size = Vector2(16, 320)
+
 [node name="WinterLevel" type="Node2D" unique_id=2040196073]
 
 [node name="Floors" type="Node2D" parent="." unique_id=180903468]
 
 [node name="F01" type="StaticBody2D" parent="Floors" unique_id=310000101]
-position = Vector2(320, 296)
+position = Vector2(0, 296)
 collision_layer = 2
 metadata/winter_level_generated = true
 
@@ -72,7 +78,7 @@ offset_right = 320.0
 offset_bottom = 8.0
 
 [node name="F02" type="StaticBody2D" parent="Floors" unique_id=310000104]
-position = Vector2(960, 296)
+position = Vector2(992, 296)
 collision_layer = 2
 metadata/winter_level_generated = true
 
@@ -114,18 +120,18 @@ offset_right = 224.0
 offset_bottom = 8.0
 
 [node name="F05" type="StaticBody2D" parent="Floors" unique_id=310000113]
-position = Vector2(2592, 296)
+position = Vector2(2592, 272)
 collision_layer = 2
 metadata/winter_level_generated = true
 
 [node name="F05" type="CollisionShape2D" parent="Floors/F05" unique_id=310000114]
-shape = SubResource("RectangleShape2D_gb03")
+shape = SubResource("RectangleShape2D_ifmpw")
 
 [node name="ColorRect" type="ColorRect" parent="Floors/F05" unique_id=310000115]
 offset_left = -224.0
-offset_top = -8.0
+offset_top = -24.0
 offset_right = 224.0
-offset_bottom = 8.0
+offset_bottom = 40.0
 
 [node name="F06" type="StaticBody2D" parent="Floors" unique_id=310000116]
 position = Vector2(3104, 296)
@@ -438,6 +444,13 @@ offset_left = -8.0
 offset_top = -312.0
 offset_right = 8.0
 offset_bottom = 312.0
+
+[node name="W06" type="StaticBody2D" parent="Walls" unique_id=82357648]
+position = Vector2(0, 160)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W06" unique_id=1171289027]
+shape = SubResource("RectangleShape2D_444n0")
 
 [node name="Markers" type="Node2D" parent="." unique_id=556209314]
 
