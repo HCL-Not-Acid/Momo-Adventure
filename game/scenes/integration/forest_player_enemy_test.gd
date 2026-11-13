@@ -1,22 +1,25 @@
 extends Node2D
-## 新建的整合验收场景：原样实例化森林关卡、正式玩家和孢子菇。
+## 新建的整合验收场景：原样实例化森林关卡、正式玩家、普通敌人与苔藓敌对灵宠。
 ## 不修改主场景、关卡源文件或原有测试场景。
 
 const FOREST_SCENE := preload("res://scenes/forest_level/level_forest.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
+const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 
 var player: CharacterBody2D
 var enemy: SporeEnemy
 var slime: SlimeEnemy
+var moss_enemy: PetMossEnemy
 var drop_spawner: Node2D
 
 var hp_label: Label
 var xp_label: Label
 var enemy_label: Label
 var slime_label: Label
+var moss_enemy_label: Label
 var restart_panel: PanelContainer
 var restart_button: Button
 
@@ -67,15 +70,23 @@ func _ready() -> void:
 	slime.drop_requested.connect(drop_spawner.spawn)
 	add_child(slime)
 
+	moss_enemy = PET_MOSS_SCENE.instantiate() as PetMossEnemy
+	moss_enemy.name = "PetMossEnemy"
+	moss_enemy.position = Vector2(510.0, 256.0) # 放在初始镜头右侧可见处，脚底对齐地面 y=272
+	moss_enemy.drop_requested.connect(drop_spawner.spawn)
+	add_child(moss_enemy)
+
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
 	_update_enemy_label()
 	_update_slime_label()
+	_update_moss_enemy_label()
 
 
 func _process(_delta: float) -> void:
 	_update_enemy_label()
 	_update_slime_label()
+	_update_moss_enemy_label()
 
 
 func _build_hud() -> void:
@@ -100,6 +111,8 @@ func _build_hud() -> void:
 	rows.add_child(enemy_label)
 	slime_label = Label.new()
 	rows.add_child(slime_label)
+	moss_enemy_label = Label.new()
+	rows.add_child(moss_enemy_label)
 
 	restart_panel = PanelContainer.new()
 	restart_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -144,6 +157,13 @@ func _update_slime_label() -> void:
 		slime_label.text = "史莱姆：已击败"
 	else:
 		slime_label.text = "史莱姆生命值：%d / %d" % [slime.hp, slime.max_hp]
+
+
+func _update_moss_enemy_label() -> void:
+	if not is_instance_valid(moss_enemy) or moss_enemy.is_queued_for_deletion():
+		moss_enemy_label.text = "苔藓敌人：已击败"
+	else:
+		moss_enemy_label.text = "苔藓敌人生命值：%d / %d" % [moss_enemy.hp, moss_enemy.max_hp]
 
 
 func _on_player_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
