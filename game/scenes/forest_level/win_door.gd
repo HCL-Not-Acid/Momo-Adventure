@@ -11,7 +11,7 @@ extends Area2D
 ## 3. Boss 死亡时由 Boss 逻辑调用 enable_portal() 启用传送检测（启用前默认不检测）。
 
 ## 黑屏淡入时长（秒）
-@export var transition_time: float = 0.6
+@export var transition_time: float = 0.8
 ## 通关提示文本
 @export var win_text: String = "恭喜通关！"
 ## 提示文字颜色
@@ -75,8 +75,11 @@ func _start_win_sequence() -> void:
 	var tree := get_tree()
 	var black := _find_black_screen(tree.current_scene)
 
-	# 1) 用本场景的 BlackScreen 做黑屏淡入
+	# 1) 用本场景的 BlackScreen 做黑屏淡入。
+	# move_to_front 把黑幕提到最上层：场景里 BlackScreen 常排在靠前的节点，
+	# 默认会被地形/玩家盖住，淡入“看不见”
 	if black != null:
+		black.move_to_front()
 		black.visible = true
 		black.modulate.a = 0.0
 		var tw := create_tween()
