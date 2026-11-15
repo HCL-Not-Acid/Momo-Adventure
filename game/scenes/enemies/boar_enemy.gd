@@ -50,6 +50,9 @@ const FOOT_OFFSET := 24.0
 # walk 帧内容约 157px 宽 → 0.3 显示成 47px（48x48 画布）；改体型只改 tscn 里的 scale
 const SPRITE_SCALE := 0.3
 const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
+# 冲锋帧的美术把野猪本体画大了约 15%（本体宽 189 vs 正常 149、高 95 vs 91），
+# 冲锋/警告动画按此系数缩回，让发怒时大小和正常状态一致
+const CHARGE_SCALE_FIX := 0.85
 const EDGE_PROBE_X := 30.0   # 冲锋/巡逻前沿探测距离（半宽 24 + 6）
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
@@ -85,6 +88,11 @@ func _ready() -> void:
 	_play("idle")
 
 func _physics_process(delta: float) -> void:
+	# 死亡后只推进动画帧（_alive 已 false，移动/伤害/状态机全部跳过），
+	# 否则死亡动画会定格在第 1 帧，0.6s 后直接消失、看不出播放过程
+	if state == State.DEATH:
+		_advance_anim(delta)
+		return
 	if not _alive:
 		return
 	if _cooldown_left > 0.0:
@@ -303,6 +311,9 @@ func _play(anim: String, restart := false) -> void:
 	_anim_frame = 0
 	_anim_time = 0.0
 	sprite.animation = anim
+	# 冲锋/警告帧美术偏大：按系数缩回正常体型（脚底对齐公式用同一 scale，不会错位）
+	var fix := CHARGE_SCALE_FIX if anim == "charge" else 1.0
+	sprite.scale = Vector2(SPRITE_SCALE * fix, SPRITE_SCALE * fix)
 	sprite.pause()
 	_apply_frame()
 

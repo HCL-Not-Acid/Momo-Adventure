@@ -9,7 +9,7 @@ extends CharacterBody2D
 ## 定位：固定炮台，不巡逻不追击（同孢子菇的"撞墙就转身"固定远程位）。
 ##
 ## 帧规格（vine_lobber_frames.tres）：待机4 / 移动6 / 攻击3（撕藤→举起→甩出）/ 受击2 / 死亡4。
-## 素材默认朝左，朝右时 flip_h。
+## 素材默认朝右（待机/移动/攻击帧脸都朝右、攻击帧手臂往右甩），朝左时 flip_h。
 ##
 ## 信号约定（enemy-rules.md §8，与姜京杨/李雨润对接）：
 ##   drop_requested(drop_table_id, 死亡位置, enemy_id, is_boss)  -> 掉落生成器
@@ -59,7 +59,7 @@ var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 var _alive: bool = true
-var _facing: float = -1.0    # 素材默认朝左
+var _facing: float = 1.0     # 素材默认朝右
 
 func _ready() -> void:
 	hp = max_hp
@@ -152,7 +152,8 @@ func _throw_ball(p: Node2D) -> void:
 		print("[苔蔓投手 %s] 落点下方 800px 内没有地面，本次投掷取消" % name)
 		return
 	var target := Vector2(foot.x, ground_y)   # 水平锁玩家，竖直锁地面
-	var from := global_position + Vector2(0, -14.0)   # 手部高度
+	# 出手点 = 面朝方向的前手位置（正面掷出，不从身体中心凭空出现）
+	var from := global_position + Vector2(_facing * 18.0, -14.0)
 	var dist := absf(target.x - from.x)
 	var flight := clampf(dist / flight_speed, 0.55, 1.1)
 	var arc := clampf(dist * 0.4, 60.0, 130.0)
@@ -234,8 +235,8 @@ func _face_towards(x: float) -> void:
 	var dir := signf(x - global_position.x)
 	if dir != 0.0:
 		_facing = dir
-	# 素材默认朝左：朝右时翻转
-	sprite.flip_h = _facing > 0.0
+	# 素材默认朝右：朝左时才翻转（之前写反了，导致攻击帧朝背后甩藤团）
+	sprite.flip_h = _facing < 0.0
 
 ## 取角色脚底相对节点原点的偏移（取不到碰撞体就按 20 兜底，同玩家）
 func _foot_offset_of(body: Node2D) -> float:

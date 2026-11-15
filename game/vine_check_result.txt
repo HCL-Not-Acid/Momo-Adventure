@@ -1,0 +1,12 @@
+A_flip = true
+A_dir = 左
+B_flip = false
+B_dir = 右
+C_blocked = true
+C_zone = true
+D_scale = [0.14000000059605]
+藤团59357793183: start_x=982 min_x=700 max_x=982
+藤团62293805991: start_x=1018 min_x=1018 max_x=1300
+藤团68115499950: start_x=1018 min_x=1018 max_x=1138
+藤团72527907758: start_x=1018 min_x=1018 max_x=1138
+藤团74104966062: start_x=1018 min_x=1018 max_x=1044

@@ -8,12 +8,12 @@ extends Area2D
 const ZONE_SHEET := preload("res://assets/sprites/enemies/forest_vine_lobber_sheet.png")
 # 毒苔贴图：forest_vine_lobber_sheet.png 第 3 行最右的"落地溅开毒苔"帧（AtlasTexture 取 region，不切图）
 const ZONE_REGION := Rect2(1211, 620, 228, 115)
-const ZONE_SCALE := 0.4          # 228x115 -> 约 91x46px 的地面圈
+const ZONE_SCALE := 0.22         # 228x115 -> 约 50x25px 的地面圈（缩小版，原来 91x46 比玩家还大）
 
 @export var duration: float = 2.0       # 停留时长
 @export var tick_interval: float = 0.5  # 伤害结算间隔
 @export var tick_damage: int = 10       # 每跳伤害（需求：玩家受到它的伤害 10）
-@export var radius: float = 38.0        # 伤害判定半径
+@export var radius: float = 20.0        # 伤害判定半径（随毒圈缩小同步收紧）
 
 var _elapsed := 0.0
 var _tick_left := 0.0
