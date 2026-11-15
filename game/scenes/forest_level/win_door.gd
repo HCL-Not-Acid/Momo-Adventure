@@ -11,13 +11,17 @@ extends Area2D
 ## 3. Boss 死亡时由 Boss 逻辑调用 enable_portal() 启用传送检测（启用前默认不检测）。
 
 ## 黑屏淡入时长（秒）
-@export var transition_time: float = 0.6
+@export var transition_time: float = 0.8
 ## 通关提示文本
 @export var win_text: String = "恭喜通关！"
 ## 提示文字颜色
 @export var win_text_color: Color = Color.WHITE
 ## 提示文字大小
 @export var win_text_size: int = 48
+## 通关后跳转的结算界面场景（Results_Screen.tscn）
+@export_file("*.tscn") var results_scene_path: String = "res://scenes/forest_level/Results_Screen.tscn"
+## 通关提示停留时长（秒），停留结束后跳转结算界面
+@export var win_display_time: float = 1.5
 
 ## 通关时发出，供其他系统（存档、结算界面等）监听
 signal game_won
@@ -42,7 +46,72 @@ func _ready() -> void:
 		collision_mask = p.collision_layer
 	else:
 		collision_mask = 1
+	print("[WinDoor] 就绪：mask=%d monitoring=false" % collision_mask)
 	body_entered.connect(_on_body_entered)
+	# 找到场景中的 Boss 并监听其击败信号（用 call_deferred 确保Boss节点已就绪）
+	_connect_boss_defeated.call_deferred()
+	# 玩家由 FadeRunner 延迟投放，可能晚于本节点 _ready，0.3s 后再校准一次掩码
+	get_tree().create_timer(0.3).timeout.connect(_recalibrate_mask)
+	# 常驻轮询兜底：门启用后每 0.4s 主动扫一次门内玩家，
+	# 不依赖 body_entered 事件（事件可能因激活时序漏发）
+	var poll := Timer.new()
+	poll.name = "InsidePoller"
+	poll.wait_time = 0.4
+	add_child(poll)
+	poll.timeout.connect(_poll_player_inside)
+	poll.start()
+
+
+## 玩家就绪后校准检测掩码（防止 _ready 时玩家未生成导致掩码错配）
+func _recalibrate_mask() -> void:
+	if _triggered:
+		return
+	var p := _find_player_node()
+	if p != null and collision_mask != p.collision_layer:
+		collision_mask = p.collision_layer
+		print("[WinDoor] 玩家就绪，检测掩码校准为 %d" % collision_mask)
+
+
+## 轮询：门启用后周期扫描门内玩家
+func _poll_player_inside() -> void:
+	if _triggered or not _enabled:
+		return
+	for b in get_overlapping_bodies():
+		if b is Node2D and (b as Node2D).is_in_group("players"):
+			print("[WinDoor] 轮询发现玩家在门内，触发通关")
+			_on_body_entered(b)
+			return
+
+
+## 自动对接 Boss 击败信号：
+## Boss 死亡时会发 boss_defeated（boss_moss_guardian.gd），此处接到 enable_portal()
+## 启用传送检测，无需 Boss/关卡侧再手动调用。
+func _connect_boss_defeated() -> void:
+	var boss := _find_boss()
+	if boss == null:
+		# 场景里没有 Boss：直接启用传送门，避免关卡永远无法通关
+		push_warning("WinDoor：场景中未找到带 boss_defeated 信号的 Boss，传送门直接启用")
+		enable_portal()
+		return
+	if not boss.is_connected("boss_defeated", enable_portal):
+		boss.connect("boss_defeated", enable_portal)
+	print("[WinDoor] 已连接 Boss 击败信号：%s" % boss.name)
+	# 边缘情况：传送门就绪时 Boss 已经死亡（hp<=0），直接启用
+	if "hp" in boss and (boss.get("hp") as int) <= 0:
+		enable_portal()
+
+
+## 在当前场景中查找 Boss：返回第一个带 boss_defeated 信号的节点
+func _find_boss() -> Node:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return null
+	if scene.has_signal("boss_defeated"):
+		return scene
+	for n in scene.find_children("*", "", true, false):
+		if n.has_signal("boss_defeated"):
+			return n
+	return null
 
 
 ## 供 Boss 死亡逻辑调用的公开函数：启用传送检测
@@ -52,9 +121,33 @@ func enable_portal() -> void:
 		return
 	_enabled = true
 	set_deferred("monitoring", true)
+	print("[WinDoor] 传送门已启用（Boss 被击败），monitoring=true")
+	# 关键补扫：玩家可能"已经站在门内"（打败Boss时人正好在门里）。
+	# Area2D 的 body_entered 只对新进入的物体触发，已有的重叠不会补发事件，
+	# 所以启用后再等物理帧刷新重叠列表，主动扫描门内玩家并直接触发通关。
+	_check_overlapping_player.call_deferred()
+
+
+## 传送门启用后补扫门内玩家（等待 deferred 的 monitoring 与物理帧生效后执行）
+func _check_overlapping_player() -> void:
+	if _triggered:
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if _triggered or not _enabled:
+		return
+	var bodies := get_overlapping_bodies()
+	print("[WinDoor] 启用补扫：门内物体 %d 个" % bodies.size())
+	for b in bodies:
+		if b is Node2D and (b as Node2D).is_in_group("players"):
+			print("[WinDoor] 补扫发现玩家在门内，触发通关")
+			_on_body_entered(b)
+			return
 
 
 func _on_body_entered(body: Node2D) -> void:
+	print("[WinDoor] 有物体进门：%s（players分组=%s，已启用=%s，已触发=%s）" % [
+		body.name, body.is_in_group("players"), _enabled, _triggered])
 	# 未启用（Boss 未死）或已触发（通关锁）：直接忽略
 	if not _enabled or _triggered:
 		return
@@ -71,12 +164,16 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 ## 通关流程：黑屏淡入 -> 黑屏上弹出通关提示 -> 发出 game_won 信号
+## -> 停留 win_display_time 秒 -> 跳转结算界面 Results_Screen.tscn
 func _start_win_sequence() -> void:
 	var tree := get_tree()
 	var black := _find_black_screen(tree.current_scene)
 
-	# 1) 用本场景的 BlackScreen 做黑屏淡入
+	# 1) 用本场景的 BlackScreen 做黑屏淡入。
+	# move_to_front 把黑幕提到最上层：场景里 BlackScreen 常排在靠前的节点，
+	# 默认会被地形/玩家盖住，淡入“看不见”
 	if black != null:
+		black.move_to_front()
 		black.visible = true
 		black.modulate.a = 0.0
 		var tw := create_tween()
@@ -100,6 +197,13 @@ func _start_win_sequence() -> void:
 
 	# 3) 通知其他系统游戏已通关
 	game_won.emit()
+
+	# 4) 停留片刻让玩家看清通关提示，然后跳转结算界面 Results_Screen.tscn
+	# （此处已在 await 之后，不在物理回调内，可以直接切场景）
+	await tree.create_timer(win_display_time).timeout
+	var err := tree.change_scene_to_file(results_scene_path)
+	if err != OK:
+		push_warning("WinDoor：跳转结算界面失败，path=%s" % results_scene_path)
 
 
 ## 在当前场景根节点下按名称查找 BlackScreen（ColorRect）
