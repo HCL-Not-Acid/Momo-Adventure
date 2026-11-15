@@ -5,30 +5,63 @@ signal health_changed(current: int, maximum: int)
 signal notice_requested(message: String)
 signal died
 signal inventory_changed(coins: int, xp: int, potions_used: int)
+signal level_changed(level: int, xp: int, xp_required: int)
+
+## 玩家等级与成长（见人物设定表“等级与成长”）
+const MAX_LEVEL := 5
+const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
+const ATTACK_PER_LEVEL := 2
+const MAX_HEALTH_PER_LEVEL := 15
+const PET_EXP_BONUS_PER_PICKUP := 30  # 玩家满级后，每个经验瓶转给宠物的经验
 
 @export var move_speed := 180.0
 @export var jump_speed := -300.0
+@export var second_jump_speed_multiplier := 1.15
 @export var gravity := 980.0
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0
 @export var max_health := 120
 @export var visual_scale_multiplier := 1.0
 @export var attack_damage := 10
-@export var attack_interval := 0.5
-@export var dash_distance := 64.0
+@export var attack_interval := 0.35
+@export var dash_distance := 80.0
 @export var dash_duration := 0.25
-@export var dash_invulnerability := 0.18
+@export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
+
+## 冲刺四帧画布高度不同（160/170），内容以画布中心对齐，脚底会上下跳；
+## 这里记录每帧“鞋底”到画布中心的距离（像素，已排除比鞋底更低的尘土/阴影），
+## 播放时逐帧补偿，保证脚贴地不悬空、不跳动。
+const DASH_FRAME_BOOT_OFFSET: Array[float] = [66.0, 61.0, 60.0, 54.0]
+## 玩家根节点到脚底的距离（碰撞体高 40，根节点居中）；略大一点让尘土贴地不悬空
+const FEET_OFFSET := 21.5
+const SWORD_SLASH_TEXTURE := preload("res://assets/sprites/player/sword_slash_effect.png")
+const UPGRADE_TEXTURE := preload("res://assets/sprites/player/upgrade.png")
+const UPGRADE_FRAME_RECTS: Array[Rect2] = [
+	Rect2(0, 0, 515, 740),
+	Rect2(515, 0, 538, 740),
+	Rect2(1053, 0, 523, 740),
+	Rect2(1576, 0, 550, 740),
+]
+const UPGRADE_FRAME_DURATION := 0.13
 
 @onready var body_visual: AnimatedSprite2D = $Sprite2D
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_shape: CollisionShape2D = $AttackArea/CollisionShape2D
 @onready var climb_detector: Area2D = $ClimbDetector
+@onready var pet_manager: Node2D = $PetManager
+var slash_visual: Sprite2D
+var upgrade_visual: Sprite2D
+var upgrade_frame_textures: Array[Texture2D] = []
+var upgrade_effect_remaining := 0.0
+var upgrade_frame_timer := 0.0
+var upgrade_frame_index := 0
 
 var health: int
 var coins := 0
 var xp := 0
 var potions_used := 0
+var level := 1
 var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
@@ -40,7 +73,7 @@ var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
 var dash_remaining := 0.0
 var dash_queued := false
-var dash_invulnerability_remaining := 0.0
+var dash_cooldown_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
 var dead := false
@@ -50,20 +83,41 @@ func _ready() -> void:
 	add_to_group("players")
 	health = max_health
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
+	slash_visual = Sprite2D.new()
+	slash_visual.name = "SwordSlashEffect"
+	slash_visual.texture = SWORD_SLASH_TEXTURE
+	slash_visual.centered = true
+	slash_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	slash_visual.visible = false
+	add_child(slash_visual)
+	upgrade_visual = Sprite2D.new()
+	upgrade_visual.name = "UpgradeEffect"
+	upgrade_visual.centered = true
+	upgrade_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	upgrade_visual.visible = false
+	upgrade_visual.z_index = 2
+	add_child(upgrade_visual)
+	for frame_rect in UPGRADE_FRAME_RECTS:
+		var atlas_frame := AtlasTexture.new()
+		atlas_frame.atlas = UPGRADE_TEXTURE
+		atlas_frame.region = frame_rect
+		upgrade_frame_textures.append(atlas_frame)
 	_update_attack_position()
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
 	inventory_changed.emit(coins, xp, potions_used)
+	level_changed.emit(level, xp, _xp_required())
 
 
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	_update_upgrade_effect(delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
 	hurt_animation_remaining = maxf(0.0, hurt_animation_remaining - delta)
-	dash_invulnerability_remaining = maxf(0.0, dash_invulnerability_remaining - delta)
+	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
 	dash_end_lag_remaining = maxf(0.0, dash_end_lag_remaining - delta)
 
 	var horizontal := Input.get_axis("move_left", "move_right")
@@ -79,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	if is_climbing_ladder and (not overlaps_ladder or not is_zero_approx(horizontal)):
 		is_climbing_ladder = false
 	if dash_remaining > 0.0:
-		player_dash_step(delta)
+		player_dash_step(delta, horizontal)
 	elif dash_end_lag_remaining > 0.0:
 		velocity.x = 0.0
 		_apply_gravity(delta)
@@ -93,11 +147,14 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		jumps_used = 0
 	if Input.is_action_just_pressed("jump") and jumps_used < 2 and not is_climbing_ladder and dash_remaining <= 0.0:
-		velocity.y = jump_speed
+		velocity.y = jump_speed if jumps_used == 0 else jump_speed * second_jump_speed_multiplier
 		jumps_used += 1
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
+	if Input.is_action_just_pressed("pet_skill"):
+		if pet_manager.has_method("try_use_heal"):
+			pet_manager.call("try_use_heal")
 
 	if dash_queued and dash_remaining <= 0.0:
 		dash_queued = false
@@ -117,21 +174,27 @@ func _apply_gravity(delta: float) -> void:
 
 
 func _try_start_dash(horizontal: float) -> void:
+	if dash_cooldown_remaining > 0.0:
+		dash_queued = false
+		return
 	if dash_remaining > 0.0:
 		dash_queued = true
 		return
 	dash_queued = false
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
 	dash_remaining = dash_duration
-	dash_invulnerability_remaining = dash_invulnerability
+	dash_cooldown_remaining = dash_cooldown
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
 
 
-func player_dash_step(delta: float) -> void:
+func player_dash_step(delta: float, horizontal: float) -> void:
 	var previous_remaining := dash_remaining
 	dash_remaining = maxf(0.0, dash_remaining - delta)
+	# 冲刺中按住反方向键立即掉头，冲刺总时长不变
+	if not is_zero_approx(horizontal):
+		dash_direction = 1 if horizontal > 0.0 else -1
 	velocity.x = dash_direction * dash_distance / dash_duration
 	velocity.y = 0.0
 	if previous_remaining > 0.0 and dash_remaining <= 0.0:
@@ -152,6 +215,11 @@ func _try_start_attack(climbing: bool) -> void:
 func _update_attack() -> void:
 	var hit_frame_active := is_attacking and body_visual.animation == "attack" and body_visual.frame == 1
 	attack_area.monitoring = hit_frame_active
+	if is_instance_valid(slash_visual):
+		slash_visual.visible = hit_frame_active
+		slash_visual.flip_h = facing < 0
+		slash_visual.position = Vector2(43.0 * facing, -8.0)
+		slash_visual.scale = Vector2(0.085, 0.085)
 	if not hit_frame_active:
 		return
 	for hitbox in attack_area.get_overlapping_areas():
@@ -161,7 +229,7 @@ func _update_attack() -> void:
 		var target_id := target.get_instance_id()
 		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage") and not _is_attack_blocked(target):
 			attacked_target_ids[target_id] = true
-			target.call("take_damage", attack_damage)
+			target.call("take_damage", current_attack_damage())
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
@@ -173,6 +241,14 @@ func _is_attack_blocked(target: Node2D) -> bool:
 
 
 func _update_locomotion_animation(horizontal: float) -> void:
+	if dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
+		if body_visual.animation != "dash":
+			body_visual.play("dash")
+		var dash_scale := 0.4 * visual_scale_multiplier
+		body_visual.scale = Vector2(dash_scale, dash_scale)
+		var dash_frame := clampi(body_visual.frame, 0, DASH_FRAME_BOOT_OFFSET.size() - 1)
+		body_visual.position.y = FEET_OFFSET - DASH_FRAME_BOOT_OFFSET[dash_frame] * dash_scale
+		return
 	if is_attacking:
 		return
 	if hurt_animation_remaining > 0.0:
@@ -184,7 +260,7 @@ func _update_locomotion_animation(horizontal: float) -> void:
 	if is_climbing_ladder:
 		if body_visual.animation != "climb":
 			body_visual.play("climb")
-		body_visual.scale = Vector2(0.18, 0.18) * visual_scale_multiplier
+		body_visual.scale = Vector2(0.19, 0.19) * visual_scale_multiplier
 		body_visual.position.y = -8.1
 		if is_zero_approx(Input.get_axis("climb_up", "climb_down")):
 			body_visual.pause()
@@ -215,19 +291,26 @@ func _on_sprite_animation_finished() -> void:
 func _cancel_attack() -> void:
 	is_attacking = false
 	attack_area.monitoring = false
+	if is_instance_valid(slash_visual):
+		slash_visual.visible = false
 
 
 func _update_attack_position() -> void:
 	if is_instance_valid(attack_area):
-		attack_area.position.x = 25.0 * facing
+		attack_area.position.x = 38.0 * facing
 
 
 func take_damage(amount: int) -> bool:
-	if dead or hurt_invulnerability_remaining > 0.0 or dash_invulnerability_remaining > 0.0:
+	if dead or hurt_invulnerability_remaining > 0.0:
 		return false
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability
 	_cancel_attack()
+	# 冲刺不提供无敌：受击立即打断冲刺（含硬直与排队），播放受伤动画
+	dash_remaining = 0.0
+	dash_end_lag_remaining = 0.0
+	dash_queued = false
+	velocity.x = 0.0
 	hurt_animation_remaining = 0.25
 	body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 	body_visual.position.y = -7.7
@@ -237,6 +320,18 @@ func take_damage(amount: int) -> bool:
 		dead = true
 		died.emit()
 	return true
+
+
+## 灵宠治疗入口。返回实际恢复量；玩家倒下或满血时返回 0。
+func heal(amount: int) -> int:
+	if dead or amount <= 0:
+		return 0
+	var previous_health := health
+	health = mini(max_health, health + amount)
+	var restored := health - previous_health
+	if restored > 0:
+		health_changed.emit(health, max_health)
+	return restored
 
 
 func _try_pickup_nearby() -> void:
@@ -253,28 +348,129 @@ func _try_pickup_nearby() -> void:
 		return
 	var item_id := str(nearest.get("item_id"))
 	var amount := int(nearest.get("amount"))
-	if receive_pickup(item_id, amount):
+	if receive_pickup(item_id, amount, nearest.global_position):
 		nearest.queue_free()
-		notice_requested.emit("拾取：%s × %d" % [item_id, amount])
+		if item_id == "pet_moss_egg":
+			notice_requested.emit("拾取苔团蛋：开始孵化")
+		else:
+			notice_requested.emit("拾取：%s × %d" % [item_id, amount])
 
 
-func receive_pickup(item_id: String, amount: int) -> bool:
+func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vector2.ZERO) -> bool:
 	if dead or amount <= 0:
 		return false
 	match item_id:
 		"coin":
 			coins += amount
 		"xp_shard":
-			xp += 20 * amount
+			_gain_player_exp(20 * amount, amount)
 		"health_potion":
 			potions_used += amount
 			health = mini(max_health, health + 30 * amount)
 			health_changed.emit(health, max_health)
+		"pet_moss_egg":
+			if amount != 1 or not pet_manager.has_method("start_moss_hatching"):
+				return false
+			var egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
+			if not bool(pet_manager.call("start_moss_hatching", egg_position)):
+				return false
 		_:
 			return false
 	inventory_changed.emit(coins, xp, potions_used)
 	return true
 
 
+## 玩家获得经验时，出战宠物同步获得固定宠物经验（见灵宠设定表“六、宠物经验与进化”）。
+func _notify_pet_exp() -> void:
+	if is_instance_valid(pet_manager) and pet_manager.has_method("add_pet_exp"):
+		pet_manager.call("add_pet_exp", 10)
+
+
+## 当前攻击力 = 武器基础伤害 + 等级加成（每级 +2）
+func current_attack_damage() -> int:
+	return attack_damage + (level - 1) * ATTACK_PER_LEVEL
+
+
+## 升到下一级所需经验；满级返回 0
+func _xp_required() -> int:
+	if level >= MAX_LEVEL:
+		return 0
+	return LEVEL_XP_REQUIRED[level - 1]
+
+
+## HUD 绑定用：返回当前等级信息
+func get_level_info() -> Dictionary:
+	return {"level": level, "xp": xp, "required": _xp_required(), "maxed": level >= MAX_LEVEL}
+
+
+## 经验结算：支持一次拾取跨多级；满级后经验瓶转为宠物经验
+func _gain_player_exp(amount: int, pickups: int) -> void:
+	if level >= MAX_LEVEL:
+		_grant_pet_exp_after_max_level(pickups)
+		return
+	xp += amount
+	while level < MAX_LEVEL and xp >= LEVEL_XP_REQUIRED[level - 1]:
+		xp -= LEVEL_XP_REQUIRED[level - 1]
+		_apply_level_up()
+	if level >= MAX_LEVEL:
+		xp = 0
+		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
+	_notify_pet_exp()
+	level_changed.emit(level, xp, _xp_required())
+
+
+## 升级：只提升攻击力与最大生命，不恢复当前生命
+func _apply_level_up() -> void:
+	level += 1
+	max_health += MAX_HEALTH_PER_LEVEL
+	_start_upgrade_effect()
+	health_changed.emit(health, max_health)
+	notice_requested.emit("升级！Lv.%d：攻击 +%d，生命上限 +%d" % [level, ATTACK_PER_LEVEL, MAX_HEALTH_PER_LEVEL])
+
+
+func _start_upgrade_effect() -> void:
+	if upgrade_frame_textures.is_empty():
+		return
+	upgrade_frame_index = 0
+	upgrade_frame_timer = 0.0
+	upgrade_effect_remaining = UPGRADE_FRAME_DURATION * upgrade_frame_textures.size()
+	upgrade_visual.texture = upgrade_frame_textures[0]
+	upgrade_visual.scale = Vector2(0.18, 0.18) * visual_scale_multiplier
+	upgrade_visual.position = Vector2(0.0, -18.0)
+	upgrade_visual.visible = true
+
+
+func _update_upgrade_effect(delta: float) -> void:
+	if upgrade_effect_remaining <= 0.0:
+		return
+	upgrade_effect_remaining = maxf(0.0, upgrade_effect_remaining - delta)
+	upgrade_frame_timer += delta
+	if upgrade_frame_timer >= UPGRADE_FRAME_DURATION:
+		upgrade_frame_timer -= UPGRADE_FRAME_DURATION
+		upgrade_frame_index += 1
+		if upgrade_frame_index >= upgrade_frame_textures.size():
+			upgrade_effect_remaining = 0.0
+			upgrade_visual.visible = false
+			return
+		upgrade_visual.texture = upgrade_frame_textures[upgrade_frame_index]
+
+
+## 玩家满级后，经验瓶改为给宠物加经验；宠物也满级或未出战时提示“已满级”
+func _grant_pet_exp_after_max_level(pickups: int) -> void:
+	if pickups <= 0:
+		return
+	if not is_instance_valid(pet_manager) or not pet_manager.has_method("get_exp_info") \
+			or not is_instance_valid(pet_manager.get("active_pet")):
+		notice_requested.emit("已满级")
+		return
+	var info: Dictionary = pet_manager.call("get_exp_info")
+	if bool(info["maxed"]):
+		notice_requested.emit("已满级")
+		return
+	var bonus := PET_EXP_BONUS_PER_PICKUP * pickups
+	pet_manager.call("add_pet_exp", bonus)
+	notice_requested.emit("已满级：灵宠经验 +%d" % bonus)
+
+
 func is_invulnerable() -> bool:
-	return hurt_invulnerability_remaining > 0.0 or dash_invulnerability_remaining > 0.0
+	return hurt_invulnerability_remaining > 0.0

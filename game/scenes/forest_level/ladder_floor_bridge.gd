@@ -36,11 +36,16 @@ extends Node2D
 ##  6) 梯子与顶板的对应关系优先取 link_overrides 显式映射（如 F09<->M05、
 ##     F10<->M04 等 11 组），未命中映射的梯子仍走几何自动匹配。
 ##
-##  7) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
+##  7) 攀爬触发条件为中心对齐：玩家碰撞中心与梯道（marker 碰撞形状）
+##     中心的水平距离 ≤ center_align_tolerance（且身体与梯道实际接触），
+##     检测区域才保持可探测；偏左/偏右超出容差时区域被隐藏，
+##     无法切换到攀爬状态。
+##
+##  8) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
 
 const MAX_BUILD_TRIES := 120
 
-@export var player_group: StringName = &"player"
+@export var player_group: StringName = &"players"
 ## 找不到玩家碰撞形状时的兜底身体尺寸
 @export var player_body_size := Vector2(24.0, 40.0)
 ## 地板与梯道的最大判定间距（像素）
@@ -49,6 +54,10 @@ const MAX_BUILD_TRIES := 120
 @export var link_margin := 1.0
 ## 梯道左右两侧的判定外扩（像素）
 @export var lane_edge_margin := 4.0
+## 中心对齐容差（像素）：玩家碰撞体的水平中心与梯道
+## （ladder_marker 碰撞形状）中心的水平距离不超过该值，
+## 才允许向下进入/触发攀爬；稍微偏左/偏右超出容差即无效
+@export var center_align_tolerance := 6.0
 ## 判定“站在地板表面”的脚部容差（像素）
 @export var foot_tolerance := 6.0
 ## 判定“身体中心已越过平台表面”的裕量（像素）：
@@ -120,6 +129,8 @@ func _physics_process(_delta: float) -> void:
 		var zone := _in_zone(l["zone_rects"], prect)
 		if zone:
 			in_any_zone = true
+		# 攀爬触发条件：玩家碰撞中心与梯道（marker 碰撞形状）中心
+		# 水平对齐（距离 ≤ center_align_tolerance）才允许向下进入
 		var over: bool = down and _standing_over_lane(l, prect)
 		# embedded 仅用于“延续已关闭状态”（下落穿过带区时不会中途恢复），
 		# 不会主动触发关闭，避免正常跳上平台时被误关
@@ -136,7 +147,12 @@ func _physics_process(_delta: float) -> void:
 		# 让玩家 ClimbDetector 失去重叠，自动退出攀爬并站在平台上
 		var landed := auto_exit_climb_at_top and not disable and \
 				feet <= floor_top + foot_tolerance and _over_lane_x(l, prect)
-		_set_link_areas_detectable(l, not landed)
+		# 攀爬触发条件：只有玩家碰撞中心与梯道中心水平对齐、
+		# 且身体与梯道有实际接触时，检测区域才保持可探测；
+		# 偏左/偏右超出容差时隐藏检测区域，ClimbDetector 失去重叠，
+		# 无法切换到攀爬状态
+		var gate := _body_in_lane(l, prect)
+		_set_link_areas_detectable(l, not landed and gate)
 	# 玩家在梯道内时抬高 z_index，画在梯子贴图前面；离开后恢复
 	_update_player_z(in_any_zone)
 
@@ -416,6 +432,10 @@ func _collect_shapes(n: Node, out: Array, depth: int) -> void:
 	if depth > 4:
 		return
 	for c in n.get_children():
+		if c is Area2D:
+			# 跳过 Area2D 子树：攻击框、攀爬检测器等检测区域
+			# 不属于身体碰撞，混入会偏移梯子的位置判定
+			continue
 		if c is CollisionShape2D:
 			out.append(c)
 		else:
@@ -448,21 +468,48 @@ func _in_zone(zone_rects: Array, prect: Rect2) -> bool:
 	return false
 
 
-## 玩家是否站在该地板表面上、且处于梯道正上方
+## 玩家是否站在该地板表面上、且与梯道中心水平对齐。
+## 触发条件：玩家碰撞体的水平中心与梯道（ladder_marker 碰撞形状）
+## 中心的水平距离 ≤ center_align_tolerance
 func _standing_over_lane(link: Dictionary, prect: Rect2) -> bool:
 	var floor_rect: Rect2 = link["rect"]
 	var feet := prect.position.y + prect.size.y
 	if absf(feet - floor_rect.position.y) > foot_tolerance:
 		return false
-	return _over_lane_x(link, prect)
+	return _center_aligned_x(link, prect)
 
 
-## 玩家水平中心是否位于该地板任一梯道正上方
+## 玩家碰撞体的水平中心是否与该地板任一梯道
+## （marker 碰撞形状）的水平中心对齐（距离 ≤ center_align_tolerance）
+func _center_aligned_x(link: Dictionary, prect: Rect2) -> bool:
+	var center_x := prect.position.x + prect.size.x * 0.5
+	for lane in link["lanes"]:
+		var r := lane as Rect2
+		if absf(center_x - (r.position.x + r.size.x * 0.5)) <= center_align_tolerance:
+			return true
+	return false
+
+
+## 玩家水平中心是否位于该地板任一梯道正上方（仅用于顶端落点判定 landed）
 func _over_lane_x(link: Dictionary, prect: Rect2) -> bool:
 	var center_x := prect.position.x + prect.size.x * 0.5
 	for lane in link["lanes"]:
 		var r: Rect2 = (lane as Rect2).grow(lane_edge_margin)
 		if center_x >= r.position.x and center_x <= r.position.x + r.size.x:
+			return true
+	return false
+
+
+## 攀爬触发判定（检测区可见性门控）：
+## 1) 玩家碰撞体与梯道有实际接触（intersection 非空，即垂直方向也叠进去）；
+## 2) 玩家碰撞中心与梯道中心水平对齐（≤ center_align_tolerance）。
+## 两个条件同时满足时该梯子的检测区域才保持可探测；
+## 偏左/偏右超出容差时区域被隐藏，玩家 ClimbDetector 失去重叠，
+## 无法切换到攀爬状态
+func _body_in_lane(link: Dictionary, prect: Rect2) -> bool:
+	for lane in link["lanes"]:
+		var inter := (lane as Rect2).intersection(prect)
+		if inter.size.y > 1.0 and _center_aligned_x(link, prect):
 			return true
 	return false
 

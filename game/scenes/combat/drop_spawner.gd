@@ -16,16 +16,14 @@ const ITEM_LIFT: Dictionary = {
 	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
 	"xp_shard": 4.0,        # 235px*0.10≈23.5px 高，半高 12 → 12-8=4
 	"health_potion": 6.0,   # 235px*0.12≈28px 高，半高 14 → 14-8=6
-	"pet_egg_moss": 0.0,    # 蛋底边已对齐节点原点：0-8 在 _spawn_egg 里单独处理
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---
 # 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；保留 60s（普通掉落 30s），最后 5s 闪烁。
-# 蛋贴图取 pet_moss_egg__spritesheet.png 最左上角第 1 帧（AtlasTexture 取 region，不切图）。
+# 蛋的外观（贴图/缩放）由 pickup.gd 唯一定义（EGG_ATLAS/EGG_REGION/EGG_SCALE），这里不再覆盖。
 const EGG_ITEM_IDS := ["pet_moss_egg", "pet_firefox_egg"]
-const EGG_SHEET := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
-const EGG_REGION := Rect2(71, 98, 115, 139)   # 第 1 行第 1 帧（已裁掉帧下方的地面参考线）
-const EGG_SCALE := 0.12                       # 115x139 -> 约 14x17px，符合 16x16 规格
+# 注：蛋这个特例不走掉落表，敌人传来的编号会被直接当物品编号用（_spawn_egg -> pickup.setup），
+# 所以掉落编号与物品编号必须同名（统一为 pet_<物种>_egg，如 pet_moss_egg / pet_firefox_egg）。
 const EGG_LIFETIME := 60.0
 # pickup.gd 内部"开始闪烁"计时器的默认 wait_time（LIFETIME 30 - BLINK_LAST 5），
 # 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
@@ -80,22 +78,14 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
 
-## 灵宠蛋特例：固定 1 个蛋，贴图用蛋图集左上角第 1 帧，保留 60s。
+## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
 	var p: Area2D = PICKUP_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(p)
 	p.setup(item_id, 1)
-	# pickup.gd 不在本板块分工内（不能改文件），蛋的外观/寿命在实例上补：
-	# 1) 贴图 = pet_moss_egg__spritesheet.png 第 1 帧
-	var s := p.get_node("Sprite") as Sprite2D
-	var tex := AtlasTexture.new()
-	tex.atlas = EGG_SHEET
-	tex.region = EGG_REGION
-	s.texture = tex
-	s.scale = Vector2(EGG_SCALE, EGG_SCALE)
-	# 2) 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
-	#    55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
+	# 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
+	# 55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
 	for c in p.get_children():
 		var t := c as Timer
 		if t != null and is_equal_approx(t.wait_time, PICKUP_BLINK_AT):
@@ -103,8 +93,9 @@ func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
 			t.stop()
 			t.start()
 			break
-	# 半高上抬后再下压 8px：蛋底边贴住可视草地上边缘（同其他掉落物）
-	var lift := EGG_REGION.size.y * EGG_SCALE * 0.5 - 8.0
-	p.global_position = at_pos + Vector2(0, -lift)
+	# 落点：节点直接放在死亡点脚底（= 碰撞地面顶）。蛋的精灵底边已在 pickup.setup
+	# 里对齐节点原点，所以蛋底=脚底；孵化动画也在这个原点生成，天然贴地不悬空。
+	# 注意不要像其他掉落物那样按半高上抬——节点原点一旦抬高，孵化动画起点也会跟着悬空。
+	p.global_position = at_pos
 	eggs += 1
 	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])
