@@ -4,9 +4,9 @@
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
-[ext_resource type="Texture2D" uid="uid://buk026b3r0ieu" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
+[ext_resource type="Texture2D" uid="uid://cnutfhgwy51d7" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
+[ext_resource type="Texture2D" uid="uid://8g4nymlshnl2" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
-[ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="9_njreo"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
 [ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="11_njreo"]
@@ -211,7 +211,7 @@ cave_scene = ExtResource("3_dptgl")
 
 [node name="Sprite2D" type="Sprite2D" parent="BossDoor/BossEnter" unique_id=1214581898]
 scale = Vector2(0.15, 0.15)
-texture = ExtResource("9_njreo")
+texture = ExtResource("5_dptgl")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BossDoor/BossEnter" unique_id=813145479]
 shape = SubResource("RectangleShape2D_llvlt")

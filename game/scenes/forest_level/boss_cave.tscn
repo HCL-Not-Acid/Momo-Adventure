@@ -1,8 +1,10 @@
 [gd_scene format=3 uid="uid://chxil0bl0k6wg"]
 
 [ext_resource type="PackedScene" uid="uid://ds8hf4vfd82wy" path="res://scenes/forest_level/Floor_under.tscn" id="1_53d3k"]
+[ext_resource type="Texture2D" uid="uid://itifqugko0h4" path="res://assets/backgrounds/boss战背景图.png" id="1_urt3d"]
 [ext_resource type="Script" uid="uid://b7ehoujg41v8t" path="res://scenes/forest_level/win_door.gd" id="2_i22sw"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/boss_moss_guardian.tscn" id="3_t1jgf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
 size = Vector2(960, 16)
@@ -29,6 +31,8 @@ position = Vector2(48, 240)
 [node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=789075717]
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1265704299]
+position = Vector2(480, 96)
+texture = ExtResource("1_urt3d")
 
 [node name="Floors" type="Node2D" parent="." unique_id=407300347]
 
@@ -213,11 +217,14 @@ shape = SubResource("RectangleShape2D_858gt")
 [node name="Boss" type="Node2D" parent="." unique_id=425216957]
 position = Vector2(576, 224)
 
+[node name="BossMossGuardian" parent="Boss" unique_id=302538413 instance=ExtResource("3_t1jgf")]
+
 [node name="WinDoor" type="Area2D" parent="." unique_id=98317952]
 position = Vector2(720, 220)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("2_i22sw")
+win_text = "关卡通过！"
 
 [node name="Sprite2D" type="Sprite2D" parent="WinDoor" unique_id=1293480398]
 scale = Vector2(0.15, 0.15)
