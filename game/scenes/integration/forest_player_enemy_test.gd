@@ -6,22 +6,109 @@ const FOREST_SCENE := preload("res://scenes/forest_level/level_forest.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
+const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
+const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
+const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
+const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
+const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
+const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 
 var player: CharacterBody2D
 var enemy: SporeEnemy
 var slime: SlimeEnemy
+var pet_moss: PetMossEnemy
 var drop_spawner: Node2D
 
 var hp_label: Label
 var xp_label: Label
 var enemy_label: Label
 var slime_label: Label
+var pet_exp_label: Label
+
 var restart_panel: PanelContainer
 var restart_button: Button
 
+var _player_level := 1
+var _player_xp := 0
+var _player_xp_required := 0
+
+# --- 随机补怪：四种小怪（孢子菇/史莱姆/棘背野猪/苔蔓投手）均匀轮流刷，覆盖整张地图的地面段 ---
+const RANDOM_ENEMIES_PER_SEGMENT := 1 # 每个可站立地面段至少尝试生成一只
+const RANDOM_ENEMY_MAX_COUNT := 24
+const RANDOM_ENEMY_MIN_GAP := 220.0
+
+var _random_enemy_serial := 0
+var _ui_layer: CanvasLayer   # 开局展示游戏正式选关界面用的图层
+var _world_started := false  # 点过第一关图标、开始搭测试世界
+
 
 func _ready() -> void:
+	_show_main_menu()
+
+
+## 开局先展示游戏封面（原样实例化 main_menu.tscn），点"开始游戏"再进选关界面。
+func _show_main_menu() -> void:
+	var menu := _swap_ui(MAIN_MENU_SCENE)
+	var start := menu.find_child("StartBtn", true, false) as Control
+	if start == null:
+		_show_level_select() # 找不到开始按钮就直接进选关，避免卡在封面
+		return
+	# 封面原本是 change_scene_to_file 跳到选关场景，这里改成在测试场景内部切换
+	for conn in start.gui_input.get_connections():
+		start.gui_input.disconnect(conn["callable"])
+	start.gui_input.connect(_on_cover_start_gui_input)
+
+
+func _on_cover_start_gui_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_show_level_select()
+
+
+## 选关界面（原样实例化 level_select.tscn）：三张关卡卡片原本跳转空的 main.tscn，这里改接成本测试场景。
+func _show_level_select() -> void:
+	var screen := _swap_ui(LEVEL_SELECT_SCENE)
+	for card_name in ["Level1", "Level2", "Level3"]:
+		var card := screen.find_child(card_name, true, false) as BaseButton
+		if card == null:
+			continue
+		for conn in card.pressed.get_connections():
+			card.pressed.disconnect(conn["callable"])
+		card.pressed.connect(_start_test)
+	# "退出"按钮原本跳回 main_menu 场景，这里改成回到封面界面
+	var back := screen.find_child("BackBtn", true, false) as BaseButton
+	if back != null:
+		for conn in back.pressed.get_connections():
+			back.pressed.disconnect(conn["callable"])
+		back.pressed.connect(_show_main_menu)
+
+
+## 替换整块 UI 层（封面 / 选关共用），返回新界面根节点。
+func _swap_ui(scene: PackedScene) -> Control:
+	if is_instance_valid(_ui_layer):
+		_ui_layer.queue_free()
+		_ui_layer = null
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.name = "StartScreenLayer"
+	_ui_layer.layer = 10 # 盖在游戏世界与 HUD 之上
+	add_child(_ui_layer)
+	var screen := scene.instantiate() as Control
+	_ui_layer.add_child(screen)
+	return screen
+
+
+## 点关卡图标后：收起选关界面，按原来的方式搭背景、地形、玩家、敌人和 HUD。
+func _start_test() -> void:
+	if _world_started:
+		return
+	_world_started = true
+	if is_instance_valid(_ui_layer):
+		_ui_layer.queue_free()
+		_ui_layer = null
+
+	_build_background()
 	_build_hud()
 
 	# 使用关卡原场景实例，不对地形节点或碰撞层做运行时修正。
@@ -40,6 +127,8 @@ func _ready() -> void:
 	player.add_to_group("players")
 	player.health_changed.connect(_on_player_health_changed)
 	player.inventory_changed.connect(_on_player_inventory_changed)
+	player.level_changed.connect(_on_player_level_changed)
+	player.notice_requested.connect(_on_player_notice)
 	player.died.connect(_on_player_died)
 	add_child(player)
 
@@ -48,34 +137,240 @@ func _ready() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
 	camera.offset = Vector2(0.0, -80.0)
-	camera.limit_left = 0
-	camera.limit_top = -560
-	camera.limit_right = 6528
-	camera.limit_bottom = 864
+	camera.zoom = Vector2(0.85, 0.85) # 稍微拉远：单屏视野约放大 1.18 倍，人物视觉略小但更易观察走位
+	# limit 限制的是"屏幕边缘"（含 offset 后的屏幕中心被夹在 limit 内圈）。
+	# 实测 level_forest 内容包围盒：x -500~6619、y -311~1163（含贴图），
+	# 视口 640x360（半宽320/半高180），offset 上移 80。
+	# 左/右/下限取内容边界：站在最左（x≈-407）/最右（x≈6550）/最底时人物不再被推出画面，
+	# 地图边缘内容也不再被裁掉；上限保持 -900：顶层平台脚底 y=-560，
+	# 人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
+	camera.limit_left = -500
+	camera.limit_top = -900
+	camera.limit_right = 6620
+	camera.limit_bottom = 1300
 	player.add_child(camera)
 	camera.make_current()
 
 	enemy = SPORE_SCENE.instantiate() as SporeEnemy
 	enemy.name = "SporeEnemy"
-	enemy.position = Vector2(430.0, 272.0) # 与玩家同处森林第一段地面
+	enemy.position = Vector2(1450.0, 272.0) # F05 地面（x1280~1680），离开局地面 F01 隔了两段
 	enemy.drop_requested.connect(drop_spawner.spawn)
 	add_child(enemy)
 
 	slime = SLIME_SCENE.instantiate() as SlimeEnemy
 	slime.name = "SlimeEnemy"
-	slime.position = Vector2(800.0, 256.0) # 森林第一段连续地面 F02，顶面 y=272
+	slime.position = Vector2(1800.0, 256.0) # F06 地面（x1680~1920），顶面 y=272
 	slime.drop_requested.connect(drop_spawner.spawn)
 	add_child(slime)
 
+	# 固定放置的苔藓敌人只生成一次；随机刷怪类型中不包含苔藓敌人。
+	pet_moss = PET_MOSS_SCENE.instantiate() as PetMossEnemy
+	pet_moss.name = "PetMossEnemy"
+	pet_moss.position = Vector2(800.0, 256.0) # F02 地面，脚底对齐 y=272
+	pet_moss.drop_requested.connect(drop_spawner.spawn)
+	add_child(pet_moss)
+
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
-	_update_enemy_label()
-	_update_slime_label()
+	var level_info: Dictionary = player.call("get_level_info")
+	_on_player_level_changed(int(level_info["level"]), int(level_info["xp"]), int(level_info["required"]))
+	_update_pet_exp_label()
+	# 等关卡碰撞进入物理空间后再按地面段刷怪。
+	await get_tree().physics_frame
+	_spawn_random_enemies()
 
 
 func _process(_delta: float) -> void:
-	_update_enemy_label()
-	_update_slime_label()
+	if not _world_started:
+		return # 还在选关界面，测试世界尚未生成
+	_update_pet_exp_label()
+
+
+## 在整张地图的地面段上随机撒怪，四种小怪按 i%4 轮换均匀分布。
+func _spawn_random_enemies() -> void:
+	var floors := find_child("Floors", true, false)
+	if floors == null:
+		return
+	# 合并后关卡把地面段写成 Floors/F*、J* 分组（Node2D + StaticBody2D），
+	# 这里按碰撞形状几何收集每个分组的可站立矩形，跳过窄条和竖直墙柱。
+	var spans: Array[Rect2] = []
+	for child in floors.get_children():
+		var rect := _merged_shape_rect(child)
+		if rect.size.x < 120.0 or rect.size.y > 48.0:
+			continue
+		spans.append(rect)
+	if spans.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	# 随机打乱地面段顺序，避免每次测试的敌人分布完全相同。
+	var order: Array[int] = []
+	for i in spans.size():
+		order.append(i)
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := order[i]
+		order[i] = order[j]
+		order[j] = swap
+
+	var placed: Array[Vector2] = []
+	# 固定摆放的怪也算已占用，避免随机补怪和它们叠在一起。
+	if is_instance_valid(enemy):
+		placed.append(enemy.global_position + Vector2(0.0, 32.0))
+	if is_instance_valid(slime):
+		placed.append(slime.global_position + Vector2(0.0, 16.0))
+	if is_instance_valid(pet_moss):
+		placed.append(pet_moss.global_position + Vector2(0.0, 16.0))
+	var spawn_x := player.global_position.x if is_instance_valid(player) else 0.0
+	# 遍历所有可站立地面段，优先让每段至少有一只；长地面段可再补一只，最多 24 只。
+	# 类型按孢子菇/史莱姆/野猪/投手轮换。苔藓敌人仅由 _start_test() 固定生成一次。
+	var type_cursor := 0
+	var placed_count := 0
+	for si in order:
+		if placed_count >= RANDOM_ENEMY_MAX_COUNT:
+			break
+		var span: Rect2 = spans[si]
+		# 出生点所在地面留作安全区，其余地图区域都参与刷怪。
+		if span.position.x <= spawn_x and spawn_x <= span.end.x:
+			continue
+		var segment_count := RANDOM_ENEMIES_PER_SEGMENT
+		if span.size.x >= 560.0:
+			segment_count += 1
+		for _slot in segment_count:
+			if placed_count >= RANDOM_ENEMY_MAX_COUNT:
+				break
+			var spawned := false
+			for _attempt in 40:
+				var x := rng.randf_range(span.position.x + 40.0, span.end.x - 40.0)
+				var ground_y := _probe_ground_y(x, span.position.y)
+				if is_nan(ground_y) or _has_enemy_near(placed, x, ground_y):
+					continue
+				_random_enemy_serial += 1
+				var node := _spawn_random_enemy(x, ground_y, type_cursor)
+				var landed := false
+				for _i in 12:
+					await get_tree().physics_frame
+					if not is_instance_valid(node):
+						break
+					if (node as CharacterBody2D).is_on_floor():
+						landed = true
+						break
+				if not landed:
+					if is_instance_valid(node):
+						node.queue_free()
+					continue
+				placed.append(Vector2(x, ground_y))
+				type_cursor += 1
+				placed_count += 1
+				spawned = true
+				break
+			if not spawned:
+				break
+
+
+func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
+	for other in placed:
+		if absf(other.x - x) < RANDOM_ENEMY_MIN_GAP and absf(other.y - y) < 80.0:
+			return true
+	return false
+
+
+## 合并一个地面分组下所有碰撞形状的全局矩形（无旋转假设，与关卡写法一致）。
+func _merged_shape_rect(group: Node) -> Rect2:
+	var combined := Rect2()
+	var found := false
+	for shape_node in group.find_children("*", "CollisionShape2D", true, false):
+		var cs := shape_node as CollisionShape2D
+		if cs == null or cs.shape == null:
+			continue
+		var size := Vector2.ZERO
+		if cs.shape is RectangleShape2D:
+			size = (cs.shape as RectangleShape2D).size
+		elif cs.shape is CapsuleShape2D:
+			var capsule := cs.shape as CapsuleShape2D
+			size = Vector2(capsule.radius * 2.0, capsule.height)
+		elif cs.shape is CircleShape2D:
+			var circle := cs.shape as CircleShape2D
+			size = Vector2.ONE * circle.radius * 2.0
+		if size == Vector2.ZERO:
+			continue
+		size *= cs.global_scale
+		var rect := Rect2(cs.global_position - size * 0.5, size)
+		combined = rect if not found else combined.merge(rect)
+		found = true
+	return combined
+
+
+## 从地面段表面向下打一条射线，返回真实碰撞面高度；没有地形时返回 NAN。
+## 射程放宽到 240：部分分组的外接矩形顶面高于实际站立面（组内含内嵌几何），短射线会探空。
+func _probe_ground_y(x: float, surface_y: float) -> float:
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(
+		Vector2(x, surface_y - 16.0), Vector2(x, surface_y + 240.0), 3)
+	query.collide_with_areas = false
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return NAN
+	return float(hit["position"].y)
+
+
+## 按类型撒怪：0 孢子菇 / 1 史莱姆 / 2 棘背野猪 / 3 苔蔓投手，脚底统一贴合真实地面。
+## 返回生成的节点，供调用方做落地验证。
+func _spawn_random_enemy(x: float, ground_y: float, type_index: int) -> Node2D:
+	var enemy_node: Node2D
+	match type_index % 4:
+		0:
+			var spore := SPORE_SCENE.instantiate() as SporeEnemy
+			spore.name = "RandomSpore_%02d" % _random_enemy_serial
+			spore.position = Vector2(x, ground_y - 34.0) # 孢子菇碰撞体 64x64，脚底 = 节点 y + 32
+			enemy_node = spore
+		1:
+			var slime_enemy := SLIME_SCENE.instantiate() as SlimeEnemy
+			slime_enemy.name = "RandomSlime_%02d" % _random_enemy_serial
+			slime_enemy.position = Vector2(x, ground_y - 18.0) # 史莱姆碰撞体 32x32，脚底 = 节点 y + 16
+			enemy_node = slime_enemy
+		2:
+			var boar := BOAR_SCENE.instantiate() as BoarEnemy
+			boar.name = "RandomBoar_%02d" % _random_enemy_serial
+			boar.position = Vector2(x, ground_y - 24.0) # 野猪碰撞体 48x48，脚底 = 节点 y + 24
+			enemy_node = boar
+		_:
+			var vine := VINE_SCENE.instantiate() as VineLobberEnemy
+			vine.name = "RandomVine_%02d" % _random_enemy_serial
+			vine.position = Vector2(x, ground_y - 24.0) # 投手碰撞体 48x48，脚底 = 节点 y + 24
+			enemy_node = vine
+	enemy_node.connect("drop_requested", drop_spawner.spawn)
+	add_child(enemy_node)
+	return enemy_node
+
+
+## 测试场景背景：bg_forest_day 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
+func _build_background() -> void:
+	var parallax := ParallaxBackground.new()
+	parallax.name = "TestBackground"
+	parallax.layer = -1 # 压在世界画布下面，地形、角色、掉落物始终盖在背景上
+	parallax.scroll_ignore_camera_zoom = true
+	add_child(parallax)
+
+	var layer := ParallaxLayer.new()
+	layer.name = "BgForestDay"
+	# 0.2 / 0.12：远景色，比地形慢很多，跑动时背景只挪一点点，产生"人在动"的相对位移
+	layer.motion_scale = Vector2(0.2, 0.12)
+	parallax.add_child(layer)
+
+	var sprite := Sprite2D.new()
+	sprite.name = "BgForestDaySprite"
+	sprite.texture = BG_FOREST_DAY
+	sprite.centered = false
+	# 相机横向 scroll 最小为 0（limit_left=0），所以从 x=0 起铺；
+	# 纵向放到 -200，保证镜头跟到最高层/最低层时上下都不露空
+	sprite.position = Vector2(0.0, -200.0)
+	layer.add_child(sprite)
+	# 横向平铺镜像，覆盖整张 6528 宽的地图
+	layer.motion_mirroring = Vector2(float(BG_FOREST_DAY.get_width()), 0.0)
+
 
 
 func _build_hud() -> void:
@@ -96,10 +391,9 @@ func _build_hud() -> void:
 	rows.add_child(hp_label)
 	xp_label = Label.new()
 	rows.add_child(xp_label)
-	enemy_label = Label.new()
-	rows.add_child(enemy_label)
-	slime_label = Label.new()
-	rows.add_child(slime_label)
+	pet_exp_label = Label.new()
+	rows.add_child(pet_exp_label)
+
 
 	restart_panel = PanelContainer.new()
 	restart_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -130,25 +424,74 @@ func _on_player_died() -> void:
 	restart_button.grab_focus()
 
 
-func _update_enemy_label() -> void:
-	if not is_instance_valid(enemy):
-		enemy_label.text = "孢子菇：已击败"
-	elif enemy.is_queued_for_deletion():
-		enemy_label.text = "孢子菇：已击败"
+func _update_pet_exp_label() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(pet_exp_label):
+		return
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null or not manager.has_method("get_exp_info"):
+		pet_exp_label.text = "灵宠经验：—"
+		return
+	var info: Dictionary = manager.call("get_exp_info")
+	if bool(info["maxed"]):
+		pet_exp_label.text = "灵宠经验：MAX（阶段 3）"
 	else:
-		enemy_label.text = "孢子菇生命值：%d / %d" % [enemy.hp, enemy.max_hp]
-
-
-func _update_slime_label() -> void:
-	if not is_instance_valid(slime) or slime.is_queued_for_deletion():
-		slime_label.text = "史莱姆：已击败"
-	else:
-		slime_label.text = "史莱姆生命值：%d / %d" % [slime.hp, slime.max_hp]
+		pet_exp_label.text = "灵宠经验：%d / %d（阶段 %d）" % [info["exp"], info["required"], info["stage"]]
 
 
 func _on_player_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
-	if is_instance_valid(xp_label):
-		xp_label.text = "经验：%d" % xp
+	_player_xp = xp
+	_refresh_xp_label()
+
+
+func _on_player_level_changed(level: int, xp: int, xp_required: int) -> void:
+	_player_level = level
+	_player_xp = xp
+	_player_xp_required = xp_required
+	_refresh_xp_label()
+
+
+func _refresh_xp_label() -> void:
+	if not is_instance_valid(xp_label):
+		return
+	if _player_xp_required <= 0:
+		xp_label.text = "Lv.%d 经验：已满级" % _player_level
+		return
+	xp_label.text = "Lv.%d 经验：%d / %d" % [_player_level, _player_xp, _player_xp_required]
+
+
+## HUD 不再显示提示文字（拾取/调试提示），改为打到控制台，避免反馈丢失。
+func _on_player_notice(message: String) -> void:
+	print("[提示] ", message)
+
+
+## 调试键（仅测试场景，不属于正式设定）：P 直接给宠物 +50 经验，便于快速验收进化。
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode != KEY_P and key.physical_keycode != KEY_P:
+		return
+	_debug_add_pet_exp()
+
+
+func _debug_add_pet_exp() -> void:
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null or not manager.has_method("add_pet_exp"):
+		return
+	if not is_instance_valid(manager.get("active_pet")):
+		_on_player_notice("调试：先拾取宠物蛋并按 E 孵化")
+		return
+	var stage_before := int(manager.get("pet_stage"))
+	manager.call("add_pet_exp", 50)
+	var info: Dictionary = manager.call("get_exp_info")
+	if int(info["stage"]) > stage_before:
+		_on_player_notice("调试：宠物进化为阶段 %d（经验已清零）" % int(info["stage"]))
+	elif bool(info["maxed"]):
+		_on_player_notice("调试：宠物已满级")
+	else:
+		_on_player_notice("调试：宠物 +50 经验（%d / %d，阶段 %d）" % [info["exp"], info["required"], info["stage"]])
 
 
 func _restart_test() -> void:
