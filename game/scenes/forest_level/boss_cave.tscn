@@ -32,6 +32,7 @@ position = Vector2(48, 240)
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1265704299]
 position = Vector2(480, 96)
+scale = Vector2(0.9, 0.9)
 texture = ExtResource("1_urt3d")
 
 [node name="Floors" type="Node2D" parent="." unique_id=407300347]
