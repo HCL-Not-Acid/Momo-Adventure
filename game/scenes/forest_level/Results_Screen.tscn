@@ -1,3 +1,10 @@
 [gd_scene format=3 uid="uid://dhkp3vprp7m20"]
 
+[ext_resource type="Texture2D" uid="uid://bg0dl482mr6kt" path="res://assets/ui/ui_victory_badge.png" id="1_sno4g"]
+
 [node name="ResultsScreen" type="Node2D" unique_id=575076012]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1177490250]
+position = Vector2(320, 176)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("1_sno4g")
