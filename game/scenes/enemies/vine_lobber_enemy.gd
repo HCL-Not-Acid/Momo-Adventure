@@ -61,11 +61,17 @@ var _anim_time: float = 0.0
 var _alive: bool = true
 var _facing: float = 1.0     # 素材默认朝右
 
+const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+
 func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
 	add_to_group("attack_targets")
 	_play("idle")
+	# 头顶血条（与 Boss 血条同款，宽度随本体尺寸：48 宽体 → 56px）
+	var bar := HP_BAR_SCRIPT.new()
+	bar.setup(56.0, FOOT_OFFSET)
+	add_child(bar)
 
 func _physics_process(delta: float) -> void:
 	_advance_anim(delta)

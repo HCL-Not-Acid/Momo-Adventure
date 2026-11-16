@@ -79,6 +79,8 @@ var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 
+const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+
 func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
@@ -86,6 +88,10 @@ func _ready() -> void:
 	hit_box.body_entered.connect(_on_hit_body_entered)
 	_set_hitbox(false)
 	_play("idle")
+	# 头顶血条（与 Boss 血条同款，宽度随本体尺寸：48 宽体 → 56px）
+	var bar := HP_BAR_SCRIPT.new()
+	bar.setup(56.0, FOOT_OFFSET)
+	add_child(bar)
 
 func _physics_process(delta: float) -> void:
 	# 死亡后只推进动画帧（_alive 已 false，移动/伤害/状态机全部跳过），

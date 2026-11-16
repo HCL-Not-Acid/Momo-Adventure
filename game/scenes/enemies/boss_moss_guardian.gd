@@ -54,7 +54,7 @@ enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var slam_damage: int = 10        # Boss 单次伤害 10
 @export var sweep_damage: int = 10       # 横扫伤害
 @export var spikes_damage: int = 10      # 地刺伤害（每根）
-@export var engage_distance: float = 96.0   # 停步距离 stop_distance：贴到 96px 就停（砸地 130 / 横扫 105 都罩得住玩家身体）
+@export var engage_distance: float = 48.0   # 停步距离：贴到 48px（≈本体半宽，几乎贴脸）才停（砸地 130 / 横扫 105 都罩得住玩家身体）
 @export var melee_distance: float = 160.0   # P1/P2/P3 近战距离带上限
 @export var cast_distance: float = 240.0    # P5/P6 组合技的距离线
 @export var slam_radius: float = 130.0      # 砸地爆炸半径（以 Boss 脚底为圆心）
@@ -74,23 +74,23 @@ enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var dash_speed: float = 200.0    # 前冲速度（0.35s ≈ 70px，结束立即锁速）
 @export var sweep_windup: float = 0.30   # 横扫起手时长（补偿无地面预警，命中 0.40s）
 @export var sweep_total: float = 0.77    # 横扫全程
-# REST 分级硬直（基准值，实际取基准±幅度随机；二阶段 -0.2s）
-@export var rest_sweep: float = 1.45     # 横扫后 1.3~1.6
-@export var rest_slam: float = 1.7       # 砸地/前冲砸地后 1.5~1.9
-@export var rest_combo: float = 1.8      # 组合技收尾 1.6~2.0
-@export var observe_min: float = 1.0     # OBSERVE 观察窗口（站定）
-@export var observe_max: float = 1.3
+# REST 分级硬直（基准值，实际取基准±幅度随机；二阶段 -0.2s）——已缩短，出招节奏更快
+@export var rest_sweep: float = 0.8      # 横扫后 0.65~0.95
+@export var rest_slam: float = 0.9       # 砸地/前冲砸地后 0.7~1.1
+@export var rest_combo: float = 1.0      # 组合技收尾 0.8~1.2
+@export var observe_min: float = 0.5     # OBSERVE 观察窗口（站定）
+@export var observe_max: float = 0.7
 @export var observe_forced: float = 0.3  # 冷却全空时的强制观察（重选）
 @export var think_after_hurt: float = 0.2 # 受击硬直结束后回 OBSERVE 的最短间隔
-# Pattern 独立冷却
-@export var cd_p1: float = 3.0
-@export var cd_p2: float = 3.0
-@export var cd_p3: float = 6.0
-@export var cd_p4: float = 6.0
-@export var cd_p5: float = 6.0
-@export var cd_p6: float = 5.5
-@export var cd_p7: float = 5.0
-@export var cd_p8: float = 12.0
+# Pattern 独立冷却（缩短一半，让 Boss 连招更频繁）
+@export var cd_p1: float = 1.5
+@export var cd_p2: float = 1.5
+@export var cd_p3: float = 3.0
+@export var cd_p4: float = 3.0
+@export var cd_p5: float = 3.0
+@export var cd_p6: float = 2.75
+@export var cd_p7: float = 2.5
+@export var cd_p8: float = 6.0
 @export var combo_lock_time: float = 3.0  # 开局保护：撞见玩家后前 3s 不出 P6 地刺组合
 @export var phase2_hp: int = 75
 
@@ -156,20 +156,11 @@ const OFFSET_CAST: Array = [2.9, 12.9, 11.9, 8.9, 1.4]
 const DEATH_FRAME_TIME := 0.14
 
 # --- 头顶血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
-# 只有一张"满血整图"（红填充+两端深色圆角边框合在一起），做法是两层同图叠加：
-#   底轨 = 满血图压暗（空槽），两端圆角边框任何血量下都完整；
-#   填充 = 同图按 current/max 从左侧裁切 region（centered=false 左对齐），掉血从右往左缩短。
-# 挂在 Boss 根节点下：跟随移动；Boss 转向只改 sprite.flip_h、根节点不翻转不缩放，
-# 所以血条不会镜像也不会被缩放；纯 Sprite2D 无碰撞，不挡碰撞箱。
-const BAR_TEX := preload("res://assets/ui/ui_boss_bar_frame.png")
-const BAR_SCALE := 0.12                          # 1207×83 → 约 145×10px
-const BAR_POS := Vector2(0, -78)                 # 血条中心：头顶（-48）再抬高约 30px
-# 满血图内的像素范围（分析图得出）：内容 x 4..1202，红色填充 x 11..1194
-const BAR_FILL_L := 11
-const BAR_FILL_R := 1194
-const BAR_HEIGHT := 78   # 裁到 78 行：图最底部 y=78 整行是白色像素（白边来源），切掉不画
+# v2：纯 Control 双 ProgressBar 实现（TrailBar 残影 + FillBar 实血），
+# 不引入任何图片素材；刻度线/50% 亮线/菱形用 _draw()，两阶段与低血表现全部内置。
+const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
 
-var _bar_fill: Sprite2D = null                   # 红色填充层（region 裁切）
+var _hp_bar = null                               # BossHpBar 实例（血条根 Control）
 
 # --- 出招预警圈（boss_warn_ground.png 扁椭圆，只有砸地有，横扫无地面预警）---
 # 预警画在地面上（低于本体绘制）；alpha 0.35~0.75 正弦呼吸，周期 0.7s 渐快至 0.45s（禁止高频闪烁）。
@@ -201,50 +192,15 @@ func _ready() -> void:
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
 	_build_warnings()
-	_build_hp_bar()
-	health_changed.connect(_on_hp_bar_health_changed)
+	# 头顶血条 v2（纯 Control：TrailBar/FillBar/刻度线/两阶段表现，见 scenes/enemies/boss_hp_bar.gd）
+	_hp_bar = BOSS_BAR_SCRIPT.new()
+	_hp_bar.position = Vector2(-72.5, -95.0)     # 145 宽居中（恢复原版尺寸）：头顶（-48）上方
+	add_child(_hp_bar)
+	_hp_bar.update_hp(hp, max_hp)
+	health_changed.connect(_hp_bar.update_hp)
 	for id: String in PAT_WEIGHTS:
 		_pat_cd[id] = 0.0
 	print("[苔林遗迹守卫 %s] 苏醒（HP %d，两阶段，Pattern 制状态机）" % [name, max_hp])
-
-## --- 头顶血条 ---
-## 组装：HPBar 容器（居中、在头顶上方）+ 压暗底轨 + 左对齐的红色填充
-func _build_hp_bar() -> void:
-	var bar := Node2D.new()
-	bar.name = "HPBar"
-	bar.z_index = 20                       # 盖在 Boss 与弹幕之上
-	bar.position = BAR_POS + Vector2(-BAR_TEX.get_width() * BAR_SCALE * 0.5, 0)
-	bar.scale = Vector2(BAR_SCALE, BAR_SCALE)
-	add_child(bar)
-	var track := Sprite2D.new()
-	track.name = "Track"
-	track.texture = BAR_TEX
-	track.centered = false
-	track.region_enabled = true            # 同样裁掉底部白边行，两层保持逐像素对齐
-	track.region_rect = Rect2(0, 0, BAR_TEX.get_width(), BAR_HEIGHT)
-	track.modulate = Color(0.25, 0.18, 0.18, 0.95)   # 压暗 = 空槽底色
-	bar.add_child(track)
-	_bar_fill = Sprite2D.new()
-	_bar_fill.name = "Fill"
-	_bar_fill.texture = BAR_TEX
-	_bar_fill.centered = false             # 裁切缩短时左端锚点不动 → 从右往左缩
-	_bar_fill.region_enabled = true
-	bar.add_child(_bar_fill)
-	_update_hp_bar(1.0)
-
-## 血量信号 → 比例（血条不自己存血量，只按 hp/max_hp 显示）
-func _on_hp_bar_health_changed(cur_hp: int, cur_max: int) -> void:
-	_update_hp_bar(float(cur_hp) / float(maxi(cur_max, 1)))
-
-func _update_hp_bar(frac: float) -> void:
-	if _bar_fill == null:
-		return
-	frac = clampf(frac, 0.0, 1.0)
-	# 可见宽度 = 左边框(固定) + 红色填充段 × 比例：填充按比例从右往左缩短，
-	# 裁切不压扁、不变形；两端圆角由底轨层保证永远完整
-	var span := float(BAR_FILL_R + 1 - BAR_FILL_L)
-	var w := roundf(float(BAR_FILL_L) + span * frac)
-	_bar_fill.region_rect = Rect2(0, 0, w, BAR_HEIGHT)
 
 ## --- 出招预警圈 ---
 ## 画在地面上：节点插到子节点最前（先于本体 Sprite 绘制 → 在地面之上、Boss 本体之下）。
@@ -379,10 +335,13 @@ func _physics_process(delta: float) -> void:
 					_enter_think(observe_forced if _force_short_think else randf_range(observe_min, observe_max))
 					_force_short_think = false
 		State.THINK:
-			# OBSERVE 观察窗口 1.0~1.3s：站定不动（x 锁死），结束立刻选招 + 出招
+			# OBSERVE 观察窗口 0.5~0.7s：站定不动（x 锁死），结束立刻选招 + 出招；
+			# 玩家拉开距离（超出近战带上限）就不站着干等，回 CHASE 继续贴近
 			_play_anim("idle")
 			if p == null:
 				_enter_idle(0.4)
+			elif absf(p.global_position.x - global_position.x) > melee_distance:
+				_enter_chase()
 			elif _state_timer >= _think_total:
 				if not _pending.is_empty():
 					_run_next_step()     # 假动作等中途步骤 → 直接执行下一步
@@ -864,6 +823,7 @@ func _enter_phase2() -> void:
 	_play_anim("phase")      # 熔岩发光 5 帧，loop=false
 	phase_changed.emit(2)
 	_clear_bullets()
+	_start_cam_shake(0.6)    # 界面震荡：抖玩家相机，配合血条变色/闪白
 	print("[苔林遗迹守卫 %s] 血量过半，进入二阶段（无敌 1.5s，清弹幕，硬直-0.2s，速度+15%%）" % name)
 
 ## --- 死亡 ---
