@@ -2,10 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="1_dptgl"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
-[ext_resource type="Texture2D" uid="uid://osurjsw1q8wp" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
-[ext_resource type="Texture2D" uid="uid://becvea6b54ha0" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
+[ext_resource type="Texture2D" uid="uid://bcp52c82wpof6" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
+[ext_resource type="Texture2D" uid="uid://djeit1qe24oas" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
@@ -21,40 +22,40 @@ size = Vector2(128, 128)
 size = Vector2(96, 128)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w5fb7"]
-size = Vector2(640, 16)
+size = Vector2(640, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc002"]
-size = Vector2(848, 16)
+size = Vector2(848, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_64ykx"]
-size = Vector2(160, 16)
+size = Vector2(160, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_o8c3q"]
-size = Vector2(160, 16)
+size = Vector2(160, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc004"]
-size = Vector2(400, 16)
+size = Vector2(400, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc005"]
-size = Vector2(240, 16)
+size = Vector2(240, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc006"]
-size = Vector2(160, 16)
+size = Vector2(160, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc026"]
 size = Vector2(432, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc009"]
-size = Vector2(1280, 16)
+size = Vector2(1280, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc010"]
-size = Vector2(512, 16)
+size = Vector2(512, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc011"]
-size = Vector2(656, 16)
+size = Vector2(656, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jqewr"]
-size = Vector2(976, 16)
+size = Vector2(976, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ilv7j"]
 size = Vector2(720, 16)
@@ -301,7 +302,7 @@ position = Vector2(-368.3, 285)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F01/StaticBody2D" unique_id=2116520535]
-position = Vector2(-96, 280)
+position = Vector2(-96, 288)
 shape = SubResource("RectangleShape2D_w5fb7")
 
 [node name="F02" type="Node2D" parent="Test_Collision/Floors" unique_id=295757367]
@@ -317,7 +318,7 @@ scale = Vector2(0.23, 0.16)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F02/StaticBody2D" unique_id=591394215]
-position = Vector2(536, 280)
+position = Vector2(536, 288)
 shape = SubResource("RectangleShape2D_tc002")
 
 [node name="F03" type="Node2D" parent="Test_Collision/Floors" unique_id=2093900944]
@@ -334,7 +335,7 @@ scale = Vector2(0.23, 0.16)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F03/StaticBody2D" unique_id=243521056]
-position = Vector2(1040, 280)
+position = Vector2(1040, 288)
 shape = SubResource("RectangleShape2D_64ykx")
 
 [node name="F04" type="Node2D" parent="Test_Collision/Floors" unique_id=587488281]
@@ -347,7 +348,7 @@ scale = Vector2(0.23, 0.16)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F04/StaticBody2D" unique_id=711988389]
-position = Vector2(1200, 280)
+position = Vector2(1200, 288)
 shape = SubResource("RectangleShape2D_o8c3q")
 
 [node name="F05" type="Node2D" parent="Test_Collision/Floors" unique_id=1889010867]
@@ -372,7 +373,7 @@ scale = Vector2(0.23, 0.16)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F05/StaticBody2D" unique_id=1075679654]
-position = Vector2(1480, 280)
+position = Vector2(1480, 288)
 shape = SubResource("RectangleShape2D_tc004")
 
 [node name="F06" type="Node2D" parent="Test_Collision/Floors" unique_id=2121328024]
@@ -381,7 +382,7 @@ shape = SubResource("RectangleShape2D_tc004")
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F06/StaticBody2D" unique_id=91932282]
-position = Vector2(1800, 280)
+position = Vector2(1800, 288)
 shape = SubResource("RectangleShape2D_tc005")
 
 [node name="F07" type="Node2D" parent="Test_Collision/Floors" unique_id=1206845375]
@@ -390,7 +391,7 @@ shape = SubResource("RectangleShape2D_tc005")
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F07/StaticBody2D" unique_id=282949900]
-position = Vector2(2000, 280)
+position = Vector2(2000, 288)
 shape = SubResource("RectangleShape2D_tc006")
 
 [node name="FloorMid" parent="Test_Collision/Floors/F07" unique_id=914276276 instance=ExtResource("11_njreo")]
@@ -512,7 +513,7 @@ position = Vector2(3310, 680)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F10/StaticBody2D" unique_id=1648520085]
-position = Vector2(2904, 680)
+position = Vector2(2904, 688)
 shape = SubResource("RectangleShape2D_tc002")
 
 [node name="F11" type="Node2D" parent="Test_Collision/Floors" unique_id=407610934]
@@ -633,7 +634,7 @@ scale = Vector2(0.24, 0.1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F11/StaticBody2D" unique_id=1997355931]
-position = Vector2(3120, 1096)
+position = Vector2(3120, 1104)
 shape = SubResource("RectangleShape2D_tc009")
 
 [node name="F12" type="Node2D" parent="Test_Collision/Floors" unique_id=288257101]
@@ -692,7 +693,7 @@ position = Vector2(4192, 856)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F12/StaticBody2D" unique_id=1861482478]
-position = Vector2(3952, 856)
+position = Vector2(3952, 864)
 shape = SubResource("RectangleShape2D_tc010")
 
 [node name="F13" type="Node2D" parent="Test_Collision/Floors" unique_id=896489007]
@@ -722,7 +723,7 @@ position = Vector2(4756, 280)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F13/StaticBody2D" unique_id=1146157155]
-position = Vector2(4488, 280)
+position = Vector2(4488, 288)
 shape = SubResource("RectangleShape2D_tc011")
 
 [node name="F14" type="Node2D" parent="Test_Collision/Floors" unique_id=773461216]
@@ -774,7 +775,7 @@ position = Vector2(6256, 12)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F14/StaticBody2D" unique_id=1670149590]
-position = Vector2(5272, 8)
+position = Vector2(5272, 16)
 shape = SubResource("RectangleShape2D_jqewr")
 
 [node name="F18" type="Node2D" parent="Test_Collision/Floors" unique_id=19306868]
@@ -1880,3 +1881,10 @@ position = Vector2(4160, 744)
 
 [node name="11_3" parent="Test_Collision/LadderMarkers/M11" unique_id=231412120 instance=ExtResource("1_e5e1o")]
 position = Vector2(4160, 776)
+
+[node name="Player" type="Node2D" parent="." unique_id=591611833]
+
+[node name="Player" parent="Player" unique_id=1552235572 instance=ExtResource("2_sks2j")]
+position = Vector2(32, 240)
+
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=877736842]
