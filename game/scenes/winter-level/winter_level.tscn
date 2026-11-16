@@ -1,0 +1,893 @@
+[gd_scene format=3 uid="uid://cyw3k340u2are"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_ifmpw"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb01"]
+size = Vector2(1280, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xd0rm"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb02"]
+size = Vector2(512, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb03"]
+size = Vector2(576, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ifmpw"]
+size = Vector2(448, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb04"]
+size = Vector2(640, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb05"]
+size = Vector2(128, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb06"]
+size = Vector2(96, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ignfr"]
+size = Vector2(1024, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb10"]
+size = Vector2(464, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb11"]
+size = Vector2(144, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb09"]
+size = Vector2(64, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bp02"]
+size = Vector2(80, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex01"]
+size = Vector2(192, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i8c5i"]
+size = Vector2(400, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex02"]
+size = Vector2(864, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex03"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb13"]
+size = Vector2(160, 16)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_444n0"]
+a = Vector2(64, 0)
+b = Vector2(0, 48)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_xd0rm"]
+b = Vector2(64, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_35tmf"]
+size = Vector2(196, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
+size = Vector2(16, 320)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb17"]
+size = Vector2(16, 624)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl01"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl02"]
+b = Vector2(-64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl03"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl04"]
+b = Vector2(-64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl05"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl06"]
+b = Vector2(-64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl07"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl08"]
+b = Vector2(-64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl09"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl10"]
+b = Vector2(-64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl11"]
+b = Vector2(64, -32)
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl12"]
+b = Vector2(-64, -32)
+
+[node name="WinterLevel" type="Node2D" unique_id=2040196073]
+
+[node name="Floors" type="Node2D" parent="." unique_id=180903468]
+
+[node name="F01" type="StaticBody2D" parent="Floors" unique_id=310000101]
+position = Vector2(0, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F01" type="CollisionShape2D" parent="Floors/F01" unique_id=310000102]
+shape = SubResource("RectangleShape2D_gb01")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F01" unique_id=310000103]
+offset_left = -640.0
+offset_top = -8.0
+offset_right = 640.0
+offset_bottom = 8.0
+
+[node name="F02" type="StaticBody2D" parent="Floors" unique_id=310000104]
+position = Vector2(960, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F02" type="CollisionShape2D" parent="Floors/F02" unique_id=310000105]
+shape = SubResource("RectangleShape2D_xd0rm")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F02" unique_id=310000106]
+offset_left = -320.0
+offset_top = -8.0
+offset_right = 320.0
+offset_bottom = 8.0
+
+[node name="F03" type="StaticBody2D" parent="Floors" unique_id=310000107]
+position = Vector2(1536, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F03" type="CollisionShape2D" parent="Floors/F03" unique_id=310000108]
+shape = SubResource("RectangleShape2D_gb02")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F03" unique_id=310000109]
+offset_left = -256.0
+offset_top = -8.0
+offset_right = 256.0
+offset_bottom = 8.0
+
+[node name="F04" type="StaticBody2D" parent="Floors" unique_id=310000110]
+position = Vector2(2080, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F04" type="CollisionShape2D" parent="Floors/F04" unique_id=310000111]
+shape = SubResource("RectangleShape2D_gb03")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F04" unique_id=310000112]
+offset_left = -288.0
+offset_top = -8.0
+offset_right = 288.0
+offset_bottom = 8.0
+
+[node name="F05" type="StaticBody2D" parent="Floors" unique_id=310000113]
+position = Vector2(2592, 264)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F05" type="CollisionShape2D" parent="Floors/F05" unique_id=310000114]
+shape = SubResource("RectangleShape2D_ifmpw")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F05" unique_id=310000115]
+offset_left = -224.0
+offset_top = -24.0
+offset_right = 224.0
+offset_bottom = 40.0
+
+[node name="F06" type="StaticBody2D" parent="Floors" unique_id=310000116]
+position = Vector2(3104, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F06" type="CollisionShape2D" parent="Floors/F06" unique_id=310000117]
+shape = SubResource("RectangleShape2D_gb03")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F06" unique_id=310000118]
+offset_left = -288.0
+offset_top = -8.0
+offset_right = 288.0
+offset_bottom = 8.0
+
+[node name="F07" type="StaticBody2D" parent="Floors" unique_id=310000119]
+position = Vector2(3840, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F07" type="CollisionShape2D" parent="Floors/F07" unique_id=310000120]
+shape = SubResource("RectangleShape2D_gb04")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F07" unique_id=310000121]
+offset_left = -320.0
+offset_top = -8.0
+offset_right = 320.0
+offset_bottom = 8.0
+
+[node name="F08" type="StaticBody2D" parent="Floors" unique_id=310000122]
+position = Vector2(3456, 216)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F08" type="CollisionShape2D" parent="Floors/F08" unique_id=310000123]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F08" unique_id=310000124]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F09" type="StaticBody2D" parent="Floors" unique_id=310000125]
+position = Vector2(3680, 184)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F09" type="CollisionShape2D" parent="Floors/F09" unique_id=310000126]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F09" unique_id=310000127]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F10" type="StaticBody2D" parent="Floors" unique_id=310000128]
+position = Vector2(3920, 232)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F10" type="CollisionShape2D" parent="Floors/F10" unique_id=310000129]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F10" unique_id=310000130]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F11" type="StaticBody2D" parent="Floors" unique_id=310000131]
+position = Vector2(4160, 184)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F11" type="CollisionShape2D" parent="Floors/F11" unique_id=310000132]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F11" unique_id=310000133]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F12" type="StaticBody2D" parent="Floors" unique_id=310000134]
+position = Vector2(4416, 196)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F12" type="CollisionShape2D" parent="Floors/F12" unique_id=310000135]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F12" unique_id=310000136]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F13" type="StaticBody2D" parent="Floors" unique_id=310000137]
+position = Vector2(4688, 196)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F13" type="CollisionShape2D" parent="Floors/F13" unique_id=310000138]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F13" unique_id=310000139]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F16" type="StaticBody2D" parent="Floors" unique_id=2138594248]
+position = Vector2(6912, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F15" type="CollisionShape2D" parent="Floors/F16" unique_id=1134027731]
+shape = SubResource("RectangleShape2D_ignfr")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F16" unique_id=2078434106]
+offset_left = -512.0
+offset_top = -8.0
+offset_right = 512.0
+offset_bottom = 8.0
+
+[node name="F18" type="StaticBody2D" parent="Floors" unique_id=310000152]
+position = Vector2(6168, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F18" type="CollisionShape2D" parent="Floors/F18" unique_id=310000153]
+shape = SubResource("RectangleShape2D_gb10")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F18" unique_id=310000154]
+offset_left = -232.0
+offset_top = -8.0
+offset_right = 232.0
+offset_bottom = 8.0
+
+[node name="F19" type="StaticBody2D" parent="Floors" unique_id=310000155]
+position = Vector2(312, 160)
+collision_layer = 2
+metadata/winter_level_generated = true
+metadata/is_ice = false
+
+[node name="F19" type="CollisionShape2D" parent="Floors/F19" unique_id=310000156]
+shape = SubResource("RectangleShape2D_gb11")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F19" unique_id=310000157]
+offset_left = -72.0
+offset_top = -8.0
+offset_right = 72.0
+offset_bottom = 8.0
+
+[node name="F21" type="StaticBody2D" parent="Floors" unique_id=310000197]
+position = Vector2(1280, 184)
+collision_layer = 2
+metadata/winter_level_bonus_platform = true
+metadata/is_ice = false
+
+[node name="F21" type="CollisionShape2D" parent="Floors/F21" unique_id=310000198]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F21" unique_id=310000199]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F22" type="StaticBody2D" parent="Floors" unique_id=310000200]
+position = Vector2(1456, 152)
+collision_layer = 2
+metadata/winter_level_bonus_platform = true
+metadata/is_ice = false
+
+[node name="F22" type="CollisionShape2D" parent="Floors/F22" unique_id=310000201]
+shape = SubResource("RectangleShape2D_gb09")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F22" unique_id=310000202]
+offset_left = -32.0
+offset_top = -8.0
+offset_right = 32.0
+offset_bottom = 8.0
+
+[node name="F23" type="StaticBody2D" parent="Floors" unique_id=310000203]
+position = Vector2(2176, 184)
+collision_layer = 2
+metadata/winter_level_bonus_platform = true
+metadata/is_ice = false
+
+[node name="F23" type="CollisionShape2D" parent="Floors/F23" unique_id=310000204]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F23" unique_id=310000205]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F24" type="StaticBody2D" parent="Floors" unique_id=310000206]
+position = Vector2(2712, 152)
+collision_layer = 2
+metadata/winter_level_bonus_platform = true
+metadata/is_ice = false
+
+[node name="F24" type="CollisionShape2D" parent="Floors/F24" unique_id=310000207]
+shape = SubResource("RectangleShape2D_bp02")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F24" unique_id=310000208]
+offset_left = -40.0
+offset_top = -8.0
+offset_right = 40.0
+offset_bottom = 8.0
+
+[node name="F27" type="StaticBody2D" parent="Floors" unique_id=310000242]
+position = Vector2(3456, 296)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F27" type="CollisionShape2D" parent="Floors/F27" unique_id=310000243]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F27" unique_id=310000244]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F28" type="StaticBody2D" parent="Floors" unique_id=310000245]
+position = Vector2(4256, 296)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F28" type="CollisionShape2D" parent="Floors/F28" unique_id=310000246]
+shape = SubResource("RectangleShape2D_ex01")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F28" unique_id=310000247]
+offset_left = -96.0
+offset_top = -8.0
+offset_right = 96.0
+offset_bottom = 8.0
+
+[node name="F29" type="StaticBody2D" parent="Floors" unique_id=310000248]
+position = Vector2(4552, 296)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F29" type="CollisionShape2D" parent="Floors/F29" unique_id=310000249]
+shape = SubResource("RectangleShape2D_i8c5i")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F29" unique_id=310000250]
+offset_left = -200.0
+offset_top = -8.0
+offset_right = 200.0
+offset_bottom = 8.0
+
+[node name="F30" type="StaticBody2D" parent="Floors" unique_id=310000251]
+position = Vector2(5328, 296)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F30" type="CollisionShape2D" parent="Floors/F30" unique_id=310000252]
+shape = SubResource("RectangleShape2D_ex02")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F30" unique_id=310000253]
+offset_left = -432.0
+offset_top = -8.0
+offset_right = 432.0
+offset_bottom = 8.0
+
+[node name="F31" type="StaticBody2D" parent="Floors" unique_id=310000254]
+position = Vector2(5928, 296)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F31" type="CollisionShape2D" parent="Floors/F31" unique_id=310000255]
+shape = SubResource("RectangleShape2D_ex03")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F31" unique_id=310000256]
+offset_left = -8.0
+offset_top = -8.0
+offset_right = 8.0
+offset_bottom = 8.0
+
+[node name="F32" type="StaticBody2D" parent="Floors" unique_id=310000257]
+position = Vector2(800, 184)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F32" type="CollisionShape2D" parent="Floors/F32" unique_id=310000258]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F32" unique_id=310000259]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F33" type="StaticBody2D" parent="Floors" unique_id=310000260]
+position = Vector2(1024, 168)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F33" type="CollisionShape2D" parent="Floors/F33" unique_id=310000261]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F33" unique_id=310000262]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F34" type="StaticBody2D" parent="Floors" unique_id=310000263]
+position = Vector2(1952, 184)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F34" type="CollisionShape2D" parent="Floors/F34" unique_id=310000264]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F34" unique_id=310000265]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F35" type="StaticBody2D" parent="Floors" unique_id=310000266]
+position = Vector2(5088, 192)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F35" type="CollisionShape2D" parent="Floors/F35" unique_id=310000267]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F35" unique_id=310000268]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F37" type="StaticBody2D" parent="Floors" unique_id=310000272]
+position = Vector2(5504, 176)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F37" type="CollisionShape2D" parent="Floors/F37" unique_id=310000273]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F37" unique_id=310000274]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F38" type="StaticBody2D" parent="Floors" unique_id=310000275]
+position = Vector2(6032, 192)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F38" type="CollisionShape2D" parent="Floors/F38" unique_id=310000276]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F38" unique_id=310000277]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F39" type="StaticBody2D" parent="Floors" unique_id=310000278]
+position = Vector2(6592, 176)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F39" type="CollisionShape2D" parent="Floors/F39" unique_id=310000279]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F39" unique_id=310000280]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F40" type="StaticBody2D" parent="Floors" unique_id=310000281]
+position = Vector2(6784, 144)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F40" type="CollisionShape2D" parent="Floors/F40" unique_id=310000282]
+shape = SubResource("RectangleShape2D_gb09")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F40" unique_id=310000283]
+offset_left = -32.0
+offset_top = -8.0
+offset_right = 32.0
+offset_bottom = 8.0
+
+[node name="F41" type="StaticBody2D" parent="Floors" unique_id=310000284]
+position = Vector2(6976, 184)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F41" type="CollisionShape2D" parent="Floors/F41" unique_id=310000285]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F41" unique_id=310000286]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F42" type="StaticBody2D" parent="Floors" unique_id=310000287]
+position = Vector2(7184, 176)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F42" type="CollisionShape2D" parent="Floors/F42" unique_id=310000288]
+shape = SubResource("RectangleShape2D_gb06")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F42" unique_id=310000289]
+offset_left = -48.0
+offset_top = -8.0
+offset_right = 48.0
+offset_bottom = 8.0
+
+[node name="F43" type="StaticBody2D" parent="Floors" unique_id=310000290]
+position = Vector2(816, 264)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F43" type="CollisionShape2D" parent="Floors/F43" unique_id=310000291]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F43" unique_id=310000292]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F44" type="StaticBody2D" parent="Floors" unique_id=310000293]
+position = Vector2(2096, 264)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F44" type="CollisionShape2D" parent="Floors/F44" unique_id=310000294]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F44" unique_id=310000295]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F45" type="StaticBody2D" parent="Floors" unique_id=310000296]
+position = Vector2(3088, 264)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F45" type="CollisionShape2D" parent="Floors/F45" unique_id=310000297]
+shape = SubResource("RectangleShape2D_ex01")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F45" unique_id=310000298]
+offset_left = -96.0
+offset_top = -8.0
+offset_right = 96.0
+offset_bottom = 8.0
+
+[node name="F46" type="StaticBody2D" parent="Floors" unique_id=310000299]
+position = Vector2(6480, 264)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F46" type="CollisionShape2D" parent="Floors/F46" unique_id=310000300]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F46" unique_id=310000301]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F47" type="StaticBody2D" parent="Floors" unique_id=310000302]
+position = Vector2(6208, 264)
+collision_layer = 2
+metadata/is_ice = false
+
+[node name="F47" type="CollisionShape2D" parent="Floors/F47" unique_id=310000303]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F47" unique_id=310000304]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="F48" type="StaticBody2D" parent="Floors" unique_id=310000305]
+position = Vector2(5440, 264)
+collision_layer = 2
+metadata/is_ice = true
+
+[node name="F48" type="CollisionShape2D" parent="Floors/F48" unique_id=310000306]
+shape = SubResource("RectangleShape2D_gb05")
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F48" unique_id=310000307]
+offset_left = -64.0
+offset_top = -8.0
+offset_right = 64.0
+offset_bottom = 8.0
+
+[node name="IceFloors" type="Node2D" parent="." unique_id=742113589]
+
+[node name="IF01" type="StaticBody2D" parent="IceFloors" unique_id=310000158]
+position = Vector2(4824, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+
+[node name="IF01" type="CollisionShape2D" parent="IceFloors/IF01" unique_id=310000159]
+shape = SubResource("RectangleShape2D_gb11")
+
+[node name="ColorRect" type="ColorRect" parent="IceFloors/IF01" unique_id=310000160]
+offset_left = -72.0
+offset_top = -8.0
+offset_right = 72.0
+offset_bottom = 8.0
+
+[node name="IF03" type="StaticBody2D" parent="IceFloors" unique_id=310000164]
+position = Vector2(5840, 296)
+collision_layer = 2
+metadata/winter_level_generated = true
+
+[node name="IF03" type="CollisionShape2D" parent="IceFloors/IF03" unique_id=310000165]
+shape = SubResource("RectangleShape2D_gb13")
+
+[node name="ColorRect" type="ColorRect" parent="IceFloors/IF03" unique_id=310000166]
+offset_left = -80.0
+offset_top = -8.0
+offset_right = 80.0
+offset_bottom = 8.0
+
+[node name="Walls" type="Node2D" parent="." unique_id=131035531]
+
+[node name="W01" type="StaticBody2D" parent="Walls" unique_id=347096826]
+position = Vector2(2304, 240)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W01" unique_id=1683826302]
+shape = SubResource("SegmentShape2D_444n0")
+
+[node name="W02" type="StaticBody2D" parent="Walls" unique_id=419353188]
+position = Vector2(2816, 240)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W02" unique_id=1987918915]
+shape = SubResource("SegmentShape2D_xd0rm")
+
+[node name="W04" type="StaticBody2D" parent="Walls" unique_id=846000490]
+position = Vector2(512, 264)
+collision_layer = 2
+metadata/winter_level_generated = true
+
+[node name="W03" type="CollisionShape2D" parent="Walls/W04" unique_id=1445250222]
+shape = SubResource("RectangleShape2D_35tmf")
+
+[node name="ColorRect" type="ColorRect" parent="Walls/W04" unique_id=1457569461]
+offset_left = -98.0
+offset_top = -24.0
+offset_right = 98.0
+offset_bottom = 24.0
+
+[node name="W06" type="StaticBody2D" parent="Walls" unique_id=82357648]
+position = Vector2(0, 160)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W06" unique_id=1171289027]
+shape = SubResource("RectangleShape2D_444n0")
+
+[node name="W05" type="StaticBody2D" parent="Walls" unique_id=310000179]
+position = Vector2(7424, 312)
+collision_layer = 2
+metadata/winter_level_generated = true
+
+[node name="W05" type="CollisionShape2D" parent="Walls/W05" unique_id=310000180]
+shape = SubResource("RectangleShape2D_gb17")
+
+[node name="ColorRect" type="ColorRect" parent="Walls/W05" unique_id=310000181]
+offset_left = -8.0
+offset_top = -312.0
+offset_right = 8.0
+offset_bottom = 312.0
+
+[node name="W07" type="StaticBody2D" parent="Walls" unique_id=310000308]
+position = Vector2(688, 288)
+collision_layer = 2
+
+[node name="W07" type="CollisionShape2D" parent="Walls/W07" unique_id=310000309]
+shape = SubResource("SegmentShape2D_sl01")
+
+[node name="W08" type="StaticBody2D" parent="Walls" unique_id=310000310]
+position = Vector2(944, 288)
+collision_layer = 2
+
+[node name="W08" type="CollisionShape2D" parent="Walls/W08" unique_id=310000311]
+shape = SubResource("SegmentShape2D_sl02")
+
+[node name="W09" type="StaticBody2D" parent="Walls" unique_id=310000312]
+position = Vector2(1968, 288)
+collision_layer = 2
+
+[node name="W09" type="CollisionShape2D" parent="Walls/W09" unique_id=310000313]
+shape = SubResource("SegmentShape2D_sl03")
+
+[node name="W10" type="StaticBody2D" parent="Walls" unique_id=310000314]
+position = Vector2(2224, 288)
+collision_layer = 2
+
+[node name="W10" type="CollisionShape2D" parent="Walls/W10" unique_id=310000315]
+shape = SubResource("SegmentShape2D_sl04")
+
+[node name="W11" type="StaticBody2D" parent="Walls" unique_id=310000316]
+position = Vector2(2928, 288)
+collision_layer = 2
+
+[node name="W11" type="CollisionShape2D" parent="Walls/W11" unique_id=310000317]
+shape = SubResource("SegmentShape2D_sl05")
+
+[node name="W12" type="StaticBody2D" parent="Walls" unique_id=310000318]
+position = Vector2(3248, 288)
+collision_layer = 2
+
+[node name="W12" type="CollisionShape2D" parent="Walls/W12" unique_id=310000319]
+shape = SubResource("SegmentShape2D_sl06")
+
+[node name="W13" type="StaticBody2D" parent="Walls" unique_id=310000320]
+position = Vector2(6352, 288)
+collision_layer = 2
+
+[node name="W13" type="CollisionShape2D" parent="Walls/W13" unique_id=310000321]
+shape = SubResource("SegmentShape2D_sl07")
+
+[node name="W14" type="StaticBody2D" parent="Walls" unique_id=310000322]
+position = Vector2(6608, 288)
+collision_layer = 2
+
+[node name="W14" type="CollisionShape2D" parent="Walls/W14" unique_id=310000323]
+shape = SubResource("SegmentShape2D_sl08")
+
+[node name="W15" type="StaticBody2D" parent="Walls" unique_id=310000324]
+position = Vector2(6080, 288)
+collision_layer = 2
+
+[node name="W15" type="CollisionShape2D" parent="Walls/W15" unique_id=310000325]
+shape = SubResource("SegmentShape2D_sl09")
+
+[node name="W16" type="StaticBody2D" parent="Walls" unique_id=310000326]
+position = Vector2(6336, 288)
+collision_layer = 2
+
+[node name="W16" type="CollisionShape2D" parent="Walls/W16" unique_id=310000327]
+shape = SubResource("SegmentShape2D_sl10")
+
+[node name="W17" type="StaticBody2D" parent="Walls" unique_id=310000328]
+position = Vector2(5312, 288)
+collision_layer = 2
+
+[node name="W17" type="CollisionShape2D" parent="Walls/W17" unique_id=310000329]
+shape = SubResource("SegmentShape2D_sl11")
+
+[node name="W18" type="StaticBody2D" parent="Walls" unique_id=310000330]
+position = Vector2(5568, 288)
+collision_layer = 2
+
+[node name="W18" type="CollisionShape2D" parent="Walls/W18" unique_id=310000331]
+shape = SubResource("SegmentShape2D_sl12")
+
+[node name="Markers" type="Node2D" parent="." unique_id=556209314]
+
+[node name="Chests" type="Node2D" parent="." unique_id=811446843]
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1461101837]
+
+[node name="FarParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=183485071]
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/FarParallaxLayer" unique_id=501954586]
+position = Vector2(88, 128)
+scale = Vector2(0.5, 0.5)
+
+[node name="MidParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=1657852187]
+
+[node name="Player" type="Node2D" parent="." unique_id=1411425770]
+
+[node name="Player" parent="Player" unique_id=1752533190 instance=ExtResource("1_ifmpw")]
+position = Vector2(48, 256)
+
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=2095511773]
