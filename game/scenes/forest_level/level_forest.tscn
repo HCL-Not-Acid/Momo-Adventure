@@ -5,8 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
-[ext_resource type="Texture2D" uid="uid://bcp52c82wpof6" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
-[ext_resource type="Texture2D" uid="uid://djeit1qe24oas" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
+[ext_resource type="Texture2D" uid="uid://c5q62fhfxikos" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
+[ext_resource type="Texture2D" uid="uid://bb8bhapjjdhdn" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
@@ -124,7 +124,7 @@ size = Vector2(32, 224)
 size = Vector2(16, 360)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hq6hr"]
-size = Vector2(32, 816)
+size = Vector2(32, 848)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_x06a8"]
 size = Vector2(1184, 40)
@@ -133,13 +133,13 @@ size = Vector2(1184, 40)
 size = Vector2(32, 704)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc020"]
-size = Vector2(32, 576)
+size = Vector2(32, 608)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_eilq1"]
 size = Vector2(32, 160)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc022"]
-size = Vector2(32, 288)
+size = Vector2(32, 320)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc023"]
 size = Vector2(32, 320)
@@ -1883,6 +1883,7 @@ position = Vector2(4160, 744)
 position = Vector2(4160, 776)
 
 [node name="Player" type="Node2D" parent="." unique_id=591611833]
+position = Vector2(4144, 0)
 
 [node name="Player" parent="Player" unique_id=1552235572 instance=ExtResource("2_sks2j")]
 position = Vector2(32, 240)
