@@ -53,6 +53,9 @@ size = Vector2(864, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ex03"]
 size = Vector2(16, 16)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hf34j"]
+size = Vector2(128, 16)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb13"]
 size = Vector2(160, 16)
 
@@ -107,6 +110,12 @@ b = Vector2(64, -32)
 
 [sub_resource type="SegmentShape2D" id="SegmentShape2D_sl12"]
 b = Vector2(-64, -32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dw01"]
+size = Vector2(16, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dw02"]
+size = Vector2(16, 96)
 
 [node name="WinterLevel" type="Node2D" unique_id=2040196073]
 
@@ -642,7 +651,7 @@ collision_layer = 2
 metadata/is_ice = false
 
 [node name="F44" type="CollisionShape2D" parent="Floors/F44" unique_id=310000294]
-shape = SubResource("RectangleShape2D_gb05")
+shape = SubResource("RectangleShape2D_hf34j")
 
 [node name="ColorRect" type="ColorRect" parent="Floors/F44" unique_id=310000295]
 offset_left = -64.0
@@ -870,6 +879,136 @@ collision_layer = 2
 
 [node name="W18" type="CollisionShape2D" parent="Walls/W18" unique_id=310000331]
 shape = SubResource("SegmentShape2D_sl12")
+
+[node name="IceWalls" type="Node2D" parent="." unique_id=742113590]
+
+[node name="DW01" type="RigidBody2D" parent="IceWalls" unique_id=310000332 groups=["breakable_ice"]]
+position = Vector2(400, 264)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW01" type="CollisionShape2D" parent="IceWalls/DW01" unique_id=310000333]
+shape = SubResource("RectangleShape2D_dw01")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW01" unique_id=310000334]
+offset_left = -8.0
+offset_top = -24.0
+offset_right = 8.0
+offset_bottom = 24.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW02" type="RigidBody2D" parent="IceWalls" unique_id=310000335 groups=["breakable_ice"]]
+position = Vector2(1664, 240)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW02" type="CollisionShape2D" parent="IceWalls/DW02" unique_id=310000336]
+shape = SubResource("RectangleShape2D_dw02")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW02" unique_id=310000337]
+offset_left = -8.0
+offset_top = -48.0
+offset_right = 8.0
+offset_bottom = 48.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW03" type="RigidBody2D" parent="IceWalls" unique_id=310000338 groups=["breakable_ice"]]
+position = Vector2(2544, 192)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW03" type="CollisionShape2D" parent="IceWalls/DW03" unique_id=310000339]
+shape = SubResource("RectangleShape2D_dw02")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW03" unique_id=310000340]
+offset_left = -8.0
+offset_top = -48.0
+offset_right = 8.0
+offset_bottom = 48.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW04" type="RigidBody2D" parent="IceWalls" unique_id=310000341 groups=["breakable_ice"]]
+position = Vector2(3696, 264)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW04" type="CollisionShape2D" parent="IceWalls/DW04" unique_id=310000342]
+shape = SubResource("RectangleShape2D_dw01")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW04" unique_id=310000343]
+offset_left = -8.0
+offset_top = -24.0
+offset_right = 8.0
+offset_bottom = 24.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW05" type="RigidBody2D" parent="IceWalls" unique_id=310000344 groups=["breakable_ice"]]
+position = Vector2(4272, 240)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW05" type="CollisionShape2D" parent="IceWalls/DW05" unique_id=310000345]
+shape = SubResource("RectangleShape2D_dw02")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW05" unique_id=310000346]
+offset_left = -8.0
+offset_top = -48.0
+offset_right = 8.0
+offset_bottom = 48.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW06" type="RigidBody2D" parent="IceWalls" unique_id=310000347 groups=["breakable_ice"]]
+position = Vector2(5664, 264)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW06" type="CollisionShape2D" parent="IceWalls/DW06" unique_id=310000348]
+shape = SubResource("RectangleShape2D_dw01")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW06" unique_id=310000349]
+offset_left = -8.0
+offset_top = -24.0
+offset_right = 8.0
+offset_bottom = 24.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW07" type="RigidBody2D" parent="IceWalls" unique_id=310000350 groups=["breakable_ice"]]
+position = Vector2(6464, 208)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW07" type="CollisionShape2D" parent="IceWalls/DW07" unique_id=310000351]
+shape = SubResource("RectangleShape2D_dw02")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW07" unique_id=310000352]
+offset_left = -8.0
+offset_top = -48.0
+offset_right = 8.0
+offset_bottom = 48.0
+color = Color(0.65, 0.85, 1, 0.85)
+
+[node name="DW08" type="RigidBody2D" parent="IceWalls" unique_id=310000353 groups=["breakable_ice"]]
+position = Vector2(7104, 264)
+collision_layer = 4
+freeze = true
+metadata/breakable = true
+
+[node name="DW08" type="CollisionShape2D" parent="IceWalls/DW08" unique_id=310000354]
+shape = SubResource("RectangleShape2D_dw01")
+
+[node name="ColorRect" type="ColorRect" parent="IceWalls/DW08" unique_id=310000355]
+offset_left = -8.0
+offset_top = -24.0
+offset_right = 8.0
+offset_bottom = 24.0
+color = Color(0.65, 0.85, 1, 0.85)
 
 [node name="Markers" type="Node2D" parent="." unique_id=556209314]
 
