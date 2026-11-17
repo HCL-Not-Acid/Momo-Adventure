@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://chxil0bl0k6wg"]
 
 [ext_resource type="PackedScene" uid="uid://ds8hf4vfd82wy" path="res://scenes/forest_level/Floor_under.tscn" id="1_53d3k"]
-[ext_resource type="Texture2D" uid="uid://itifqugko0h4" path="res://assets/backgrounds/boss战背景图.png" id="1_urt3d"]
+[ext_resource type="Texture2D" uid="uid://dm62xfu15rwva" path="res://assets/backgrounds/boss战背景图.png" id="1_urt3d"]
 [ext_resource type="Script" uid="uid://b7ehoujg41v8t" path="res://scenes/forest_level/win_door.gd" id="2_i22sw"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss_moss_guardian.tscn" id="3_t1jgf"]
@@ -24,14 +24,14 @@ offset_bottom = 40.0
 color = Color(0, 0, 0, 1)
 
 [node name="PlayerSpawnFromForest" type="Marker2D" parent="." unique_id=1929247236]
-position = Vector2(48, 240)
+position = Vector2(32, 240)
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="." unique_id=1196112908]
 
 [node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=789075717]
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1265704299]
-position = Vector2(480, 96)
+position = Vector2(480.00003, 96)
 scale = Vector2(0.9, 0.9)
 texture = ExtResource("1_urt3d")
 
@@ -207,7 +207,7 @@ collision_layer = 2
 shape = SubResource("RectangleShape2D_858gt")
 
 [node name="W02" type="Node2D" parent="Floors" unique_id=956483057]
-position = Vector2(-16, 208)
+position = Vector2(-32, 208)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="Floors/W02" unique_id=992454170]
 collision_layer = 2

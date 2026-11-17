@@ -23,11 +23,14 @@ const LARGE_REGIONS: Array[Rect2] = [
 const SPIKE_SCALE := 0.5
 
 var damage: int = 10
+var forecast_time: float = 0.25  # 地面鼓包预兆时长（预兆期不判定，读招用）
 var grow_time: float = 0.1     # 初生帧时长
 var life_time: float = 0.5     # 整体存活
 var variant: int = -1          # 石刺外形编号（-1 = 随机）
+var ground_sink: float = 4.0   # 贴地下沉：把刺底往地面下压几像素，视觉上根扎进地面（0 = 底边正好贴地面线上缘）
 
 var _t := 0.0
+var _forecasting := true
 var _hit: Array = []
 var _tex_small: AtlasTexture
 var _tex_large: AtlasTexture
@@ -44,7 +47,6 @@ func _ready() -> void:
 	add_to_group("boss_attacks")
 	collision_layer = 0
 	collision_mask = 1          # 只打玩家
-	monitoring = true
 	z_index = 4
 	_cs = CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -62,24 +64,36 @@ func _ready() -> void:
 	_tex_large = AtlasTexture.new()
 	_tex_large.atlas = SHEET
 	_tex_large.region = LARGE_REGIONS[variant % LARGE_REGIONS.size()]
+	# 预兆期：地面鼓包 —— 初生帧缩小+压暗+半透明贴在地面，不判定、不伤人
+	monitoring = false
 	sprite.texture = _tex_small
-	sprite.scale = Vector2(SPIKE_SCALE, SPIKE_SCALE)
-	# 底边贴地：节点原点在地面线上
-	_place_sprite(_tex_small.region)
-	for body in get_overlapping_bodies():
-		_try_hit(body)
+	sprite.scale = Vector2(SPIKE_SCALE * 0.35, SPIKE_SCALE * 0.35)
+	sprite.modulate = Color(1.0, 0.85, 0.85, 0.7)
+	_place_sprite(_tex_small.region, SPIKE_SCALE * 0.35)
 	body_entered.connect(_try_hit)
 
-func _place_sprite(region: Rect2) -> void:
-	sprite.position = Vector2(0, -region.size.y * SPIKE_SCALE * 0.5)
+func _place_sprite(region: Rect2, scl: float = SPIKE_SCALE) -> void:
+	# 底边贴地：节点原点在地面线上，整体再往下压 ground_sink 使刺根扎进地面
+	sprite.position = Vector2(0, -region.size.y * scl * 0.5 + ground_sink)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	# 鼓包预兆：顶出到 0.25s 才真正破土（此刻起结算）
+	if _forecasting:
+		if _t >= forecast_time:
+			_forecasting = false
+			monitoring = true
+			sprite.scale = Vector2(SPIKE_SCALE, SPIKE_SCALE)
+			sprite.modulate = Color.WHITE
+			_place_sprite(_tex_small.region)
+			for body in get_overlapping_bodies():
+				_try_hit(body)
+		return
 	# 生长：初生 → 全开（同一种石刺的小/大两帧，宽度变化同步调整贴图位置）
-	if _t >= grow_time and sprite.texture == _tex_small:
+	if _t >= forecast_time + grow_time and sprite.texture == _tex_small:
 		sprite.texture = _tex_large
 		_place_sprite(_tex_large.region)
-	if _t >= life_time:
+	if _t >= forecast_time + life_time:
 		queue_free()
 
 func _try_hit(body: Node2D) -> void:

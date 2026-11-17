@@ -11,14 +11,23 @@ extends Area2D
 ## 3. boss_cave 场景根节点下同样有 BlackScreen（用于淡出），
 ##    且根节点下有 PlayerSpawnFromForest（Marker2D），作为玩家落点；
 ## 4. 编辑器检查器中把 cave_scene 指定为 boss_cave.tscn。
+## 5. 触发条件：玩家与检测区域接触（body_entered）且玩家碰撞体水平中心
+##    对准区域形状中心（±center_align_tolerance，默认 ±16px）时才开始
+##    转场；每物理帧轮询判定。
 
 ## 目标洞窟场景（编辑器中填入 boss_cave.tscn）
 @export var cave_scene: PackedScene
 ## 单程黑屏淡入/淡出时长（秒）
 @export var transition_time: float = 0.8
+## 中心对齐容差（像素）：玩家碰撞体水平中心与检测区域形状中心的
+## 水平距离不超过该值才算"对准"，对准且接触区域才触发转场
+@export var center_align_tolerance := 16.0
 
 ## 转场锁：转场进行期间禁止连续重复触发
 var _transitioning := false
+## 候选玩家：已接触检测区域但尚未对准中心；
+## 每物理帧检查其碰撞体水平中心是否对准区域中心（±容差），对准才转场
+var _candidate: Node2D = null
 
 
 func _ready() -> void:
@@ -34,6 +43,23 @@ func _ready() -> void:
 	else:
 		collision_mask = 1
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
+
+func _physics_process(_delta: float) -> void:
+	if _transitioning or _candidate == null:
+		return
+	# 候选玩家失效（离开场景/不再属于玩家组）：清空等待下一次进入
+	if not is_instance_valid(_candidate) or not _candidate.is_in_group("players"):
+		_candidate = null
+		return
+	# 玩家水平中心对准检测区域中心：开始转场
+	if _player_aligned(_candidate):
+		_transitioning = true
+		_candidate = null
+		# 物理回调中安全关闭检测，防止同帧重复触发
+		set_deferred("monitoring", false)
+		_start_transition()
 
 
 ## 按 "players" 分组查找玩家（player.gd 第 52 行 add_to_group("players")）；
@@ -57,10 +83,76 @@ func _on_body_entered(body: Node2D) -> void:
 		# 分组异常时给出明确提示（正常情况下玩家 _ready 已自动加入 "players" 组）
 		push_warning("BossEnter：检测到物体进入，但其不在 \"players\" 分组，已忽略")
 		return
-	_transitioning = true
-	# 物理回调中安全关闭检测，防止同帧重复触发
-	set_deferred("monitoring", false)
-	_start_transition()
+	# 不立即转场：先记为候选玩家，等其碰撞体完全进入检测区域
+	# （_physics_process 每帧判定）才开始转场
+	_candidate = body
+
+
+func _on_body_exited(body: Node2D) -> void:
+	# 候选玩家中途退出区域：取消候选，等下次完全进入再触发
+	if body == _candidate:
+		_candidate = null
+
+
+## 玩家碰撞体水平中心是否与检测区域某个形状的中心对准
+## （水平距离 ≤ center_align_tolerance）
+func _player_aligned(player: Node2D) -> bool:
+	var prect := _body_rect(player)
+	if prect.size == Vector2.ZERO:
+		return false
+	var center_x := prect.get_center().x
+	for s in get_children():
+		if s is CollisionShape2D and (s as CollisionShape2D).shape != null:
+			if absf(center_x - _shape_global_rect(s as CollisionShape2D).get_center().x) \
+					<= center_align_tolerance:
+				return true
+	return false
+
+
+## 玩家身体碰撞矩形：合并本体所有 CollisionShape2D 的全局矩形
+## （跳过 AttackArea、ClimbDetector 等 Area2D 子树，避免检测区域混入）
+func _body_rect(player: Node2D) -> Rect2:
+	var shapes: Array = []
+	_collect_body_shapes(player, shapes, 0)
+	var combined := Rect2()
+	var found := false
+	for s in shapes:
+		var r := _shape_global_rect(s as CollisionShape2D)
+		combined = r if not found else combined.merge(r)
+		found = true
+	if found:
+		return combined
+	# 兜底：按典型玩家尺寸估计
+	return Rect2(player.global_position - Vector2(12.0, 20.0), Vector2(24.0, 40.0))
+
+
+func _collect_body_shapes(n: Node, out: Array, depth: int) -> void:
+	if depth > 4:
+		return
+	for c in n.get_children():
+		if c is Area2D:
+			continue
+		if c is CollisionShape2D:
+			out.append(c)
+		else:
+			_collect_body_shapes(c, out, depth + 1)
+
+
+## 碰撞形状的全局包围矩形（按形状类型与全局缩放计算）
+func _shape_global_rect(s: CollisionShape2D) -> Rect2:
+	var sz := Vector2.ZERO
+	var shape := s.shape
+	if shape is RectangleShape2D:
+		sz = (shape as RectangleShape2D).size
+	elif shape is CapsuleShape2D:
+		var cs := shape as CapsuleShape2D
+		sz = Vector2(cs.radius * 2.0, cs.height)
+	elif shape is CircleShape2D:
+		sz = Vector2.ONE * (shape as CircleShape2D).radius * 2.0
+	if sz == Vector2.ZERO:
+		return Rect2(s.global_position, Vector2(32.0, 32.0))
+	sz *= s.global_scale
+	return Rect2(s.global_position - sz * 0.5, sz)
 
 
 func _start_transition() -> void:
