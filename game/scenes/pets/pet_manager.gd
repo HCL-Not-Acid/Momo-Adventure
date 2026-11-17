@@ -1,17 +1,14 @@
 extends Node2D
-## 玩家灵宠管理：负责苔团蛋孵化、唯一出战宠物与Q键治疗。
+## 玩家灵宠管理：负责苔团蛋孵化、唯一玩家 2 伙伴与宠物经验。
 
 const MOSS_PET_SCENE := preload("res://scenes/pets/moss_pet.tscn")
 const EGG_HATCH_SCENE := preload("res://scenes/pets/pet_egg_hatch.tscn")
-const HATCH_DURATION := 3.0
-const HEAL_COOLDOWN := 30.0
-const HEAL_RANGE := 72.0
-const PET_EXP_PER_PICKUP := 10                      # 玩家每次获得经验时宠物获得的经验
+const HATCH_DURATION := 4.0
 const STAGE_EXP_REQUIRED: Array[int] = [200, 500]   # 阶段 1→2、阶段 2→3 所需经验
-const HEAL_AMOUNTS: Array[int] = [30, 35, 40]       # 各阶段 Q 技能治疗量
 
 signal pet_exp_changed(current: int, required: int, stage: int, maxed: bool)
 signal pet_evolved(stage: int)
+signal pet_spawned(pet: Node2D)
 
 var player: Node2D
 var active_pet: Node2D
@@ -21,7 +18,6 @@ var _hatching := false
 var _hatch_elapsed := 0.0
 var _hatch_visual: Node2D
 var _hatch_position := Vector2.ZERO
-var _heal_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -32,7 +28,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_heal_cooldown = maxf(0.0, _heal_cooldown - delta)
 	if not _hatching:
 		return
 	_hatch_elapsed += delta
@@ -52,33 +47,7 @@ func start_moss_hatching(egg_position: Vector2) -> bool:
 	return true
 
 
-func try_use_heal() -> bool:
-	if not is_instance_valid(active_pet):
-		_notify("还没有可用的灵宠")
-		return false
-	if _heal_cooldown > 0.0:
-		_notify("灵宠技能冷却中：%d 秒" % ceili(_heal_cooldown))
-		return false
-	if not is_instance_valid(player):
-		return false
-	if player.global_position.distance_to(active_pet.global_position) > HEAL_RANGE:
-		_notify("灵宠不在身边")
-		return false
-	if not player.has_method("heal"):
-		return false
-	var heal_amount: int = HEAL_AMOUNTS[clampi(pet_stage - 1, 0, HEAL_AMOUNTS.size() - 1)]
-	var restored := int(player.call("heal", heal_amount))
-	if restored <= 0:
-		_notify("生命值已满")
-		return false
-	_heal_cooldown = HEAL_COOLDOWN
-	if active_pet.has_method("play_heal_skill"):
-		active_pet.call("play_heal_skill")
-	_notify("苔藓灵宠恢复 %d 点生命" % restored)
-	return true
-
-
-## 玩家获得经验时调用：宠物按固定值累积经验，达到阈值后进化。
+## 玩家 2 拾取经验瓶时调用：仅增加玩家 2 的阶段经验，达到阈值后进化。
 func add_pet_exp(amount: int) -> void:
 	if amount <= 0 or not is_instance_valid(active_pet):
 		return
@@ -119,6 +88,7 @@ func _finish_hatching() -> void:
 	active_pet.set("player", player)
 	add_child(active_pet)
 	active_pet.global_position = _hatch_position
+	pet_spawned.emit(active_pet)
 	_emit_pet_exp()
 	_notify("苔藓灵宠孵化完成")
 
