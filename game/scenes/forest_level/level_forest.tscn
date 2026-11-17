@@ -1882,3 +1882,5 @@ position = Vector2(4160, 744)
 position = Vector2(4160, 776)
 
 [node name="Enemy" type="Node2D" parent="." unique_id=1535093004]
+
+[node name="Player" type="Node2D" parent="." unique_id=690876990]
