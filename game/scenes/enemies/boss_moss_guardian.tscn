@@ -1,6 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://6p6m1vswt70c"]
 
-[ext_resource type="Script" path="res://scenes/enemies/boss_moss_guardian.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://ssul0py2kvck" path="res://scenes/enemies/boss_moss_guardian.gd" id="1_script"]
 [ext_resource type="SpriteFrames" path="res://scenes/enemies/boss_moss_guardian_frames.tres" id="2_frames"]
 
 [sub_resource type="RectangleShape2D" id="3_body"]
@@ -9,25 +9,26 @@ size = Vector2(96, 96)
 [sub_resource type="RectangleShape2D" id="5_hurt"]
 size = Vector2(88, 84)
 
-[node name="BossMossGuardian" type="CharacterBody2D"]
+[node name="BossMossGuardian" type="CharacterBody2D" unique_id=1859477001]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_script")
+warn_circle_squash = 0.6000000000000001
+warn_circle_sink = 8.0
 
-[node name="Sprite" type="AnimatedSprite2D" parent="."]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=487750185]
+scale = Vector2(0.47, 0.47)
 sprite_frames = ExtResource("2_frames")
 animation = &"idle"
-scale = Vector2(0.47, 0.47)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=21005170]
 shape = SubResource("3_body")
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1284986546]
 collision_layer = 4
 collision_mask = 0
 monitoring = false
-monitorable = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=1092796678]
 position = Vector2(0, -6)
 shape = SubResource("5_hurt")
