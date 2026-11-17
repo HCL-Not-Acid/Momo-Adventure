@@ -1,19 +1,46 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://ctnrt6mfj570i"]
 
-; 棘背野猪帧：全部取自 assets/sprites/enemies/boar_sheet.png（1774x887），AtlasTexture 取 region，
-; 没有切出任何新图片文件。
-; region 规则：
-;   横向居中取"该组最宽帧 + 边距"（idle 164 / walk 170 / charge 210 / hurt 170 / death 200），
-;   保证包住内容又不碰到左右邻帧；
-;   纵向从内容上沿起，高度紧贴内容底边，不含 sheet 上的分组标题横线与编号行；
-;   底部还裁掉了美术画的"地面参考线"——每帧最后 4~7 行是一条棕→亮→白的横向色带
-;   （白色就是那条高光），比野猪的腿宽出一大截（如 idle 腿宽 66~80 / 线宽 104~110），
-;   裁到腿底为止，野猪才能真正踩在脚底基准上。
-; 帧时长：charge 的第 1 幅（低头蓄势）duration=0.5，其余 1.0 ——
-;   冲锋动画是循环的，这一帧只该在起跑前一晃而过，调小后奔跑衔接更连贯
-;   （boar_enemy.gd 的 _advance_anim 按每帧 duration 计时）。
+[ext_resource type="Texture2D" uid="uid://4fvyo6ex2l17" path="res://assets/sprites/enemies/boar_sheet.png" id="1_sheet"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/boar_sheet.png" id="1_sheet"]
+[sub_resource type="AtlasTexture" id="at_charge_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(70, 475, 210, 97)
+
+[sub_resource type="AtlasTexture" id="at_charge_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(333, 474, 210, 99)
+
+[sub_resource type="AtlasTexture" id="at_charge_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(594, 475, 210, 98)
+
+[sub_resource type="AtlasTexture" id="at_charge_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(852, 476, 210, 97)
+
+[sub_resource type="AtlasTexture" id="at_death_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(84, 693, 200, 97)
+
+[sub_resource type="AtlasTexture" id="at_death_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(362, 698, 200, 92)
+
+[sub_resource type="AtlasTexture" id="at_death_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(668, 712, 200, 78)
+
+[sub_resource type="AtlasTexture" id="at_death_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(966, 723, 200, 68)
+
+[sub_resource type="AtlasTexture" id="at_hurt_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1230, 477, 170, 104)
+
+[sub_resource type="AtlasTexture" id="at_hurt_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1458, 484, 170, 97)
 
 [sub_resource type="AtlasTexture" id="at_idle_0"]
 atlas = ExtResource("1_sheet")
@@ -54,46 +81,6 @@ region = Rect2(1061, 268, 170, 96)
 [sub_resource type="AtlasTexture" id="at_walk_5"]
 atlas = ExtResource("1_sheet")
 region = Rect2(1305, 269, 170, 95)
-
-[sub_resource type="AtlasTexture" id="at_charge_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(70, 475, 210, 97)
-
-[sub_resource type="AtlasTexture" id="at_charge_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(333, 474, 210, 99)
-
-[sub_resource type="AtlasTexture" id="at_charge_2"]
-atlas = ExtResource("1_sheet")
-region = Rect2(594, 475, 210, 98)
-
-[sub_resource type="AtlasTexture" id="at_charge_3"]
-atlas = ExtResource("1_sheet")
-region = Rect2(852, 476, 210, 97)
-
-[sub_resource type="AtlasTexture" id="at_hurt_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(1230, 477, 170, 104)
-
-[sub_resource type="AtlasTexture" id="at_hurt_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(1458, 484, 170, 97)
-
-[sub_resource type="AtlasTexture" id="at_death_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(84, 693, 200, 97)
-
-[sub_resource type="AtlasTexture" id="at_death_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(362, 698, 200, 92)
-
-[sub_resource type="AtlasTexture" id="at_death_2"]
-atlas = ExtResource("1_sheet")
-region = Rect2(668, 712, 200, 78)
-
-[sub_resource type="AtlasTexture" id="at_death_3"]
-atlas = ExtResource("1_sheet")
-region = Rect2(966, 723, 200, 68)
 
 [resource]
 animations = [{
