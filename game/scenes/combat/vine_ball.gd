@@ -2,15 +2,19 @@ class_name VineBall
 extends Area2D
 ## 藤团：苔蔓投手的抛物线投射物（forest_vine_lobber 专属）。
 ## 数值（需求）：
-##   弧线弹道：从投手手上抛向锁定落点，飞行中不造成伤害（玩家看弧线落点躲）；
+##   小藤团弧线弹道：从投手手上抛向锁定落点，飞行中不造成伤害（玩家看弧线落点躲）；
+##   自然落地：每一帧只检查脚下有没有地面——弹道压到第一条地面就落地展开毒苔圈，
+##     绝不会向下穿过好几层地面砸到下层玩家；
+##     关卡的隐形边界墙（竖直方向）对向下射线不可见，藤团不会被半路挡停，
+##     始终自然飞到落点附近的地面。
 ##   落地展开成毒苔圈（毒苔圈由 poison_moss_zone.tscn 负责，停留 2s，圈内 5/0.5s）。
-## 纯视觉弹道 + 定点落地：不做中途碰撞，弹道完全可预读，考验的是走位。
 
 const ZONE_SCENE := preload("res://scenes/combat/poison_moss_zone.tscn")
 # 藤团贴图：forest_vine_lobber_sheet.png 第 3 行右段的飞行藤团（AtlasTexture 取 region，不切图）
 const BALL_SHEET := preload("res://assets/sprites/enemies/forest_vine_lobber_sheet.png")
 const BALL_REGION := Rect2(1043, 502, 84, 80)
-const BALL_SCALE := 0.2         # 84px -> 约 17px
+const BALL_SCALE := 0.24        # 84px -> 约 20px：空中形态（比之前的 9px 大，仍小于落地毒圈的 50px 宽）
+const TERRAIN_MASK := 2         # 只认地形 layer 2；玩家/敌人本体不在这一层，不会被藤团"撞停"
 
 # --- 弹道参数（由投手 setup 传入）---
 var _start: Vector2 = Vector2.ZERO
@@ -50,17 +54,34 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	var k := clampf(_t / _flight_time, 0.0, 1.0)
 	# 抛物线：水平线性插值 + 竖直方向叠一个先升后降的弧（4k(1-k) 在 0 和 1 处为 0，中点为 1）
-	global_position = _start.lerp(_target, k) - Vector2(0.0, _arc_height * 4.0 * k * (1.0 - k))
+	var next := _start.lerp(_target, k) - Vector2(0.0, _arc_height * 4.0 * k * (1.0 - k))
+	# 自然落地检测：只在"脚下"找地面——从上一帧高度往下打到新位置，
+	# 弹道压到的第一条地面就是落点（不会穿层），竖直的隐形边界墙拦不住它
+	var top_y := minf(global_position.y, next.y) - 2.0
+	var bottom_y := maxf(global_position.y, next.y) + 2.0
+	var hit := _ground_below(Vector2(next.x, top_y), Vector2(next.x, bottom_y))
+	if not hit.is_empty():
+		global_position = hit["position"]
+		_land()
+		return
+	global_position = next
 	sprite.rotation += 7.0 * delta   # 藤团在空中翻滚
 	if k >= 1.0:
 		_land()
 
-## 落地：在落点生成毒苔圈，自己消失
+## 从上往下打射线找脚下的第一条地形（layer 2 的 StaticBody2D），没打到返回空字典
+func _ground_below(from: Vector2, to: Vector2) -> Dictionary:
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(from, to, TERRAIN_MASK)
+	var hit := space.intersect_ray(query)
+	return hit
+
+## 落地：在实际落点（可能是中途压到的第一条地面）生成毒苔圈，自己消失
 func _land() -> void:
 	_landed = true
 	var zone: Area2D = ZONE_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(zone)
-	zone.global_position = _target
-	print("[藤团] 落地 (%.0f, %.0f)，毒苔圈展开" % [_target.x, _target.y])
+	zone.global_position = global_position
+	print("[藤团] 落地 (%.0f, %.0f)，毒苔圈展开" % [global_position.x, global_position.y])
 	queue_free()

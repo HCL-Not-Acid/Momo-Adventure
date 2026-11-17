@@ -1,20 +1,42 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://b2pv10nknlyui"]
 
-; 苔蔓投手（forest_vine_lobber）帧：全部取自
-; assets/sprites/enemies/forest_vine_lobber_sheet.png（1470x1070），AtlasTexture 取 region，
-; 没有切出任何新图片文件。
-; 图集布局（按连通域逐帧取内容边缘框）：
-;   第 1 行 4 帧 = 待机
-;   第 2 行 6 帧 = 移动
-;   第 3 行左段 3 帧 = 攻击（撕下藤团握在手里 → 举过头顶 → 手臂甩出藤团离手）
-;   第 3 行右段 = 藤团飞行 2 帧 + 落地毒苔展开 1 帧（藤团/毒苔单独取 region 给弹道与毒圈用）
-;   第 4 行 2 帧 = 受击（带红星闪烁）
-;   第 5 行 4 帧 = 死亡（逐渐瘫软沉入地面）
-; 各行动画内容底边基本一致（待机 220 / 移动 452~455 / 攻击 700~706 / 受击 875~879 / 死亡 1042~1044），
-; 脚本按 region 高度做底边对齐，投手能真正踩在脚底基准上。
-; 素材默认朝左，脚本里朝右时 flip_h。
+[ext_resource type="Texture2D" uid="uid://gshgypuirk5s" path="res://assets/sprites/enemies/forest_vine_lobber_sheet.png" id="1_sheet"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/forest_vine_lobber_sheet.png" id="1_sheet"]
+[sub_resource type="AtlasTexture" id="at_atk_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(29, 532, 215, 170)
+
+[sub_resource type="AtlasTexture" id="at_atk_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(287, 473, 143, 227)
+
+[sub_resource type="AtlasTexture" id="at_atk_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(451, 540, 253, 166)
+
+[sub_resource type="AtlasTexture" id="at_death_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(47, 891, 190, 153)
+
+[sub_resource type="AtlasTexture" id="at_death_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(365, 898, 222, 147)
+
+[sub_resource type="AtlasTexture" id="at_death_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(716, 910, 259, 134)
+
+[sub_resource type="AtlasTexture" id="at_death_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1095, 940, 269, 102)
+
+[sub_resource type="AtlasTexture" id="at_hurt_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(48, 724, 192, 151)
+
+[sub_resource type="AtlasTexture" id="at_hurt_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(350, 731, 194, 148)
 
 [sub_resource type="AtlasTexture" id="at_idle_0"]
 atlas = ExtResource("1_sheet")
@@ -56,44 +78,50 @@ region = Rect2(993, 272, 202, 182)
 atlas = ExtResource("1_sheet")
 region = Rect2(1237, 267, 203, 188)
 
-[sub_resource type="AtlasTexture" id="at_atk_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(29, 532, 215, 170)
-
-[sub_resource type="AtlasTexture" id="at_atk_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(287, 473, 143, 227)
-
-[sub_resource type="AtlasTexture" id="at_atk_2"]
-atlas = ExtResource("1_sheet")
-region = Rect2(451, 540, 253, 166)
-
-[sub_resource type="AtlasTexture" id="at_hurt_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(48, 724, 192, 151)
-
-[sub_resource type="AtlasTexture" id="at_hurt_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(350, 731, 194, 148)
-
-[sub_resource type="AtlasTexture" id="at_death_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(47, 891, 190, 153)
-
-[sub_resource type="AtlasTexture" id="at_death_1"]
-atlas = ExtResource("1_sheet")
-region = Rect2(365, 898, 222, 147)
-
-[sub_resource type="AtlasTexture" id="at_death_2"]
-atlas = ExtResource("1_sheet")
-region = Rect2(716, 910, 259, 134)
-
-[sub_resource type="AtlasTexture" id="at_death_3"]
-atlas = ExtResource("1_sheet")
-region = Rect2(1095, 940, 269, 102)
-
 [resource]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_atk_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_atk_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_atk_2")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_death_3")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_hurt_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_hurt_1")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("at_idle_0")
@@ -107,7 +135,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("at_idle_3")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 6.0
 }, {
@@ -130,49 +158,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("at_move_5")
 }],
-"loop": true,
+"loop": 1,
 "name": &"move",
-"speed": 8.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("at_atk_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_atk_1")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_atk_2")
-}],
-"loop": false,
-"name": &"attack",
-"speed": 6.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("at_hurt_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_hurt_1")
-}],
-"loop": false,
-"name": &"hurt",
-"speed": 8.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("at_death_0")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_death_1")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_death_2")
-}, {
-"duration": 1.0,
-"texture": SubResource("at_death_3")
-}],
-"loop": false,
-"name": &"death",
 "speed": 8.0
 }]

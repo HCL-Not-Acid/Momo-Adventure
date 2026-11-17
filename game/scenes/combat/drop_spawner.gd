@@ -29,6 +29,12 @@ const EGG_LIFETIME := 60.0
 # 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
 const PICKUP_BLINK_AT := 25.0
 
+# --- 贴地投影（enemy-rules.md §4 / §8.2）---
+# 敌人可能在空中被打死（史莱姆弹跳中、苔藓灵宠滚下平台等），死亡点脚底在半空，
+# 掉落物直接放在那个位置会悬空。这里统一把死亡点竖直向下投影到脚下地面顶边。
+const GROUND_MASK := 3           # 地形 layer 2（兼容 layer 1），与敌人 FLOOR_MASK 一致
+const GROUND_MAX_FALL := 800.0   # 往下找地面的最大距离（与苔蔓投手落点射线同规格）
+
 # 测试用计数
 var coins: int = 0
 var xp: int = 0
@@ -37,6 +43,8 @@ var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
+	# 死亡点贴地投影：敌人在空中死亡时，掉落物也要落到所处地面顶边，不悬空
+	at_pos = _snap_to_ground(at_pos)
 	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
 	if drop_table_id in EGG_ITEM_IDS:
 		_spawn_egg(drop_table_id, at_pos)
@@ -78,8 +86,22 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
 
+## 死亡点竖直向下投影到脚下地面顶边：敌人在空中被打死时掉落物不悬空。
+## 从死亡点上方 4px 起向下打射线（避开死亡点恰好嵌进地面顶面的情况），
+## 命中地形即取命中点作为新的落点；下方 800px 内没有地形（坑/悬空）则回退原位置。
+func _snap_to_ground(at_pos: Vector2) -> Vector2:
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var from := at_pos + Vector2(0, -4.0)
+	var params := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, GROUND_MAX_FALL), GROUND_MASK)
+	var hit := space.intersect_ray(params)
+	if hit.is_empty() or not hit.has("position"):
+		return at_pos
+	return Vector2(at_pos.x, (hit["position"] as Vector2).y)
+
 ## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
+	# 同样贴地投影：灵宠（如苔藓灵宠滚动中）在空中死亡，蛋也要落在地面顶边
+	at_pos = _snap_to_ground(at_pos)
 	var p: Area2D = PICKUP_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(p)
