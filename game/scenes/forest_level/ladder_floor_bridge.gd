@@ -41,7 +41,19 @@ extends Node2D
 ##     检测区域才保持可探测；偏左/偏右超出容差时区域被隐藏，
 ##     无法切换到攀爬状态。
 ##
-##  8) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
+##  8) 梯子只允许玩家和宠物通过（通行层机制）：
+##     - 链接地板的 StaticBody2D 在下穿/攀爬期间临时移到通行专用层
+##       （passage_layer，默认 64 = layer 7）；
+##     - 玩家本体（layer=1、mask=2）与宠物本体（layer=0、mask=3）的
+##       碰撞掩码不含该位 → 通行打开时它们可正常穿过梯道；
+##     - 敌人（"enemies" 组，特征 layer=0、mask=2）的碰撞掩码在启动时
+##       并入该位（运行期新生成的敌人经 node_added 兜底补齐）→
+##       对敌人而言梯口永远实心，不会跟着掉进梯道；
+##     - 地板形状全程保持启用，单向碰撞属性不受影响；
+##     - 玩家兜底查找收紧为只接受玩家层（layer 位 1）本体，
+##       防止误锁定敌人/宠物驱动地板开关。
+##
+##  9) 其余地板、墙体、标记节点一概不改动；本脚本只在运行期生效。
 
 const MAX_BUILD_TRIES := 120
 
@@ -73,6 +85,12 @@ const MAX_BUILD_TRIES := 120
 @export var climb_z_index := 10
 ## 运行期强制把链接到的顶部地板设为单向碰撞（场景地板增删后功能仍可靠）
 @export var force_one_way := true
+## 梯道通行专用碰撞层（位掩码，需保证工程内无其他物体使用）。
+## 下穿/攀爬期间链接地板的 StaticBody2D 临时移到该层：
+##   - 玩家（mask=2）与宠物（mask=3）不含该位 → 可正常穿过梯道；
+##   - 敌人（"enemies" 组）掩码在启动时并入该位 → 对敌人梯口始终实心，
+##     不会跟着掉进梯道 —— 梯子只允许玩家和宠物通过。
+@export var passage_layer := 64
 ## 显式指定 梯子分组名 -> 顶板地板名 的对应关系（优先于几何自动匹配）；
 ## 当前对应：F09/M05、F10/M04、F12/M06、F13/M08、F14/M10、
 ##           J03/M02、J06/M01、J07/M03、J15/M07、J41/M09、J43/M11
@@ -98,6 +116,7 @@ var _built := false
 var _tries := 0
 var _player_base_z := 0           # 玩家原始 z_index（进梯子前记录）
 var _player_z_boosted := false    # 玩家 z_index 是否处于提升状态
+var _node_added_connected := false # node_added 信号是否已连接（敌人掩码兜底）
 
 
 # ---------------------------------------------------------------- 生命周期
@@ -140,9 +159,9 @@ func _physics_process(_delta: float) -> void:
 		if disable != l["active"]:
 			l["active"] = disable
 			_log("顶部地板 %s 碰撞 -> %s" % [l["name"], "关闭" if disable else "恢复"])
-		for s in l["shapes"]:
-			if is_instance_valid(s) and s.disabled != disable:
-				s.disabled = disable
+		# 下穿/攀爬期间把地板碰撞体移到通行专用层（玩家/宠物可穿过，
+		# 敌人对梯口保持实心），不再直接 disabled 形状
+		_apply_passage_layer(l, disable)
 		# 爬到顶端：碰撞已恢复且脚部到达平台表面 —— 隐藏该梯子检测区域，
 		# 让玩家 ClimbDetector 失去重叠，自动退出攀爬并站在平台上
 		var landed := auto_exit_climb_at_top and not disable and \
@@ -248,6 +267,19 @@ func _build_links() -> void:
 
 	for top_name in per_floor:
 		var e: Dictionary = per_floor[top_name]
+		# 收集地板 StaticBody2D（多形状去重）并记录原始碰撞层，
+		# 供通行层开关使用（关闭时移到 passage_layer，恢复时还原）
+		var bodies: Array = []
+		var orig_layers: Array = []
+		for s in e["shapes"]:
+			if not is_instance_valid(s):
+				continue
+			var b := (s as CollisionShape2D).get_parent()
+			if b is StaticBody2D and not bodies.has(b):
+				bodies.append(b)
+				orig_layers.append((b as StaticBody2D).collision_layer)
+		e["bodies"] = bodies
+		e["orig_layers"] = orig_layers
 		e["areas_visible"] = true
 		e["active"] = false
 		_links.append(e)
@@ -255,8 +287,16 @@ func _build_links() -> void:
 
 	if force_one_way:
 		_ensure_one_way_top_floors()
+	# 敌人掩码并入通行层：保证"梯子只允许玩家和宠物通过"
+	_grant_enemies_passage_layer()
 
 	_built = true
+
+
+func _exit_tree() -> void:
+	# 节点移除时把地板碰撞层还原，避免场景残留"通行层状态"
+	for l in _links:
+		_apply_passage_layer(l, false)
 
 
 ## 运行期把链接到的顶部地板设为单向碰撞：
@@ -399,10 +439,15 @@ func _find_player() -> Node2D:
 	var root := get_tree().current_scene
 	if root == null:
 		return null
+	# 兜底查找只接受玩家层（layer 位 1）的本体：
+	# 敌人本体 layer=0、宠物 layer=0，绝不能被误锁定为玩家，
+	# 否则玩家输入会驱动敌人的位置开关地板
 	for n in root.find_children("*", "CharacterBody2D", true, false):
-		return n as Node2D
+		if ((n as CharacterBody2D).collision_layer & 1) != 0:
+			return n as Node2D
 	for n in root.find_children("*", "RigidBody2D", true, false):
-		return n as Node2D
+		if ((n as RigidBody2D).collision_layer & 1) != 0:
+			return n as Node2D
 	return null
 
 
@@ -520,6 +565,53 @@ func _player_velocity() -> Vector2:
 	return Vector2.ZERO
 
 
+## 梯道通行层开关：关闭 = 地板 StaticBody2D 临时移到通行专用层（passage_layer）。
+## 玩家（mask=2）与宠物（mask=3）的碰撞掩码不含该位 → 可正常穿过梯道；
+## 敌人（"enemies" 组）的掩码在启动/生成时已并入该位 → 对敌人梯口始终实心，
+## 不会跟着掉进梯道 —— 梯子只允许玩家和宠物通过。
+## 形状本身全程保持启用，单向碰撞属性不受影响。
+func _apply_passage_layer(l: Dictionary, disable: bool) -> void:
+	var bodies: Array = l["bodies"]
+	var orig_layers: Array = l["orig_layers"]
+	for i in bodies.size():
+		var b: StaticBody2D = bodies[i]
+		if not is_instance_valid(b):
+			continue
+		var want: int = (passage_layer as int) if disable else (orig_layers[i] as int)
+		if b.collision_layer != want:
+			b.collision_layer = want
+			_log("地板 %s 碰撞层 -> %d" % [l["name"], want])
+
+
+## 把通行专用层并入敌人本体的碰撞掩码（启动时全量 + 运行期新增兜底）。
+## 玩家本体（layer 1）与宠物本体（layer 0、mask 3）都不动：
+## 地板移到通行层时它们自然可以穿过。
+func _grant_enemies_passage_layer() -> void:
+	for n in get_tree().get_nodes_in_group("enemies"):
+		_grant_passage_layer_if_enemy(n)
+	# 运行期动态生成的敌人：监听 node_added，按特征识别并补掩码
+	if not _node_added_connected:
+		get_tree().node_added.connect(_on_node_added_for_passage)
+		_node_added_connected = true
+
+
+func _on_node_added_for_passage(n: Node) -> void:
+	_grant_passage_layer_if_enemy(n)
+
+
+func _grant_passage_layer_if_enemy(n: Node) -> void:
+	if not (n is CharacterBody2D):
+		return
+	var body := n as CharacterBody2D
+	# 敌人识别：优先用 "enemies" 分组；分组尚未就绪时（node_added 早于
+	# _ready）按本体特征兜底 —— 敌人 tscn 均为 layer=0、mask=2，
+	# 宠物 mask=3、玩家 layer=1，都不会被误判
+	var is_enemy := body.is_in_group("enemies") or \
+			(body.collision_layer == 0 and body.collision_mask == 2)
+	if is_enemy and (body.collision_mask & passage_layer) == 0:
+		body.collision_mask |= passage_layer
+
+
 ## 临时隐藏（collision_layer = 0）/恢复该梯子的检测区域，
 ## 使玩家 ClimbDetector 立刻失去/重新获得重叠 —— 只在运行期生效
 func _set_link_areas_detectable(l: Dictionary, detectable: bool) -> void:
@@ -577,13 +669,11 @@ func get_top_linked_floors() -> PackedStringArray:
 	return out
 
 
-## 手动强制开关顶部地板碰撞（预留给玩家脚本）
+## 手动强制开关顶部地板碰撞（预留给玩家脚本）；走通行层机制
 func set_top_floors_disabled(value: bool) -> void:
 	for l in _links:
 		l["active"] = value
-		for s in l["shapes"]:
-			if is_instance_valid(s):
-				s.disabled = value
+		_apply_passage_layer(l, value)
 
 
 func _log(msg: String) -> void:
