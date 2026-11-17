@@ -1,7 +1,7 @@
 extends CharacterBody2D
 ## 苔藓灵宠首版：独立受重力与地面碰撞影响，跟随、越障、近战攻击与Q技能。
+## 索敌规则：优先攻击正在攻击的敌人；宠物空闲而玩家正在攻击时，跟随玩家去打玩家攻击的目标。
 
-const SHEET := preload("res://assets/sprites/enemies/mossbud_stage123_spritesheet.png")
 # 各阶段数值（见灵宠设定表“六、宠物经验与进化”）：attack_range 为进入攻击距离，命中判定额外 +8 像素。
 const STAGE_STATS: Array[Dictionary] = [
 	{"damage": 6, "interval": 1.0, "acquire": 180.0, "attack_range": 48.0},
@@ -18,14 +18,11 @@ const GRAVITY := 980.0
 const JUMP_SPEED := -300.0
 const ATTACK_WINDUP := 0.2
 const ATTACK_ANIMATION_TIME := 0.4
-# 各动画帧内最低不透明像素（脚下草丛）到 region 底边的透明留白，按阶段分别取值
-const ANIM_BOTTOM_GAP := {
-	"idle": [18.0, 19.0, 18.0],
-	"move": [23.0, 23.0, 22.0],
-	"attack": [18.0, 11.0, 9.0],
-	"skill": [19.0, 17.0, 15.0],
-	"evolution": [28.0, 20.0, 5.0],
-}
+const ANIMATION_FRAME_COUNTS := [
+	{"idle": 4, "move": 7, "attack": 4, "skill": 4, "evolution": 4},
+	{"idle": 4, "move": 6, "attack": 4, "skill": 4, "evolution": 4},
+	{"idle": 4, "move": 7, "attack": 4, "skill": 4, "evolution": 4},
+]
 const GROUND_PROBE_OFFSET := 24.0  # 前方悬空探测点的水平偏移
 const GROUND_PROBE_DEPTH := 32.0   # 悬空探测向下的长度
 const STUCK_DISTANCE := 300.0      # 与玩家超过该距离视为被困
@@ -59,6 +56,7 @@ var _evolving := false
 var _evolve_elapsed := 0.0
 var _next_stage := 1
 var _exp_bar: ProgressBar
+var _animation_metrics: Dictionary = {}
 
 
 func _ready() -> void:
@@ -120,6 +118,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		# 被地形持续挡住后的等待期内不重新索敌，否则下一帧又会扑回障碍物上弹跳。
 		var target: Node2D = null if _blocked_wait > 0.0 else _find_target()
+		# 索敌范围内没目标（宠物无事）时支援玩家：玩家正在攻击谁，就跟过去打谁（含下平台）。
+		if target == null:
+			target = _player_combat_target()
 		if target != null:
 			# 站位停在攻击距离边缘，不再试图跑到敌人身体中心（避免顶住敌人来回蹭）。
 			var approach_dir := signf(target.global_position.x - global_position.x)
@@ -254,9 +255,13 @@ func _move_toward_x(target_x: float, delta: float) -> void:
 		_sprite.flip_h = difference < 0.0
 
 
+## 索敌：优先攻击正在攻击（蓄力/弹跳/瞄准）的敌人，其次选最近的；均在索敌范围内。
 func _find_target() -> Node2D:
+	var acquire := float(_stats()["acquire"])
 	var closest: Node2D
-	var closest_distance := float(_stats()["acquire"])
+	var closest_distance := acquire
+	var closest_attacking: Node2D
+	var closest_attacking_distance := acquire
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
 			continue
@@ -264,6 +269,57 @@ func _find_target() -> Node2D:
 		if not enemy.has_method("take_damage") or _is_defeated(enemy):
 			continue
 		var distance := global_position.distance_to(enemy.global_position)
+		if distance <= closest_attacking_distance and _is_enemy_attacking(enemy):
+			closest_attacking = enemy
+			closest_attacking_distance = distance
+		if distance <= closest_distance:
+			closest = enemy
+			closest_distance = distance
+	return closest_attacking if closest_attacking != null else closest
+
+
+## 敌人是否处于攻击动作中。不修改敌人脚本，只读取它们已有的公开数据：
+## 1) 未来敌人若提供 is_attacking() 则直接用；2) 否则读 state 枚举值判断。
+## 现有两类敌人的枚举：史莱姆 1=蓄力 2=弹跳；孢子菇 1=瞄准 2=射击后摇（也算刚攻击过）。
+func _is_enemy_attacking(enemy: Node2D) -> bool:
+	if enemy.has_method("is_attacking"):
+		return bool(enemy.call("is_attacking"))
+	var state := int(enemy.get("state"))
+	return state == 1 or state == 2
+
+
+## 玩家正在交战的敌人：优先取玩家本段攻击实际命中的目标，其次取玩家攻击判定区旁的最近敌人。
+## 仅在玩家处于攻击动作或攻击冷却未结束时生效；宠物空闲时以此为支援目标，跟着玩家下平台去打。
+func _player_combat_target() -> Node2D:
+	if not is_instance_valid(player):
+		return null
+	var attacking := bool(player.get("is_attacking"))
+	var cooldown := float(player.get("attack_cooldown_remaining"))
+	if not attacking and cooldown <= 0.0:
+		return null
+	# 玩家本段攻击命中的目标最可信（attacked_target_ids 存实例 ID，挥砍结束前不清空）
+	var hit_ids_variant: Variant = player.get("attacked_target_ids")
+	if hit_ids_variant is Dictionary:
+		for id in hit_ids_variant:
+			var enemy := instance_from_id(int(id)) as Node2D
+			if enemy != null and is_instance_valid(enemy) and enemy.has_method("take_damage") and not _is_defeated(enemy):
+				return enemy
+	if not attacking:
+		return null
+	# 挥砍前摇或落空：取玩家攻击判定区附近的最近敌人，视为玩家"正要打"的目标
+	var anchor := global_position
+	var attack_area := player.get_node_or_null("AttackArea") as Node2D
+	if attack_area != null:
+		anchor = attack_area.global_position
+	var closest: Node2D
+	var closest_distance := 80.0
+	for candidate in get_tree().get_nodes_in_group("enemies"):
+		if not candidate is Node2D or not is_instance_valid(candidate):
+			continue
+		var enemy := candidate as Node2D
+		if not enemy.has_method("take_damage") or _is_defeated(enemy):
+			continue
+		var distance := anchor.distance_to(enemy.global_position)
 		if distance <= closest_distance:
 			closest = enemy
 			closest_distance = distance
@@ -328,108 +384,117 @@ func _play(animation_name: String, restart := false) -> void:
 		full_name = animation_name
 	if _sprite.animation == full_name and not restart:
 		return
-	var source_height := 110.0
-	match animation_name:
-		"attack": source_height = 116.0
-		"skill": source_height = 130.0
-		"evolution": source_height = 145.0
-	# 让帧内最低不透明像素（脚下草丛）对齐碰撞体底边，按阶段取对应的透明留白。
-	var gaps: Array = ANIM_BOTTOM_GAP.get(animation_name, [])
-	var bottom_gap := float(gaps[clampi(_stage - 1, 0, gaps.size() - 1)]) if not gaps.is_empty() else 0.0
-	_sprite.position.y = (-source_height * 0.5 + bottom_gap) * _sprite.scale.y
+	# 各动画源图画布大小不同；按源图最底部的不透明像素校准脚底，保持贴地。
+	var metrics: Dictionary = _animation_metrics.get(full_name, {})
+	if not metrics.is_empty():
+		_sprite.position.y = (float(metrics["height"]) * 0.5 - float(metrics["bottom_y"])) * _sprite.scale.y
 	_sprite.play(full_name)
 
 
 func _make_sprite_frames() -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	var all_regions := _stage_regions()
-	for stage in [1, 2, 3]:
-		var stage_rows: Dictionary = all_regions[stage]
-		for animation_name in stage_rows:
-			var row: Dictionary = stage_rows[animation_name]
-			_add_animation(frames, "%s_%d" % [animation_name, stage], row["regions"], float(row["fps"]), bool(row["loop"]))
+	for stage in range(1, 4):
+		var stage_counts: Dictionary = ANIMATION_FRAME_COUNTS[stage - 1]
+		for animation_name in ["idle", "move", "attack", "skill", "evolution"]:
+			var source_name := _animation_asset_name(animation_name)
+			var path := "res://assets/sprites/enemies/mossbud_stage%d_%s.png" % [stage, source_name]
+			var source_image := Image.new()
+			var load_error := source_image.load(path)
+			if load_error != OK:
+				push_error("无法载入苔藓灵宠动画素材：" + path)
+				continue
+			var fps := 5.0
+			var loop := true
+			match animation_name:
+				"move": fps = 10.0
+				"attack":
+					fps = 10.0
+					loop = false
+				"skill":
+					fps = 8.0
+					loop = false
+				"evolution": fps = 8.0
+			_add_animation_from_image(
+				frames,
+				"%s_%d" % [animation_name, stage],
+				source_image,
+				int(stage_counts[animation_name]),
+				fps,
+				loop
+			)
 	return frames
 
 
-## 三个阶段各动作的切图区域，数据与灵宠设定表“三阶段的切图区域（实测）”一致。
-func _stage_regions() -> Dictionary:
-	return {
-		1: {
-			"idle": {
-				"regions": [Rect2i(20, 145, 96, 110), Rect2i(115, 145, 96, 110), Rect2i(210, 145, 96, 110), Rect2i(305, 145, 96, 110)],
-				"fps": 5.0, "loop": true,
-			},
-			"move": {
-				"regions": [Rect2i(18, 310, 72, 110), Rect2i(87, 310, 82, 110), Rect2i(163, 310, 70, 110), Rect2i(220, 310, 82, 110), Rect2i(290, 310, 72, 110), Rect2i(345, 310, 82, 110), Rect2i(410, 310, 78, 110)],
-				"fps": 10.0, "loop": true,
-			},
-			"attack": {
-				"regions": [Rect2i(20, 470, 102, 116), Rect2i(121, 470, 102, 116), Rect2i(220, 470, 104, 116), Rect2i(321, 470, 104, 116)],
-				"fps": 10.0, "loop": false,
-			},
-			"skill": {
-				"regions": [Rect2i(18, 640, 104, 130), Rect2i(121, 640, 104, 130), Rect2i(222, 640, 108, 130), Rect2i(325, 640, 108, 130)],
-				"fps": 8.0, "loop": false,
-			},
-			"evolution": {
-				"regions": [Rect2i(18, 815, 116, 145), Rect2i(130, 815, 116, 145), Rect2i(245, 815, 116, 145), Rect2i(354, 815, 116, 145)],
-				"fps": 8.0, "loop": true,
-			},
-		},
-		2: {
-			"idle": {
-				"regions": [Rect2i(538, 145, 77, 110), Rect2i(632, 145, 77, 110), Rect2i(724, 145, 79, 110), Rect2i(822, 145, 82, 110)],
-				"fps": 5.0, "loop": true,
-			},
-			"move": {
-				"regions": [Rect2i(532, 310, 73, 110), Rect2i(603, 310, 70, 110), Rect2i(672, 310, 78, 110), Rect2i(749, 310, 77, 110), Rect2i(825, 310, 75, 110), Rect2i(899, 310, 78, 110)],
-				"fps": 10.0, "loop": true,
-			},
-			"attack": {
-				"regions": [Rect2i(532, 470, 113, 116), Rect2i(649, 470, 106, 116), Rect2i(762, 470, 104, 116), Rect2i(868, 470, 106, 116)],
-				"fps": 10.0, "loop": false,
-			},
-			"skill": {
-				"regions": [Rect2i(530, 640, 105, 130), Rect2i(645, 640, 103, 130), Rect2i(759, 640, 104, 130), Rect2i(872, 640, 107, 130)],
-				"fps": 8.0, "loop": false,
-			},
-			"evolution": {
-				"regions": [Rect2i(533, 815, 112, 145), Rect2i(651, 815, 114, 145), Rect2i(769, 815, 111, 145), Rect2i(885, 815, 114, 145)],
-				"fps": 8.0, "loop": true,
-			},
-		},
-		3: {
-			"idle": {
-				"regions": [Rect2i(1045, 145, 89, 110), Rect2i(1143, 145, 85, 110), Rect2i(1233, 145, 90, 110), Rect2i(1329, 145, 90, 110)],
-				"fps": 5.0, "loop": true,
-			},
-			"move": {
-				"regions": [Rect2i(1040, 310, 60, 110), Rect2i(1100, 310, 73, 110), Rect2i(1173, 310, 64, 110), Rect2i(1236, 310, 65, 110), Rect2i(1301, 310, 75, 110), Rect2i(1376, 310, 68, 110), Rect2i(1444, 310, 74, 110)],
-				"fps": 10.0, "loop": true,
-			},
-			"attack": {
-				"regions": [Rect2i(1038, 470, 111, 116), Rect2i(1154, 470, 113, 116), Rect2i(1275, 470, 113, 116), Rect2i(1395, 470, 115, 116)],
-				"fps": 10.0, "loop": false,
-			},
-			"skill": {
-				"regions": [Rect2i(1039, 640, 106, 130), Rect2i(1158, 640, 109, 130), Rect2i(1281, 640, 107, 130), Rect2i(1405, 640, 111, 130)],
-				"fps": 8.0, "loop": false,
-			},
-			"evolution": {
-				"regions": [Rect2i(1043, 815, 120, 145), Rect2i(1161, 815, 120, 145), Rect2i(1279, 815, 120, 145), Rect2i(1397, 815, 120, 145)],
-				"fps": 8.0, "loop": true,
-			},
-		},
-	}
+func _animation_asset_name(animation_name: String) -> String:
+	match animation_name:
+		"move": return "walk"
+		"evolution": return "evolve"
+		_: return animation_name
 
 
-func _add_animation(frames: SpriteFrames, animation_name: String, regions: Array, fps: float, loop: bool) -> void:
+## 从独立动作图中按帧数自动找横向低谷切帧，并将帧居中补齐到统一宽度。
+func _add_animation_from_image(
+	frames: SpriteFrames,
+	animation_name: String,
+	image: Image,
+	frame_count: int,
+	fps: float,
+	loop: bool
+) -> void:
+	var image_width := image.get_width()
+	var image_height := image.get_height()
+	image.convert(Image.FORMAT_RGBA8)
+	var pixels := image.get_data()
+	var column_alpha := PackedInt32Array()
+	column_alpha.resize(image_width)
+	var left := image_width
+	var right := -1
+	var bottom_y := -1
+	for y in range(image_height):
+		for x in range(image_width):
+			var alpha_index := (y * image_width + x) * 4 + 3
+			if pixels[alpha_index] > 2:
+				column_alpha[x] += 1
+				left = mini(left, x)
+				right = maxi(right, x)
+				bottom_y = maxi(bottom_y, y)
+	if right < left or bottom_y < 0:
+		push_error("苔藓灵宠动画图没有不透明像素：" + animation_name)
+		return
+
+	var cuts := PackedInt32Array([left])
+	var occupied_width := right + 1 - left
+	var pitch := float(occupied_width) / float(frame_count)
+	for frame_index in range(1, frame_count):
+		var target := roundi(float(left) + pitch * float(frame_index))
+		var radius := maxi(2, roundi(pitch * 0.22))
+		var lo := maxi(cuts[cuts.size() - 1] + 1, target - radius)
+		var hi := mini(right, target + radius)
+		var best_cut := target
+		var lowest_alpha := 2147483647
+		for candidate in range(lo, hi + 1):
+			if column_alpha[candidate] < lowest_alpha:
+				lowest_alpha = column_alpha[candidate]
+				best_cut = candidate
+		cuts.append(best_cut)
+	cuts.append(right + 1)
+
+	var max_frame_width := 1
+	for frame_index in range(frame_count):
+		max_frame_width = maxi(max_frame_width, cuts[frame_index + 1] - cuts[frame_index])
 	frames.add_animation(animation_name)
 	frames.set_animation_speed(animation_name, fps)
 	frames.set_animation_loop(animation_name, loop)
-	for region in regions:
-		var atlas := AtlasTexture.new()
-		atlas.atlas = SHEET
-		atlas.region = Rect2(Vector2(region.position), Vector2(region.size))
-		frames.add_frame(animation_name, atlas)
+	_animation_metrics[animation_name] = {"height": image_height, "bottom_y": bottom_y}
+	for frame_index in range(frame_count):
+		var frame_width := cuts[frame_index + 1] - cuts[frame_index]
+		var frame_image := Image.create(max_frame_width, image_height, false, Image.FORMAT_RGBA8)
+		frame_image.fill(Color.TRANSPARENT)
+		var destination_x := floori(float(max_frame_width - frame_width) * 0.5)
+		frame_image.blit_rect(
+			image,
+			Rect2i(cuts[frame_index], 0, frame_width, image_height),
+			Vector2i(destination_x, 0)
+		)
+		frames.add_frame(animation_name, ImageTexture.create_from_image(frame_image))

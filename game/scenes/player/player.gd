@@ -2,6 +2,7 @@ extends CharacterBody2D
 ## Reusable Momo controller. The preview room owns the scenery and contact damage.
 
 signal health_changed(current: int, maximum: int)
+signal stamina_changed(current: int, maximum: int)
 signal notice_requested(message: String)
 signal died
 signal inventory_changed(coins: int, xp: int, potions_used: int)
@@ -12,7 +13,13 @@ const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
 const ATTACK_PER_LEVEL := 2
 const MAX_HEALTH_PER_LEVEL := 15
-const PET_EXP_BONUS_PER_PICKUP := 30  # 玩家满级后，每个经验瓶转给宠物的经验
+const MAX_STAMINA := 100
+const STAMINA_REGEN_AMOUNT := 20
+const STAMINA_REGEN_INTERVAL := 10.0
+const SKILL_ONE_COST := 30
+const SKILL_TWO_COST := 40
+const SKILL_ONE_COOLDOWN := 5.0
+const SKILL_TWO_COOLDOWN := 8.0
 
 @export var move_speed := 180.0
 @export var jump_speed := -300.0
@@ -58,6 +65,11 @@ var upgrade_frame_timer := 0.0
 var upgrade_frame_index := 0
 
 var health: int
+var stamina := MAX_STAMINA
+var stamina_regen_elapsed := 0.0
+var skill_one_cooldown_remaining := 0.0
+var skill_two_cooldown_remaining := 0.0
+var skill_animation_remaining := 0.0
 var coins := 0
 var xp := 0
 var potions_used := 0
@@ -77,6 +89,7 @@ var dash_cooldown_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
 var dead := false
+var _coop_camera_offset_y := NAN
 
 
 func _ready() -> void:
@@ -105,6 +118,7 @@ func _ready() -> void:
 	_update_attack_position()
 	body_visual.play("idle")
 	health_changed.emit(health, max_health)
+	stamina_changed.emit(stamina, MAX_STAMINA)
 	inventory_changed.emit(coins, xp, potions_used)
 	level_changed.emit(level, xp, _xp_required())
 
@@ -113,6 +127,10 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	_update_upgrade_effect(delta)
+	_update_stamina(delta)
+	skill_one_cooldown_remaining = maxf(0.0, skill_one_cooldown_remaining - delta)
+	skill_two_cooldown_remaining = maxf(0.0, skill_two_cooldown_remaining - delta)
+	skill_animation_remaining = maxf(0.0, skill_animation_remaining - delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
@@ -121,6 +139,19 @@ func _physics_process(delta: float) -> void:
 	dash_end_lag_remaining = maxf(0.0, dash_end_lag_remaining - delta)
 
 	var horizontal := Input.get_axis("move_left", "move_right")
+	var controlled_pet := pet_manager.get("active_pet") as Node2D
+	if is_instance_valid(controlled_pet):
+		var view_width := get_viewport_rect().size.x
+		var active_camera := get_viewport().get_camera_2d()
+		if active_camera != null:
+			view_width /= active_camera.zoom.x
+		var max_player_gap := maxf(160.0, view_width - 64.0)
+		if (controlled_pet.global_position.x < global_position.x and horizontal > 0.0
+				and global_position.x + move_speed * delta - controlled_pet.global_position.x > max_player_gap):
+			horizontal = 0.0
+		elif (controlled_pet.global_position.x > global_position.x and horizontal < 0.0
+				and controlled_pet.global_position.x - (global_position.x - move_speed * delta) > max_player_gap):
+			horizontal = 0.0
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
 		body_visual.flip_h = facing < 0
@@ -152,9 +183,10 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
-	if Input.is_action_just_pressed("pet_skill"):
-		if pet_manager.has_method("try_use_heal"):
-			pet_manager.call("try_use_heal")
+	if Input.is_action_just_pressed("player_skill_one"):
+		_try_use_skill_one()
+	if Input.is_action_just_pressed("player_skill_two"):
+		_try_use_skill_two()
 
 	if dash_queued and dash_remaining <= 0.0:
 		dash_queued = false
@@ -163,14 +195,118 @@ func _physics_process(delta: float) -> void:
 		_try_start_dash(horizontal)
 	if Input.is_action_just_pressed("attack"):
 		_try_start_attack(is_climbing_ladder)
+	_update_skill_effect(delta)
 	_update_attack()
 	move_and_slide()
+	_update_coop_camera()
 	_update_locomotion_animation(horizontal)
 
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
+
+
+func _update_coop_camera() -> void:
+	if not is_instance_valid(pet_manager):
+		return
+	var controlled_pet := pet_manager.get("active_pet") as Node2D
+	var active_camera := get_viewport().get_camera_2d()
+	if not is_instance_valid(controlled_pet) or active_camera == null:
+		return
+	active_camera.position_smoothing_enabled = false
+	if is_nan(_coop_camera_offset_y):
+		_coop_camera_offset_y = active_camera.global_position.y - global_position.y
+	active_camera.global_position = Vector2(
+		(global_position.x + controlled_pet.global_position.x) * 0.5,
+		(global_position.y + controlled_pet.global_position.y) * 0.5 + _coop_camera_offset_y
+	)
+
+
+func _update_stamina(delta: float) -> void:
+	stamina_regen_elapsed += delta
+	while stamina_regen_elapsed >= STAMINA_REGEN_INTERVAL:
+		stamina_regen_elapsed -= STAMINA_REGEN_INTERVAL
+		_set_stamina(stamina + STAMINA_REGEN_AMOUNT)
+
+
+func _set_stamina(value: int) -> void:
+	var next_value := clampi(value, 0, MAX_STAMINA)
+	if stamina == next_value:
+		return
+	stamina = next_value
+	stamina_changed.emit(stamina, MAX_STAMINA)
+
+
+func _try_use_skill_one() -> void:
+	if dead or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
+		return
+	if skill_one_cooldown_remaining > 0.0:
+		notice_requested.emit("旋风斩冷却中")
+		return
+	if stamina < SKILL_ONE_COST:
+		notice_requested.emit("精力不足")
+		return
+	_set_stamina(stamina - SKILL_ONE_COST)
+	skill_one_cooldown_remaining = SKILL_ONE_COOLDOWN
+	skill_animation_remaining = 0.35
+	slash_visual.visible = true
+	slash_visual.scale = Vector2(0.14, 0.14)
+	slash_visual.position = Vector2.ZERO
+	for candidate in get_tree().get_nodes_in_group("enemies"):
+		if not candidate is Node2D or not is_instance_valid(candidate):
+			continue
+		var enemy := candidate as Node2D
+		if not enemy.has_method("take_damage") or _is_defeated(enemy):
+			continue
+		if global_position.distance_to(enemy.global_position) > 44.0 or _is_attack_blocked(enemy):
+			continue
+		if enemy.has_method("take_damage"):
+			enemy.call("take_damage", 8)
+			_apply_skill_knockback(enemy, 24.0)
+
+
+func _try_use_skill_two() -> void:
+	if dead or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
+		return
+	if skill_two_cooldown_remaining > 0.0:
+		notice_requested.emit("剑气冲击波冷却中")
+		return
+	if stamina < SKILL_TWO_COST:
+		notice_requested.emit("精力不足")
+		return
+	_set_stamina(stamina - SKILL_TWO_COST)
+	skill_two_cooldown_remaining = SKILL_TWO_COOLDOWN
+	skill_animation_remaining = 0.3
+	var hit_ids: Dictionary = {}
+	for candidate in get_tree().get_nodes_in_group("enemies"):
+		if not candidate is Node2D or not is_instance_valid(candidate):
+			continue
+		var enemy := candidate as Node2D
+		if not enemy.has_method("take_damage") or _is_defeated(enemy):
+			continue
+		var offset := enemy.global_position - global_position
+		if signf(offset.x) != float(facing) or absf(offset.x) > 160.0 or absf(offset.y) > 24.0:
+			continue
+		if _is_attack_blocked(enemy):
+			continue
+		var target_id := enemy.get_instance_id()
+		if hit_ids.has(target_id):
+			continue
+		hit_ids[target_id] = true
+		enemy.call("take_damage", 15)
+
+
+func _apply_skill_knockback(enemy: Node2D, force: float) -> void:
+	if enemy is CharacterBody2D:
+		(enemy as CharacterBody2D).velocity.x = signf(enemy.global_position.x - global_position.x) * force
+
+
+func _update_skill_effect(delta: float) -> void:
+	if skill_animation_remaining <= 0.0:
+		slash_visual.visible = false
+		return
+	skill_animation_remaining = maxf(0.0, skill_animation_remaining - delta)
 
 
 func _try_start_dash(horizontal: float) -> void:
@@ -237,7 +373,17 @@ func _is_attack_blocked(target: Node2D) -> bool:
 	query.collision_mask = collision_mask
 	query.collide_with_areas = false
 	query.exclude = [get_rid()]
+	var controlled_pet := pet_manager.get("active_pet") as PhysicsBody2D
+	if is_instance_valid(controlled_pet):
+		query.exclude.append(controlled_pet.get_rid())
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _is_defeated(target: Node) -> bool:
+	for property in target.get_property_list():
+		if str(property.get("name", "")) == "hp":
+			return int(target.get("hp")) <= 0
+	return false
 
 
 func _update_locomotion_animation(horizontal: float) -> void:
@@ -363,7 +509,7 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 		"coin":
 			coins += amount
 		"xp_shard":
-			_gain_player_exp(20 * amount, amount)
+			_gain_player_exp(20 * amount)
 		"health_potion":
 			potions_used += amount
 			health = mini(max_health, health + 30 * amount)
@@ -378,12 +524,6 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 			return false
 	inventory_changed.emit(coins, xp, potions_used)
 	return true
-
-
-## 玩家获得经验时，出战宠物同步获得固定宠物经验（见灵宠设定表“六、宠物经验与进化”）。
-func _notify_pet_exp() -> void:
-	if is_instance_valid(pet_manager) and pet_manager.has_method("add_pet_exp"):
-		pet_manager.call("add_pet_exp", 10)
 
 
 ## 当前攻击力 = 武器基础伤害 + 等级加成（每级 +2）
@@ -403,10 +543,10 @@ func get_level_info() -> Dictionary:
 	return {"level": level, "xp": xp, "required": _xp_required(), "maxed": level >= MAX_LEVEL}
 
 
-## 经验结算：支持一次拾取跨多级；满级后经验瓶转为宠物经验
-func _gain_player_exp(amount: int, pickups: int) -> void:
+## 经验只结算给拾取者；玩家 1 满级后经验瓶不转给玩家 2。
+func _gain_player_exp(amount: int) -> void:
 	if level >= MAX_LEVEL:
-		_grant_pet_exp_after_max_level(pickups)
+		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
 		return
 	xp += amount
 	while level < MAX_LEVEL and xp >= LEVEL_XP_REQUIRED[level - 1]:
@@ -415,7 +555,6 @@ func _gain_player_exp(amount: int, pickups: int) -> void:
 	if level >= MAX_LEVEL:
 		xp = 0
 		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
-	_notify_pet_exp()
 	level_changed.emit(level, xp, _xp_required())
 
 
@@ -453,23 +592,6 @@ func _update_upgrade_effect(delta: float) -> void:
 			upgrade_visual.visible = false
 			return
 		upgrade_visual.texture = upgrade_frame_textures[upgrade_frame_index]
-
-
-## 玩家满级后，经验瓶改为给宠物加经验；宠物也满级或未出战时提示“已满级”
-func _grant_pet_exp_after_max_level(pickups: int) -> void:
-	if pickups <= 0:
-		return
-	if not is_instance_valid(pet_manager) or not pet_manager.has_method("get_exp_info") \
-			or not is_instance_valid(pet_manager.get("active_pet")):
-		notice_requested.emit("已满级")
-		return
-	var info: Dictionary = pet_manager.call("get_exp_info")
-	if bool(info["maxed"]):
-		notice_requested.emit("已满级")
-		return
-	var bonus := PET_EXP_BONUS_PER_PICKUP * pickups
-	pet_manager.call("add_pet_exp", bonus)
-	notice_requested.emit("已满级：灵宠经验 +%d" % bonus)
 
 
 func is_invulnerable() -> bool:

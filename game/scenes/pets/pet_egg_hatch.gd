@@ -1,5 +1,5 @@
 extends Node2D
-## 拾取后显示的苔团蛋孵化过程，管理器在3秒时生成宠物。
+## 拾取后显示的苔团蛋孵化过程，管理器在4秒时生成玩家2角色。
 
 const EGG_SHEET := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
 # 各动画帧内最低不透明像素（蛋底）到 region 底边的透明留白，用于让蛋底边贴地

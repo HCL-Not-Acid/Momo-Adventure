@@ -3,9 +3,10 @@ extends CharacterBody2D
 ## 苔藓灵宠·敌对形态（pet_moss_enemy）：滚动碾压型敌对灵宠（enemy-rules.md §7.1）。
 ## 数值（需求表）：
 ##   画布 32x32；生命 40；同屏 1；碾压 20；贴身接触 5。
-##   卷曲预警 0.4s（待机最后 1 帧发光）→ 滚动撞人；
+##   卷曲预警 0.4s（待机最后 1 帧发光）→ 高速滚向玩家（加长）；
 ##   滚动带轻微追踪修正（每 0.3s 朝玩家方向偏一下），撞墙反弹继续滚一段；
-##   停下 0.5s 是输出窗口（40 血 / 旧铁剑 10 = 4 刀），攻击冷却 2.2s。
+##   滚到头掉头滚回来（加长返程），滚完立刻转向面对玩家，等待一小会再接着滚向玩家（循环）；
+##   玩家离开范围才停下 0.5s（输出窗口，40 血 / 旧铁剑 10 = 4 刀）并进冷却 2.2s。
 ##   玩家跳起可躲（滚动判定只有贴地一小条）。
 ##   帧规格 待机4 / 滚动6 / 滚动攻击4 / 受击2 / 死亡4，
 ##   本体帧全部取自 assets/sprites/enemies/moss_minion_sheet.png
@@ -17,9 +18,12 @@ extends CharacterBody2D
 ##   野猪"低头警告 → 直线猛冲 → 冲完回头停"，弹道完全可预判；
 ##   苔藓灵宠"卷曲发光 → 追踪修正滚动 → 撞墙反弹"，弹道不可完全预判，考起跳时机。
 ##
-## 状态机：IDLE -> WINDUP(0.4s) -> ROLL_ATK -> SKID(0.5s) -> IDLE(冷却 2.2s)
-##         受击进 HURT（可打断预警/滚动）；死亡进 DEATH，
-##         0.15s 后发 drop_requested 和 died（enemy-rules.md §4）。
+## 状态机（往返滚动版）：
+##   IDLE -> WINDUP(0.4s) -> ROLL_ATK（滚向玩家，加长）
+##        -> RETURN（滚回来，加长）-> FACE_WAIT（立刻转向面对玩家 + 等待一小会）
+##        -> ROLL_ATK（接着再滚向玩家，循环；玩家离开范围则 SKID -> IDLE）
+##   撞到玩家结算伤害后同样掉头滚回来（RETURN）；受击进 HURT（可打断预警/滚动）；死亡进 DEATH，
+##   0.15s 后发 drop_requested 和 died（enemy-rules.md §4）。
 ##
 ## 信号约定（enemy-rules.md §8.2）：
 ##   drop_requested(drop_table_id, 死亡位置, enemy_id, is_boss) -> 掉落生成器
@@ -40,9 +44,9 @@ const EGG_ITEM_ID := "pet_moss_egg"   # 死亡固定掉的灵宠蛋（不走掉�
 @export var roll_damage: int = 20            # 滚动碾压伤害
 @export var windup_time: float = 0.4         # 卷曲预警（待机最后 1 帧发光）
 @export var roll_speed: float = 170.0        # 滚动速度（减速过后的中速滚动）
-@export var roll_time: float = 1.2           # 一次滚动的基础时长（减速后加长，保证还能滚到玩家跟前）
-@export var recoil_time: float = 0.3         # 撞到玩家后的退避时长
-@export var recoil_speed: float = 90.0       # 撞到玩家后的退避速度（大幅低于滚动，退一小步就停）
+@export var roll_time: float = 1.8           # 滚向玩家的时长（加长，滚得更远）
+@export var roll_back_time: float = 0.9      # 滚回来的时长（约为去程一半）
+@export var face_wait_time: float = 0.6      # 滚回来后转向面对玩家、等待一小会再滚的时长
 @export var bounce_bonus: float = 0.4        # 撞墙反弹后额外继续滚的时长
 @export var max_bounces: int = 3             # 最多反弹次数（防无限弹）
 @export var max_roll_time: float = 2.2       # 滚动兜底时长
@@ -66,7 +70,7 @@ const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（�
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
 const PLATFORM_TOLERANCE := 16.0
 
-enum State { IDLE, WINDUP, ROLL_ATK, RECOIL, SKID, HURT, DEATH }
+enum State { IDLE, WINDUP, ROLL_ATK, RETURN, FACE_WAIT, SKID, HURT, DEATH }
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
@@ -88,6 +92,8 @@ var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 
+const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+
 func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
@@ -95,6 +101,10 @@ func _ready() -> void:
 	hit_box.body_entered.connect(_on_hit_body_entered)
 	_set_hitbox(false)
 	_play("idle")
+	# 头顶血条（与 Boss 血条同款，宽度随本体尺寸：32 宽体 → 40px）
+	var bar := HP_BAR_SCRIPT.new()
+	bar.setup(40.0, FOOT_OFFSET)
+	add_child(bar)
 
 func _physics_process(delta: float) -> void:
 	if not _alive:
@@ -116,15 +126,11 @@ func _physics_process(delta: float) -> void:
 
 	# --- 水平移动 ---
 	match state:
-		State.ROLL_ATK:
-			# 中速滚动；追踪修正每 0.3s 才偏一次方向，弹道不能被完全预判
+		State.ROLL_ATK, State.RETURN:
+			# 中速滚动；滚向玩家时追踪修正每 0.3s 才偏一次方向，弹道不能被完全预判
 			velocity.x = _roll_dir * roll_speed
-		State.RECOIL:
-			# 撞到玩家后小幅退避：越退越慢（90→0），只退开一小步，不再从玩家身上穿过去
-			var k := clampf(1.0 - _state_timer / recoil_time, 0.0, 1.0)
-			velocity.x = _roll_dir * recoil_speed * k
 		_:
-			# IDLE / WINDUP / SKID / HURT：站定
+			# IDLE / WINDUP / SKID / HURT / FACE_WAIT：站定
 			velocity.x = 0.0
 
 	sprite.flip_h = _facing < 0.0
@@ -141,10 +147,17 @@ func _physics_process(delta: float) -> void:
 				_start_roll(p)
 		State.ROLL_ATK:
 			_roll_tick(delta, p)
-		State.RECOIL:
+		State.RETURN:
+			_return_tick(delta, p)
+		State.FACE_WAIT:
+			# 滚回来后已立刻转向面对玩家，等待一小会再接着滚向玩家
 			_state_timer += delta
-			if _state_timer >= recoil_time:
-				_enter_skid()
+			if _state_timer >= face_wait_time:
+				if _chasing and p != null and is_on_floor() and _d_within(p, detect_range):
+					_start_roll(p)
+				else:
+					# 玩家已经离开/不在同层：这一轮结束，进输出窗口再回待机
+					_enter_skid()
 		State.SKID:
 			_state_timer += delta
 			if _state_timer >= skid_time:
@@ -152,8 +165,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# 贴身接触伤害（滚动/退避期间只认碾压判定，避免 5 和 20 叠在一起）
-	if state != State.ROLL_ATK and state != State.RECOIL:
+	# 贴身接触伤害（滚动/返程期间只认碾压判定，避免 5 和 20 叠在一起）
+	if state != State.ROLL_ATK and state != State.RETURN:
 		_check_touch_damage(p)
 
 	# --- 动画 ---
@@ -161,12 +174,11 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			_play("idle")
 			_advance_anim(delta)
-		State.ROLL_ATK:
+		State.ROLL_ATK, State.RETURN:
 			_play("attack" if not is_on_floor() else "roll")
 			_advance_anim(delta)
-		State.RECOIL:
-			# 退避时还是团成一团往后退，继续播滚动帧
-			_play("roll")
+		State.FACE_WAIT:
+			_play("idle")
 			_advance_anim(delta)
 		State.WINDUP:
 			# 卷曲预警：定格在"待机最后 1 帧发光"，不推进
@@ -245,19 +257,42 @@ func _roll_tick(delta: float, p: Node2D) -> void:
 			_roll_time_left = 0.0
 	_facing = _roll_dir
 	if _roll_time_left <= 0.0:
-		_enter_skid()
+		# 滚到头了：掉头滚回来（加长返程），滚完再转向面对玩家等待
+		_enter_return()
 
-## 撞到玩家后：不再从玩家身上穿过，而是背向玩家小幅退开一小步，退完进入停下（给玩家输出窗口）
-func _enter_recoil(from_body: Node2D) -> void:
-	state = State.RECOIL
+## 滚回来：掉头反向滚动（加长时长），返程不再追踪修正、不开碾压判定
+func _enter_return() -> void:
+	state = State.RETURN
 	_state_timer = 0.0
-	var away := signf(global_position.x - from_body.global_position.x)
-	if away == 0.0:
-		away = -_facing
-	_roll_dir = away
-	_facing = away
+	_roll_dir = -_roll_dir
+	_roll_time_left = roll_back_time
 	_set_hitbox(false)
-	print("[苔藓灵宠 %s] 撞到玩家，小幅退避（%.1fs），朝%s" % [name, recoil_time, "右" if away > 0.0 else "左"])
+	_play("roll")
+	print("[苔藓灵宠 %s] 滚回来（%.1fs，方向 %s）" % [name, roll_back_time, "右" if _roll_dir > 0.0 else "左"])
+
+func _return_tick(delta: float, p: Node2D) -> void:
+	_roll_time_left -= delta
+	_facing = _roll_dir
+	# 返程撞墙就直接停下（不反弹），进入转向等待
+	if is_on_wall():
+		_roll_time_left = 0.0
+	if _roll_time_left <= 0.0:
+		_enter_face_wait(p)
+
+## 滚回来后立刻转向面对玩家，等待一小会（FACE_WAIT），再接着滚向玩家
+func _enter_face_wait(p: Node2D) -> void:
+	state = State.FACE_WAIT
+	_state_timer = 0.0
+	velocity.x = 0.0
+	_set_hitbox(false)
+	# 立刻转向：面朝玩家方向
+	if p != null:
+		var dir := signf(p.global_position.x - global_position.x)
+		if dir != 0.0:
+			_facing = dir
+	sprite.flip_h = _facing < 0.0
+	_play("idle")
+	print("[苔藓灵宠 %s] 转向面对玩家并等待 %.1fs，再接着滚" % [name, face_wait_time])
 
 func _enter_skid() -> void:
 	state = State.SKID
@@ -315,8 +350,8 @@ func _on_hit_body_entered(body: Node) -> void:
 	_set_hitbox(false)
 	# 注：玩家当前实现是 take_damage(amount) 单参数，这里只传伤害
 	body.take_damage(roll_damage)
-	# 撞中即退：伤害结算完立刻掉头小幅退开，不穿过玩家继续滚
-	_enter_recoil(body)
+	# 撞中即滚回来：伤害结算完立刻掉头加长滚回来，滚完转向面对玩家等待，再接着滚
+	_enter_return()
 
 ## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）
 func _check_touch_damage(p: Node2D) -> void:
@@ -435,8 +470,10 @@ func get_behavior_name() -> String:
 			return "卷曲预警"
 		State.ROLL_ATK:
 			return "滚动碾压"
-		State.RECOIL:
-			return "撞击退避"
+		State.RETURN:
+			return "滚动回程"
+		State.FACE_WAIT:
+			return "转向等待(再滚)"
 		State.SKID:
 			return "停下(输出窗口)"
 		State.HURT:

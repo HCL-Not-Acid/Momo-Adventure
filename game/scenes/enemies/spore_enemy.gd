@@ -79,12 +79,18 @@ var _chasing: bool = false
 var _turn_timer: float = 0.0
 var _facing: float = 1.0   # 当前朝向（= 移动方向），子弹就往这边发射
 
+const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+
 func _ready() -> void:
 	hp = max_hp
 	_home_pos = global_position
 	add_to_group("enemies")
 	add_to_group("attack_targets")
 	_refresh_sprite()
+	# 头顶血条（与 Boss 血条同款，宽度随本体尺寸：48 宽体 → 56px）
+	var bar := HP_BAR_SCRIPT.new()
+	bar.setup(56.0, FOOT_OFFSET)
+	add_child(bar)
 
 func _physics_process(delta: float) -> void:
 	# 帧动画由脚本自己推进；死亡动画也要播，所以放在 _alive 判断之前
