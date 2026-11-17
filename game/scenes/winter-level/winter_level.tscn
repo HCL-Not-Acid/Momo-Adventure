@@ -248,7 +248,7 @@ offset_right = 320.0
 offset_bottom = 8.0
 
 [node name="F08" type="StaticBody2D" parent="Floors" unique_id=310000122]
-position = Vector2(3456, 0)
+position = Vector2(3456, 212)
 collision_layer = 2
 metadata/winter_level_generated = true
 metadata/is_ice = false
@@ -263,7 +263,7 @@ offset_right = 64.0
 offset_bottom = 8.0
 
 [node name="F09" type="StaticBody2D" parent="Floors" unique_id=310000125]
-position = Vector2(3680, 0)
+position = Vector2(3680, 196)
 collision_layer = 2
 metadata/winter_level_generated = true
 metadata/is_ice = false
@@ -278,7 +278,7 @@ offset_right = 48.0
 offset_bottom = 8.0
 
 [node name="F10" type="StaticBody2D" parent="Floors" unique_id=310000128]
-position = Vector2(3920, 0)
+position = Vector2(3920, 180)
 collision_layer = 2
 metadata/winter_level_generated = true
 metadata/is_ice = false
@@ -368,7 +368,7 @@ offset_right = 232.0
 offset_bottom = 64.0
 
 [node name="F19" type="StaticBody2D" parent="Floors" unique_id=310000155]
-position = Vector2(512, 196)
+position = Vector2(512, 212)
 collision_layer = 2
 metadata/winter_level_generated = true
 metadata/is_ice = false
