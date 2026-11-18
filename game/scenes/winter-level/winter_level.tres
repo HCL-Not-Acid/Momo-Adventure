@@ -1,0 +1,18 @@
+[gd_resource type="TileSet" format=3 uid="uid://bo16p4ku45kxx"]
+
+[ext_resource type="Texture2D" uid="uid://dcjajkvkjaxxn" path="res://assets/backgrounds/breakable_ice_wall.png" id="1_nq7dy"]
+[ext_resource type="Texture2D" uid="uid://1qysxavprpnf" path="res://assets/backgrounds/breakable_ice_wall_break.png" id="2_eon0f"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7hsva"]
+texture = ExtResource("1_nq7dy")
+20:59/0 = 0
+23:15/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2amr3"]
+texture = ExtResource("2_eon0f")
+12:27/0 = 0
+13:29/0 = 0
+
+[resource]
+sources/0 = SubResource("TileSetAtlasSource_7hsva")
+sources/1 = SubResource("TileSetAtlasSource_2amr3")
