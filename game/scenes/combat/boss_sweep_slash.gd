@@ -25,10 +25,11 @@ func _ready() -> void:
 	z_index = 4
 	var cs := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(90, 70)     # 挥拳弧光判定：再收紧，只有贴身一小段
+	shape.size = Vector2(110, 80)    # 挥拳弧光判定：110×80（原 90×70）
 	cs.shape = shape
-	# 判定盒只放在面朝的一侧：+55 前方 / -55 就在另一边，背后永远没有判定
-	cs.position = Vector2(55.0 if _facing_right else -55.0, -16)
+	# 判定盒只放在面朝的一侧：宽 110、前缘伸到 105px（中心 = 105 - 110/2 = 50），
+	# 覆盖停步距离 96 处玩家身体；背后永远没有判定
+	cs.position = Vector2(50.0 if _facing_right else -50.0, -16)
 	add_child(cs)
 	for body in get_overlapping_bodies():
 		_try_hit(body)

@@ -16,20 +16,24 @@ const ITEM_LIFT: Dictionary = {
 	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
 	"xp_shard": 4.0,        # 235px*0.10≈23.5px 高，半高 12 → 12-8=4
 	"health_potion": 6.0,   # 235px*0.12≈28px 高，半高 14 → 14-8=6
-	"pet_egg_moss": 0.0,    # 蛋底边已对齐节点原点：0-8 在 _spawn_egg 里单独处理
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---
 # 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；保留 60s（普通掉落 30s），最后 5s 闪烁。
-# 蛋贴图取 pet_moss_egg__spritesheet.png 最左上角第 1 帧（AtlasTexture 取 region，不切图）。
+# 蛋的外观（贴图/缩放）由 pickup.gd 唯一定义（EGG_ATLAS/EGG_REGION/EGG_SCALE），这里不再覆盖。
 const EGG_ITEM_IDS := ["pet_moss_egg", "pet_firefox_egg"]
-const EGG_SHEET := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
-const EGG_REGION := Rect2(71, 98, 115, 139)   # 第 1 行第 1 帧（已裁掉帧下方的地面参考线）
-const EGG_SCALE := 0.12                       # 115x139 -> 约 14x17px，符合 16x16 规格
+# 注：蛋这个特例不走掉落表，敌人传来的编号会被直接当物品编号用（_spawn_egg -> pickup.setup），
+# 所以掉落编号与物品编号必须同名（统一为 pet_<物种>_egg，如 pet_moss_egg / pet_firefox_egg）。
 const EGG_LIFETIME := 60.0
 # pickup.gd 内部"开始闪烁"计时器的默认 wait_time（LIFETIME 30 - BLINK_LAST 5），
 # 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
 const PICKUP_BLINK_AT := 25.0
+
+# --- 贴地投影（enemy-rules.md §4 / §8.2）---
+# 敌人可能在空中被打死（史莱姆弹跳中、苔藓灵宠滚下平台等），死亡点脚底在半空，
+# 掉落物直接放在那个位置会悬空。这里统一把死亡点竖直向下投影到脚下地面顶边。
+const GROUND_MASK := 3           # 地形 layer 2（兼容 layer 1），与敌人 FLOOR_MASK 一致
+const GROUND_MAX_FALL := 800.0   # 往下找地面的最大距离（与苔蔓投手落点射线同规格）
 
 # 测试用计数
 var coins: int = 0
@@ -39,6 +43,8 @@ var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
+	# 死亡点贴地投影：敌人在空中死亡时，掉落物也要落到所处地面顶边，不悬空
+	at_pos = _snap_to_ground(at_pos)
 	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
 	if drop_table_id in EGG_ITEM_IDS:
 		_spawn_egg(drop_table_id, at_pos)
@@ -80,22 +86,28 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
 
-## 灵宠蛋特例：固定 1 个蛋，贴图用蛋图集左上角第 1 帧，保留 60s。
+## 死亡点竖直向下投影到脚下地面顶边：敌人在空中被打死时掉落物不悬空。
+## 从死亡点上方 4px 起向下打射线（避开死亡点恰好嵌进地面顶面的情况），
+## 命中地形即取命中点作为新的落点；下方 800px 内没有地形（坑/悬空）则回退原位置。
+func _snap_to_ground(at_pos: Vector2) -> Vector2:
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var from := at_pos + Vector2(0, -4.0)
+	var params := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, GROUND_MAX_FALL), GROUND_MASK)
+	var hit := space.intersect_ray(params)
+	if hit.is_empty() or not hit.has("position"):
+		return at_pos
+	return Vector2(at_pos.x, (hit["position"] as Vector2).y)
+
+## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
+	# 同样贴地投影：灵宠（如苔藓灵宠滚动中）在空中死亡，蛋也要落在地面顶边
+	at_pos = _snap_to_ground(at_pos)
 	var p: Area2D = PICKUP_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(p)
 	p.setup(item_id, 1)
-	# pickup.gd 不在本板块分工内（不能改文件），蛋的外观/寿命在实例上补：
-	# 1) 贴图 = pet_moss_egg__spritesheet.png 第 1 帧
-	var s := p.get_node("Sprite") as Sprite2D
-	var tex := AtlasTexture.new()
-	tex.atlas = EGG_SHEET
-	tex.region = EGG_REGION
-	s.texture = tex
-	s.scale = Vector2(EGG_SCALE, EGG_SCALE)
-	# 2) 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
-	#    55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
+	# 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
+	# 55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
 	for c in p.get_children():
 		var t := c as Timer
 		if t != null and is_equal_approx(t.wait_time, PICKUP_BLINK_AT):
@@ -103,8 +115,9 @@ func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
 			t.stop()
 			t.start()
 			break
-	# 半高上抬后再下压 8px：蛋底边贴住可视草地上边缘（同其他掉落物）
-	var lift := EGG_REGION.size.y * EGG_SCALE * 0.5 - 8.0
-	p.global_position = at_pos + Vector2(0, -lift)
+	# 落点：节点直接放在死亡点脚底（= 碰撞地面顶）。蛋的精灵底边已在 pickup.setup
+	# 里对齐节点原点，所以蛋底=脚底；孵化动画也在这个原点生成，天然贴地不悬空。
+	# 注意不要像其他掉落物那样按半高上抬——节点原点一旦抬高，孵化动画起点也会跟着悬空。
+	p.global_position = at_pos
 	eggs += 1
 	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])
