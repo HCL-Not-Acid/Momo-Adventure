@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="1_dptgl"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
 [ext_resource type="Texture2D" uid="uid://cf5htfejlcqeh" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
@@ -43,6 +44,9 @@ size = Vector2(160, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc026"]
 size = Vector2(432, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_02f1g"]
+size = Vector2(848, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tc009"]
 size = Vector2(1280, 32)
@@ -513,7 +517,7 @@ collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Test_Collision/Floors/F10/StaticBody2D" unique_id=1648520085]
 position = Vector2(2904, 688)
-shape = SubResource("RectangleShape2D_tc002")
+shape = SubResource("RectangleShape2D_02f1g")
 
 [node name="F11" type="Node2D" parent="Test_Collision/Floors" unique_id=407610934]
 
@@ -1884,3 +1888,8 @@ position = Vector2(4160, 776)
 [node name="Enemy" type="Node2D" parent="." unique_id=1535093004]
 
 [node name="Player" type="Node2D" parent="." unique_id=690876990]
+
+[node name="Player" parent="Player" unique_id=493577046 instance=ExtResource("2_sks2j")]
+position = Vector2(48, 240)
+
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=378071090]
