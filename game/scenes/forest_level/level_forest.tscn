@@ -2,11 +2,10 @@
 
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="1_dptgl"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_e5e1o"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_sks2j"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="3_dptgl"]
 [ext_resource type="Script" uid="uid://dc1d5pl8oec7c" path="res://scenes/forest_level/ladder_floor_bridge.gd" id="3_ladder"]
-[ext_resource type="Texture2D" uid="uid://cf5htfejlcqeh" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
-[ext_resource type="Texture2D" uid="uid://dpc3dvqypnqd1" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
+[ext_resource type="Texture2D" uid="uid://byjcpakg38twa" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="5_dptgl"]
+[ext_resource type="Texture2D" uid="uid://c6bu0mbbp2wbx" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="6_ypel1"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="8_tbocs"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="9_ory17"]
 [ext_resource type="PackedScene" uid="uid://dkvnnto03f27b" path="res://scenes/forest_level/Jump_floor_mid.tscn" id="10_awa0c"]
@@ -1886,10 +1885,3 @@ position = Vector2(4160, 744)
 position = Vector2(4160, 776)
 
 [node name="Enemy" type="Node2D" parent="." unique_id=1535093004]
-
-[node name="Player" type="Node2D" parent="." unique_id=690876990]
-
-[node name="Player" parent="Player" unique_id=493577046 instance=ExtResource("2_sks2j")]
-position = Vector2(48, 240)
-
-[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=378071090]
