@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scenes/winter-level/_tile_baker.gd" id="1_baker"]
-
-[node name="TileBaker" type="Node2D"]
-script = ExtResource("1_baker")
