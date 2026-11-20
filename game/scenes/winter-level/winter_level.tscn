@@ -1,6 +1,13 @@
 [gd_scene format=3 uid="uid://cyw3k340u2are"]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_ifmpw"]
+[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="1_ifmpw"]
+[ext_resource type="Script" uid="uid://dhdc4b8yddyej" path="res://addons/rmsmartshape/shapes/shape.gd" id="2_3bsa6"]
+[ext_resource type="Script" uid="uid://bwcf4pjgprn0k" path="res://addons/rmsmartshape/shapes/point.gd" id="3_u0nky"]
+[ext_resource type="Script" uid="uid://bo5f7qe27jfje" path="res://addons/rmsmartshape/shapes/point_array.gd" id="4_evyqw"]
+[ext_resource type="Script" uid="uid://llobjh5hvry" path="res://addons/rmsmartshape/shapes/mesh.gd" id="5_dsp8i"]
+[ext_resource type="Script" uid="uid://mc8hrt0xxmjg" path="res://addons/rmsmartshape/shapes/mesh_cache.gd" id="6_4jrms"]
+[ext_resource type="Script" uid="uid://0lhxan4cqrc1" path="res://addons/rmsmartshape/materials/edge_material_metadata.gd" id="7_grkmv"]
+[ext_resource type="Script" uid="uid://nc5bfedvnpgm" path="res://addons/rmsmartshape/materials/shape_material.gd" id="8_rsyd8"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb01"]
 size = Vector2(1280, 16)
@@ -137,6 +144,97 @@ size = Vector2(16, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dw02"]
 size = Vector2(16, 96)
+
+[sub_resource type="Resource" id="Resource_3bsa6"]
+script = ExtResource("3_u0nky")
+position = Vector2(902.85315, 101.38725)
+
+[sub_resource type="Resource" id="Resource_u0nky"]
+script = ExtResource("3_u0nky")
+position = Vector2(1065.8562, 101.38725)
+
+[sub_resource type="Resource" id="Resource_evyqw"]
+script = ExtResource("3_u0nky")
+position = Vector2(1227.8833, 92.60266)
+
+[sub_resource type="Resource" id="Resource_dsp8i"]
+script = ExtResource("3_u0nky")
+position = Vector2(1400.6472, 106.26759)
+
+[sub_resource type="Resource" id="Resource_4jrms"]
+script = ExtResource("3_u0nky")
+position = Vector2(1518.7512, 88.698395)
+
+[sub_resource type="Resource" id="Resource_grkmv"]
+script = ExtResource("3_u0nky")
+position = Vector2(1637.8313, 118.95645)
+
+[sub_resource type="Resource" id="Resource_rsyd8"]
+script = ExtResource("3_u0nky")
+position = Vector2(1749.1029, 61.36853)
+
+[sub_resource type="Resource" id="Resource_eoe13"]
+script = ExtResource("3_u0nky")
+position = Vector2(1837.925, 90.65053)
+
+[sub_resource type="Resource" id="Resource_jtqeq"]
+script = ExtResource("3_u0nky")
+position = Vector2(1936.5078, 100.411194)
+
+[sub_resource type="Resource" id="Resource_fknpj"]
+script = ExtResource("3_u0nky")
+position = Vector2(2004.8324, 48.679657)
+
+[sub_resource type="Resource" id="Resource_n0j31"]
+script = ExtResource("3_u0nky")
+position = Vector2(2064.3726, 42.823257)
+
+[sub_resource type="Resource" id="Resource_y52vy"]
+script = ExtResource("3_u0nky")
+position = Vector2(2133.6733, 20.373718)
+
+[sub_resource type="Resource" id="Resource_3v2hy"]
+script = ExtResource("3_u0nky")
+position = Vector2(2156.1228, 35.014725)
+
+[sub_resource type="Resource" id="Resource_twpku"]
+script = ExtResource("3_u0nky")
+position = Vector2(2128.793, 105.291534)
+
+[sub_resource type="Resource" id="Resource_sl27g"]
+script = ExtResource("3_u0nky")
+position = Vector2(902.85315, 101.38725)
+
+[sub_resource type="Resource" id="Resource_xphyy"]
+script = ExtResource("4_evyqw")
+_points = {
+0: SubResource("Resource_3bsa6"),
+1: SubResource("Resource_u0nky"),
+2: SubResource("Resource_evyqw"),
+3: SubResource("Resource_dsp8i"),
+4: SubResource("Resource_4jrms"),
+5: SubResource("Resource_grkmv"),
+6: SubResource("Resource_rsyd8"),
+7: SubResource("Resource_eoe13"),
+8: SubResource("Resource_jtqeq"),
+9: SubResource("Resource_fknpj"),
+10: SubResource("Resource_n0j31"),
+11: SubResource("Resource_y52vy"),
+12: SubResource("Resource_3v2hy"),
+13: SubResource("Resource_twpku"),
+14: SubResource("Resource_sl27g")
+}
+_point_order = PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+_constraints = {
+Vector2i(0, 14): 15
+}
+_next_key = 15
+
+[sub_resource type="Resource" id="Resource_2tu2e"]
+script = ExtResource("6_4jrms")
+
+[sub_resource type="Resource" id="Resource_6ixre"]
+script = ExtResource("8_rsyd8")
 
 [node name="WinterLevel" type="Node2D" unique_id=2040196073]
 
@@ -1247,3 +1345,13 @@ scale = Vector2(0.5, 0.5)
 position = Vector2(48, 256)
 
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=2095511773]
+
+[node name="test" type="Node2D" parent="." unique_id=579991379]
+
+[node name="SS2D_Shape" type="Node2D" parent="test" unique_id=1274120161]
+visibility_layer = 2
+script = ExtResource("2_3bsa6")
+_points = SubResource("Resource_xphyy")
+_mesh_cache = SubResource("Resource_2tu2e")
+shape_material = SubResource("Resource_6ixre")
+metadata/_custom_type_script = "uid://dhdc4b8yddyej"
