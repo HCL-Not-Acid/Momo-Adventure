@@ -1,25 +1,24 @@
 [gd_scene format=3 uid="uid://cmw1xnqevw18d"]
 
-[ext_resource type="Script" uid="uid://ck21neqxnhufk" path="res://scenes/winter-level/ice_lake_generator.gd" id="1_gen"]
-[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="12_vw50h"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="12_vw50h"]
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_g5cpo"]
 points = PackedVector2Array(0, 276, 400, 276, 400, 644, 0, 644)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_4looq"]
-points = PackedVector2Array(400, 276, 640, 236.00284, 640, 644, 400, 644)
+points = PackedVector2Array(400, 276, 640, 240, 640, 644, 400, 644)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_sjr4m"]
-points = PackedVector2Array(640, 236.00284, 900, 232, 900, 644, 640, 644)
+points = PackedVector2Array(640, 240, 896, 240, 900, 644, 640, 644)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_3syb3"]
-points = PackedVector2Array(900, 232, 1000, 232, 1000, 644, 900, 644)
+points = PackedVector2Array(896, 240, 992, 240, 992, 640, 900, 644)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_d105x"]
-points = PackedVector2Array(1000, 232, 1060, 132.00333, 1060, 644, 1000, 644)
+points = PackedVector2Array(992, 240, 1056, 128, 1060, 644, 992, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_i2l4b"]
-points = PackedVector2Array(1060, 132.00333, 1300, 128, 1300, 644, 1060, 644)
+points = PackedVector2Array(1056, 128, 1300, 128, 1300, 644, 1060, 644)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_0jbxw"]
 points = PackedVector2Array(1300, 128, 1420, 128, 1420, 644, 1300, 644)
@@ -184,7 +183,6 @@ points = PackedVector2Array(9000, 188, 9600, 188, 9600, 644, 9000, 644)
 
 [node name="LevelGenerator" type="Node2D" parent="." unique_id=820207069]
 position = Vector2(0, 32)
-script = ExtResource("1_gen")
 
 [node name="GlacierTerrain" type="Node2D" parent="LevelGenerator" unique_id=1826717404]
 metadata/layout_version = 4
