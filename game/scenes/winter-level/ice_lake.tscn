@@ -3,181 +3,133 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="12_vw50h"]
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_g5cpo"]
-points = PackedVector2Array(0, 276, 400, 276, 400, 644, 0, 644)
+points = PackedVector2Array(0, 276, 400, 276, 400, 640, 0, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_4looq"]
-points = PackedVector2Array(400, 276, 640, 240, 640, 644, 400, 644)
+points = PackedVector2Array(400, 276, 640, 240, 640, 640, 400, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_sjr4m"]
-points = PackedVector2Array(640, 240, 896, 240, 900, 644, 640, 644)
+points = PackedVector2Array(640, 240, 896, 240, 896, 640, 640, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_3syb3"]
-points = PackedVector2Array(896, 240, 992, 240, 992, 640, 900, 644)
+points = PackedVector2Array(896, 240, 992, 240, 992, 640, 896, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_d105x"]
-points = PackedVector2Array(992, 240, 1056, 128, 1060, 644, 992, 640)
+points = PackedVector2Array(992, 240, 1056, 128, 1056, 640, 992, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_i2l4b"]
-points = PackedVector2Array(1056, 128, 1300, 128, 1300, 644, 1060, 644)
+points = PackedVector2Array(1056, 128, 1296, 128, 1296, 640, 1056, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_0jbxw"]
-points = PackedVector2Array(1300, 128, 1420, 128, 1420, 644, 1300, 644)
+points = PackedVector2Array(1296, 128, 1408, 128, 1408, 640, 1296, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ryrjc"]
-points = PackedVector2Array(1420, 128, 1480, 276, 1480, 644, 1420, 644)
+points = PackedVector2Array(1408, 128, 1472, 272, 1472, 640, 1408, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_n117s"]
-points = PackedVector2Array(1480, 276, 1600, 276, 1600, 644, 1480, 644)
+points = PackedVector2Array(1472, 272, 1600, 272, 1600, 640, 1472, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_po5yq"]
-points = PackedVector2Array(1600, 276, 1660, 413.53375, 1660, 644, 1600, 644)
+points = PackedVector2Array(1600, 272, 1664, 416, 1664, 640, 1600, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_vw50h"]
-points = PackedVector2Array(1660, 413.53375, 1690, 428.53375, 1690, 644, 1660, 644)
+points = PackedVector2Array(1664, 416, 1696, 416, 1696, 640, 1664, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_qv2wr"]
-points = PackedVector2Array(1690, 428.53375, 1720, 413.53375, 1720, 644, 1690, 644)
+points = PackedVector2Array(1696, 416, 1728, 416, 1728, 640, 1696, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_mp3jk"]
-points = PackedVector2Array(1720, 413.53375, 1780, 276.06558, 1780, 644, 1720, 644)
+points = PackedVector2Array(1728, 416, 1776, 272, 1776, 640, 1728, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_4moa8"]
-points = PackedVector2Array(1780, 276.06558, 2050, 256, 2050, 644, 1780, 644)
+points = PackedVector2Array(1776, 272, 2048, 256, 2048, 640, 1776, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_dnn3b"]
-points = PackedVector2Array(2050, 256, 2300, 256, 2300, 644, 2050, 644)
+points = PackedVector2Array(2048, 256, 2304, 256, 2304, 640, 2048, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ni5pf"]
-points = PackedVector2Array(2300, 256, 2450, 296, 2450, 644, 2300, 644)
+points = PackedVector2Array(2304, 256, 2448, 304, 2448, 640, 2304, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_iyaao"]
-points = PackedVector2Array(2450, 296, 2600, 296, 2600, 644, 2450, 644)
+points = PackedVector2Array(2448, 304, 2608, 304, 2608, 640, 2448, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ti517"]
-points = PackedVector2Array(2600, 296, 2740, 260, 2740, 644, 2600, 644)
+points = PackedVector2Array(2608, 304, 2736, 256, 2736, 640, 2608, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_j855x"]
-points = PackedVector2Array(2740, 260, 2950, 260, 2950, 644, 2740, 644)
+points = PackedVector2Array(2736, 256, 2944, 256, 2944, 640, 2736, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_keeav"]
-points = PackedVector2Array(2950, 260, 3010, 160.00853, 3010, 644, 2950, 644)
+points = PackedVector2Array(2944, 256, 3010, 160.00853, 3008, 640, 2944, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_1t1od"]
-points = PackedVector2Array(3010, 160.00853, 3160, 156.00853, 3160, 644, 3010, 644)
+points = PackedVector2Array(3010, 160.00853, 3152, 160, 3152, 640, 3008, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ixfsd"]
-points = PackedVector2Array(3160, 156.00853, 3220, 86, 3220, 644, 3160, 644)
+points = PackedVector2Array(3152, 160, 3216, 80, 3216, 640, 3152, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_drk1e"]
-points = PackedVector2Array(3220, 86, 3700, 86, 3700, 644, 3220, 644)
+points = PackedVector2Array(3216, 80, 3696, 80, 3696, 640, 3216, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_7r22b"]
-points = PackedVector2Array(3700, 86, 3760, 206.0098, 3760, 644, 3700, 644)
+points = PackedVector2Array(3696, 80, 3760, 206.0098, 3760, 640, 3696, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_q0grk"]
-points = PackedVector2Array(3760, 206.0098, 3900, 210.0098, 3900, 644, 3760, 644)
+points = PackedVector2Array(3760, 208, 3904, 208, 3904, 640, 3760, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_gcrem"]
-points = PackedVector2Array(3900, 210.0098, 3960, 322.0023, 3960, 644, 3900, 644)
+points = PackedVector2Array(3904, 208, 3968, 320, 3968, 640, 3904, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_oo0jf"]
-points = PackedVector2Array(3960, 322.0023, 4250, 326, 4250, 644, 3960, 644)
+points = PackedVector2Array(3968, 320, 4256, 320, 4256, 640, 3968, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_fdl2v"]
-points = PackedVector2Array(4250, 326, 4700, 326, 4700, 644, 4250, 644)
+points = PackedVector2Array(4256, 320, 4704, 320, 4704, 640, 4256, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_x3u3n"]
-points = PackedVector2Array(4700, 326, 4900, 326, 4900, 644, 4700, 644)
+points = PackedVector2Array(4704, 320, 4896, 320, 4896, 640, 4704, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_76ghy"]
-points = PackedVector2Array(4900, 326, 4990, 429.16217, 4990, 644, 4900, 644)
+points = PackedVector2Array(4896, 320, 4992, 432, 4992, 640, 4896, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bf5du"]
-points = PackedVector2Array(4990, 429.16217, 5060, 466, 5060, 644, 4990, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_7r7b0"]
-points = PackedVector2Array(5060, 466, 5100, 466, 5100, 644, 5060, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_lgwdr"]
-points = PackedVector2Array(5100, 466, 5170, 429.16217, 5170, 644, 5100, 644)
+points = PackedVector2Array(4992, 432, 5168, 432, 5168, 640, 4992, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_063f6"]
-points = PackedVector2Array(5170, 429.16217, 5260, 326.32654, 5260, 644, 5170, 644)
+points = PackedVector2Array(5168, 432, 5264, 320, 5264, 640, 5168, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_kb0p4"]
-points = PackedVector2Array(5260, 326.32654, 5560, 276.00333, 5560, 644, 5260, 644)
+points = PackedVector2Array(5264, 320, 5552, 272, 5552, 640, 5264, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_k6yvy"]
-points = PackedVector2Array(5560, 276.00333, 5800, 272, 5800, 644, 5560, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_iq77s"]
-points = PackedVector2Array(5800, 272, 6050, 272, 6050, 644, 5800, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_oxboy"]
-points = PackedVector2Array(6050, 272, 6150, 272, 6150, 644, 6050, 644)
+points = PackedVector2Array(5552, 272, 6144, 272, 6144, 640, 5552, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_mfe1p"]
-points = PackedVector2Array(6150, 272, 6210, 210.38101, 6210, 644, 6150, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_24cpe"]
-points = PackedVector2Array(6210, 210.38101, 6270, 272, 6270, 644, 6210, 644)
+points = PackedVector2Array(6144, 208, 6272, 208, 6272, 640, 6144, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_grdg0"]
-points = PackedVector2Array(6270, 272, 6500, 272, 6500, 644, 6270, 644)
+points = PackedVector2Array(6272, 272, 6496, 272, 6496, 640, 6272, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_kfvp8"]
-points = PackedVector2Array(6500, 272, 6560, 172.00166, 6560, 644, 6500, 644)
+points = PackedVector2Array(6496, 272, 6560, 176, 6560, 640, 6496, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ehlk2"]
-points = PackedVector2Array(6560, 172.00166, 6900, 168, 6900, 644, 6560, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_35csx"]
-points = PackedVector2Array(6900, 168, 7100, 168, 7100, 644, 6900, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_5b443"]
-points = PackedVector2Array(7100, 168, 7280, 168, 7280, 644, 7100, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_wrc0v"]
-points = PackedVector2Array(7280, 168, 7340, 396, 7340, 644, 7280, 644)
+points = PackedVector2Array(6560, 176, 7280, 176, 7280, 640, 6560, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_5y7tj"]
-points = PackedVector2Array(7340, 396, 7650, 396, 7650, 644, 7340, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_11tt1"]
-points = PackedVector2Array(7650, 396, 7950, 396, 7950, 644, 7650, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_7rqc6"]
-points = PackedVector2Array(7950, 396, 8040, 396, 8040, 644, 7950, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_dduq7"]
-points = PackedVector2Array(8040, 396, 8090, 533.53375, 8090, 644, 8040, 644)
+points = PackedVector2Array(7280, 400, 8032, 400, 8032, 640, 7280, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_g8dcw"]
-points = PackedVector2Array(8090, 533.53375, 8120, 548.53375, 8120, 644, 8090, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bcr67"]
-points = PackedVector2Array(8120, 548.53375, 8150, 533.53375, 8150, 644, 8120, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_83gc3"]
-points = PackedVector2Array(8150, 533.53375, 8200, 396, 8200, 644, 8150, 644)
+points = PackedVector2Array(8032, 544, 8192, 544, 8192, 640, 8032, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_tyk0d"]
-points = PackedVector2Array(8200, 396, 8450, 396, 8450, 644, 8200, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ydlpa"]
-points = PackedVector2Array(8450, 396, 8510, 296.0098, 8510, 644, 8450, 644)
+points = PackedVector2Array(8192, 400, 8512, 400, 8512, 640, 8192, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_keq72"]
-points = PackedVector2Array(8510, 296.0098, 8650, 292.0098, 8650, 644, 8510, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_0vgkf"]
-points = PackedVector2Array(8650, 292.0098, 8710, 192.00229, 8710, 644, 8650, 644)
+points = PackedVector2Array(8512, 288, 8704, 288, 8704, 640, 8512, 640)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_ttqsj"]
-points = PackedVector2Array(8710, 192.00229, 9000, 188, 9000, 644, 8710, 644)
-
-[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_0lttl"]
-points = PackedVector2Array(9000, 188, 9600, 188, 9600, 644, 9000, 644)
+points = PackedVector2Array(8704, 192, 9600, 192, 9600, 640, 8704, 640)
 
 [node name="IceLake" type="Node2D" unique_id=560203457]
 
@@ -285,12 +237,6 @@ shape = SubResource("ConvexPolygonShape2D_76ghy")
 [node name="GroundSeg31" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1264797817]
 shape = SubResource("ConvexPolygonShape2D_bf5du")
 
-[node name="GroundSeg32" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1324191039]
-shape = SubResource("ConvexPolygonShape2D_7r7b0")
-
-[node name="GroundSeg33" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=994924794]
-shape = SubResource("ConvexPolygonShape2D_lgwdr")
-
 [node name="GroundSeg34" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=484063267]
 shape = SubResource("ConvexPolygonShape2D_063f6")
 
@@ -300,17 +246,8 @@ shape = SubResource("ConvexPolygonShape2D_kb0p4")
 [node name="GroundSeg36" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1235284683]
 shape = SubResource("ConvexPolygonShape2D_k6yvy")
 
-[node name="GroundSeg37" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=141960075]
-shape = SubResource("ConvexPolygonShape2D_iq77s")
-
-[node name="GroundSeg38" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=259817914]
-shape = SubResource("ConvexPolygonShape2D_oxboy")
-
 [node name="GroundSeg39" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1945207701]
 shape = SubResource("ConvexPolygonShape2D_mfe1p")
-
-[node name="GroundSeg40" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1532198141]
-shape = SubResource("ConvexPolygonShape2D_24cpe")
 
 [node name="GroundSeg41" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1849258209]
 shape = SubResource("ConvexPolygonShape2D_grdg0")
@@ -321,53 +258,20 @@ shape = SubResource("ConvexPolygonShape2D_kfvp8")
 [node name="GroundSeg43" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=964485503]
 shape = SubResource("ConvexPolygonShape2D_ehlk2")
 
-[node name="GroundSeg44" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=528041021]
-shape = SubResource("ConvexPolygonShape2D_35csx")
-
-[node name="GroundSeg45" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1116568810]
-shape = SubResource("ConvexPolygonShape2D_5b443")
-
-[node name="GroundSeg46" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=701741500]
-shape = SubResource("ConvexPolygonShape2D_wrc0v")
-
 [node name="GroundSeg47" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=45597985]
 shape = SubResource("ConvexPolygonShape2D_5y7tj")
-
-[node name="GroundSeg48" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=236513678]
-shape = SubResource("ConvexPolygonShape2D_11tt1")
-
-[node name="GroundSeg49" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1795286713]
-shape = SubResource("ConvexPolygonShape2D_7rqc6")
-
-[node name="GroundSeg50" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=84689496]
-shape = SubResource("ConvexPolygonShape2D_dduq7")
 
 [node name="GroundSeg51" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1414657278]
 shape = SubResource("ConvexPolygonShape2D_g8dcw")
 
-[node name="GroundSeg52" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1667533191]
-shape = SubResource("ConvexPolygonShape2D_bcr67")
-
-[node name="GroundSeg53" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=225008794]
-shape = SubResource("ConvexPolygonShape2D_83gc3")
-
 [node name="GroundSeg54" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1170697596]
 shape = SubResource("ConvexPolygonShape2D_tyk0d")
-
-[node name="GroundSeg55" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=288524007]
-shape = SubResource("ConvexPolygonShape2D_ydlpa")
 
 [node name="GroundSeg56" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1554395093]
 shape = SubResource("ConvexPolygonShape2D_keq72")
 
-[node name="GroundSeg57" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1198500668]
-shape = SubResource("ConvexPolygonShape2D_0vgkf")
-
 [node name="GroundSeg58" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=613008059]
 shape = SubResource("ConvexPolygonShape2D_ttqsj")
-
-[node name="GroundSeg59" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=955253179]
-shape = SubResource("ConvexPolygonShape2D_0lttl")
 
 [node name="PrayerPoles" type="Node2D" parent="LevelGenerator/GlacierTerrain" unique_id=2063711695]
 
