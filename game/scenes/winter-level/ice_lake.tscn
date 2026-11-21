@@ -144,133 +144,133 @@ collision_layer = 2
 collision_mask = 0
 metadata/collision_version = 3
 
-[node name="GroundSeg1" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1739426996]
+[node name="G01" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1739426996]
 shape = SubResource("ConvexPolygonShape2D_g5cpo")
 
-[node name="GroundSeg2" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1074792164]
+[node name="G02" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1074792164]
 shape = SubResource("ConvexPolygonShape2D_4looq")
 
-[node name="GroundSeg3" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1472877162]
+[node name="G03" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1472877162]
 shape = SubResource("ConvexPolygonShape2D_sjr4m")
 
-[node name="GroundSeg4" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1739907806]
+[node name="G04" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1739907806]
 shape = SubResource("ConvexPolygonShape2D_3syb3")
 
-[node name="GroundSeg5" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=583727620]
+[node name="G05" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=583727620]
 shape = SubResource("ConvexPolygonShape2D_d105x")
 
-[node name="GroundSeg6" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=163579292]
+[node name="G06" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=163579292]
 shape = SubResource("ConvexPolygonShape2D_i2l4b")
 
-[node name="GroundSeg7" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=2126319170]
+[node name="G07" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=2126319170]
 shape = SubResource("ConvexPolygonShape2D_0jbxw")
 
-[node name="GroundSeg8" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1990023299]
+[node name="G08" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1990023299]
 shape = SubResource("ConvexPolygonShape2D_ryrjc")
 
-[node name="GroundSeg9" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=484558261]
+[node name="G09" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=484558261]
 shape = SubResource("ConvexPolygonShape2D_n117s")
 
-[node name="GroundSeg10" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=238213154]
+[node name="G10" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=238213154]
 shape = SubResource("ConvexPolygonShape2D_po5yq")
 
-[node name="GroundSeg11" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=880666710]
+[node name="G11" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=880666710]
 shape = SubResource("ConvexPolygonShape2D_vw50h")
 
-[node name="GroundSeg12" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1036580269]
+[node name="G12" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1036580269]
 shape = SubResource("ConvexPolygonShape2D_qv2wr")
 
-[node name="GroundSeg13" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1382761580]
+[node name="G13" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1382761580]
 shape = SubResource("ConvexPolygonShape2D_mp3jk")
 
-[node name="GroundSeg14" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=174458142]
+[node name="G14" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=174458142]
 shape = SubResource("ConvexPolygonShape2D_4moa8")
 
-[node name="GroundSeg15" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=410452756]
+[node name="G15" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=410452756]
 shape = SubResource("ConvexPolygonShape2D_dnn3b")
 
-[node name="GroundSeg16" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=275352230]
+[node name="G16" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=275352230]
 shape = SubResource("ConvexPolygonShape2D_ni5pf")
 
-[node name="GroundSeg17" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1923239364]
+[node name="G17" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1923239364]
 shape = SubResource("ConvexPolygonShape2D_iyaao")
 
-[node name="GroundSeg18" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=82597328]
+[node name="G18" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=82597328]
 shape = SubResource("ConvexPolygonShape2D_ti517")
 
-[node name="GroundSeg19" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1411747767]
+[node name="G19" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1411747767]
 shape = SubResource("ConvexPolygonShape2D_j855x")
 
-[node name="GroundSeg20" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=2041003730]
+[node name="G20" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=2041003730]
 shape = SubResource("ConvexPolygonShape2D_keeav")
 
-[node name="GroundSeg21" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=847918471]
+[node name="G21" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=847918471]
 shape = SubResource("ConvexPolygonShape2D_1t1od")
 
-[node name="GroundSeg22" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1600774754]
+[node name="G22" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1600774754]
 shape = SubResource("ConvexPolygonShape2D_ixfsd")
 
-[node name="GroundSeg23" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1917074188]
+[node name="G23" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1917074188]
 shape = SubResource("ConvexPolygonShape2D_drk1e")
 
-[node name="GroundSeg24" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=543715916]
+[node name="G24" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=543715916]
 shape = SubResource("ConvexPolygonShape2D_7r22b")
 
-[node name="GroundSeg25" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1371331057]
+[node name="G25" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1371331057]
 shape = SubResource("ConvexPolygonShape2D_q0grk")
 
-[node name="GroundSeg26" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1449925037]
+[node name="G26" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1449925037]
 shape = SubResource("ConvexPolygonShape2D_gcrem")
 
-[node name="GroundSeg27" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=436916771]
+[node name="G27" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=436916771]
 shape = SubResource("ConvexPolygonShape2D_oo0jf")
 
-[node name="GroundSeg28" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1837519349]
+[node name="G28" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1837519349]
 shape = SubResource("ConvexPolygonShape2D_fdl2v")
 
-[node name="GroundSeg29" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1997451753]
+[node name="G29" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1997451753]
 shape = SubResource("ConvexPolygonShape2D_x3u3n")
 
-[node name="GroundSeg30" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1904511342]
+[node name="G30" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1904511342]
 shape = SubResource("ConvexPolygonShape2D_76ghy")
 
-[node name="GroundSeg31" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1264797817]
+[node name="G31" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1264797817]
 shape = SubResource("ConvexPolygonShape2D_bf5du")
 
-[node name="GroundSeg34" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=484063267]
+[node name="G32" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=484063267]
 shape = SubResource("ConvexPolygonShape2D_063f6")
 
-[node name="GroundSeg35" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1053609787]
+[node name="G33" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1053609787]
 shape = SubResource("ConvexPolygonShape2D_kb0p4")
 
-[node name="GroundSeg36" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1235284683]
+[node name="G34" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1235284683]
 shape = SubResource("ConvexPolygonShape2D_k6yvy")
 
-[node name="GroundSeg39" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1945207701]
+[node name="G35" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1945207701]
 shape = SubResource("ConvexPolygonShape2D_mfe1p")
 
-[node name="GroundSeg41" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1849258209]
+[node name="G36" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1849258209]
 shape = SubResource("ConvexPolygonShape2D_grdg0")
 
-[node name="GroundSeg42" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1239685449]
+[node name="G37" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1239685449]
 shape = SubResource("ConvexPolygonShape2D_kfvp8")
 
-[node name="GroundSeg43" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=964485503]
+[node name="G38" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=964485503]
 shape = SubResource("ConvexPolygonShape2D_ehlk2")
 
-[node name="GroundSeg47" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=45597985]
+[node name="G39" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=45597985]
 shape = SubResource("ConvexPolygonShape2D_5y7tj")
 
-[node name="GroundSeg51" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1414657278]
+[node name="G40" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1414657278]
 shape = SubResource("ConvexPolygonShape2D_g8dcw")
 
-[node name="GroundSeg54" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1170697596]
+[node name="G41" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1170697596]
 shape = SubResource("ConvexPolygonShape2D_tyk0d")
 
-[node name="GroundSeg56" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1554395093]
+[node name="G42" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=1554395093]
 shape = SubResource("ConvexPolygonShape2D_keq72")
 
-[node name="GroundSeg58" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=613008059]
+[node name="G43" type="CollisionShape2D" parent="LevelGenerator/GlacierTerrain/GroundBody" unique_id=613008059]
 shape = SubResource("ConvexPolygonShape2D_ttqsj")
 
 [node name="PrayerPoles" type="Node2D" parent="LevelGenerator/GlacierTerrain" unique_id=2063711695]
