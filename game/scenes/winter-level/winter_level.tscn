@@ -2,135 +2,140 @@
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_ifmpw"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb01"]
-size = Vector2(1280, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg01"]
+size = Vector2(400, 400)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_xd0rm"]
-size = Vector2(640, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg02"]
+size = Vector2(240, 368)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb02"]
-size = Vector2(512, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg03"]
+size = Vector2(256, 336)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb03"]
-size = Vector2(576, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg04"]
+size = Vector2(96, 400)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ifmpw"]
-size = Vector2(448, 48)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg05"]
+size = Vector2(64, 512)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb04"]
-size = Vector2(640, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg06"]
+size = Vector2(240, 560)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb05"]
-size = Vector2(128, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg07"]
+size = Vector2(112, 512)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb06"]
-size = Vector2(96, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg08"]
+size = Vector2(64, 320)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_th01"]
-size = Vector2(1024, 128)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg09"]
+size = Vector2(128, 368)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_th02"]
-size = Vector2(464, 128)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg10"]
+size = Vector2(64, 176)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb11"]
-size = Vector2(144, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg11"]
+size = Vector2(32, 352)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb09"]
-size = Vector2(64, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg12"]
+size = Vector2(32, 272)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bp02"]
-size = Vector2(80, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg13"]
+size = Vector2(48, 288)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex01"]
-size = Vector2(192, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg14"]
+size = Vector2(272, 304)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_i8c5i"]
-size = Vector2(400, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg15"]
+size = Vector2(256, 384)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex02"]
-size = Vector2(864, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg16"]
+size = Vector2(144, 336)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_th03"]
-size = Vector2(16, 128)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg17"]
+size = Vector2(160, 336)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_hf34j"]
-size = Vector2(128, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg18"]
+size = Vector2(128, 336)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex04"]
-size = Vector2(256, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg19"]
+size = Vector2(208, 384)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ex05"]
-size = Vector2(800, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg20"]
+size = Vector2(64, 384)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gb13"]
-size = Vector2(160, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg21"]
+size = Vector2(144, 480)
 
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_444n0"]
-a = Vector2(64, 0)
-b = Vector2(0, 48)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg22"]
+size = Vector2(64, 352)
 
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_xd0rm"]
-b = Vector2(64, 48)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg23"]
+size = Vector2(480, 560)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg24"]
+size = Vector2(64, 433.9902)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg25"]
+size = Vector2(144, 416)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg26"]
+size = Vector2(64, 320)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg27"]
+size = Vector2(288, 432)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg28"]
+size = Vector2(448, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg29"]
+size = Vector2(192, 320)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg30"]
+size = Vector2(96, 288)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg31"]
+size = Vector2(176, 208)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg32"]
+size = Vector2(96, 208)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg33"]
+size = Vector2(288, 384)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg34"]
+size = Vector2(592, 368)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg35"]
+size = Vector2(128, 352)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg36"]
+size = Vector2(224, 304)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg37"]
+size = Vector2(64, 416)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg38"]
+size = Vector2(720, 496)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg39"]
+size = Vector2(752, 240)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg40"]
+size = Vector2(160, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg41"]
+size = Vector2(320, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg42"]
+size = Vector2(192, 352)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wg43"]
+size = Vector2(896, 448)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 320)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gb17"]
 size = Vector2(16, 624)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl01"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl02"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl03"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl04"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl05"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl06"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl07"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl08"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl09"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl10"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl11"]
-b = Vector2(64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sl12"]
-b = Vector2(-64, -32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd01"]
-b = Vector2(64, 32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd02"]
-b = Vector2(64, 32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd03"]
-b = Vector2(64, 32)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd04"]
-b = Vector2(32, 16)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd05"]
-b = Vector2(32, -16)
-
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_sd06"]
-b = Vector2(32, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dw01"]
 size = Vector2(16, 48)
@@ -142,960 +147,204 @@ size = Vector2(16, 96)
 
 [node name="Floors" type="Node2D" parent="." unique_id=180903468]
 
-[node name="F01" type="StaticBody2D" parent="Floors" unique_id=310000101]
-position = Vector2(0, 296)
+[node name="MainFloor" type="StaticBody2D" parent="Floors" unique_id=880000000]
 collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F01" type="CollisionShape2D" parent="Floors/F01" unique_id=310000102]
-shape = SubResource("RectangleShape2D_gb01")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F01" unique_id=310000103]
-offset_left = -640.0
-offset_top = -8.0
-offset_right = 640.0
-offset_bottom = 8.0
-
-[node name="F02" type="StaticBody2D" parent="Floors" unique_id=310000104]
-position = Vector2(960, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F02" type="CollisionShape2D" parent="Floors/F02" unique_id=310000105]
-shape = SubResource("RectangleShape2D_xd0rm")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F02" unique_id=310000106]
-offset_left = -320.0
-offset_top = -8.0
-offset_right = 320.0
-offset_bottom = 8.0
-
-[node name="F03" type="StaticBody2D" parent="Floors" unique_id=310000107]
-position = Vector2(1536, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F03" type="CollisionShape2D" parent="Floors/F03" unique_id=310000108]
-shape = SubResource("RectangleShape2D_gb02")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F03" unique_id=310000109]
-offset_left = -256.0
-offset_top = -8.0
-offset_right = 256.0
-offset_bottom = 8.0
-
-[node name="F04" type="StaticBody2D" parent="Floors" unique_id=310000110]
-position = Vector2(2080, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F04" type="CollisionShape2D" parent="Floors/F04" unique_id=310000111]
-shape = SubResource("RectangleShape2D_gb03")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F04" unique_id=310000112]
-offset_left = -288.0
-offset_top = -8.0
-offset_right = 288.0
-offset_bottom = 8.0
-
-[node name="F05" type="StaticBody2D" parent="Floors" unique_id=310000113]
-position = Vector2(2592, 264)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F05" type="CollisionShape2D" parent="Floors/F05" unique_id=310000114]
-shape = SubResource("RectangleShape2D_ifmpw")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F05" unique_id=310000115]
-offset_left = -224.0
-offset_top = -24.0
-offset_right = 224.0
-offset_bottom = 40.0
-
-[node name="F06" type="StaticBody2D" parent="Floors" unique_id=310000116]
-position = Vector2(3104, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F06" type="CollisionShape2D" parent="Floors/F06" unique_id=310000117]
-shape = SubResource("RectangleShape2D_gb03")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F06" unique_id=310000118]
-offset_left = -288.0
-offset_top = -8.0
-offset_right = 288.0
-offset_bottom = 8.0
-
-[node name="F07" type="StaticBody2D" parent="Floors" unique_id=310000119]
-position = Vector2(3840, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F07" type="CollisionShape2D" parent="Floors/F07" unique_id=310000120]
-shape = SubResource("RectangleShape2D_gb04")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F07" unique_id=310000121]
-offset_left = -320.0
-offset_top = -8.0
-offset_right = 320.0
-offset_bottom = 8.0
-
-[node name="F08" type="StaticBody2D" parent="Floors" unique_id=310000122]
-position = Vector2(3456, 212)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F08" type="CollisionShape2D" parent="Floors/F08" unique_id=310000123]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F08" unique_id=310000124]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F09" type="StaticBody2D" parent="Floors" unique_id=310000125]
-position = Vector2(3680, 196)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F09" type="CollisionShape2D" parent="Floors/F09" unique_id=310000126]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F09" unique_id=310000127]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F10" type="StaticBody2D" parent="Floors" unique_id=310000128]
-position = Vector2(3920, 180)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F10" type="CollisionShape2D" parent="Floors/F10" unique_id=310000129]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F10" unique_id=310000130]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F11" type="StaticBody2D" parent="Floors" unique_id=310000131]
-position = Vector2(4160, 184)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F11" type="CollisionShape2D" parent="Floors/F11" unique_id=310000132]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F11" unique_id=310000133]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F12" type="StaticBody2D" parent="Floors" unique_id=310000134]
-position = Vector2(4416, 196)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F12" type="CollisionShape2D" parent="Floors/F12" unique_id=310000135]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F12" unique_id=310000136]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F13" type="StaticBody2D" parent="Floors" unique_id=310000137]
-position = Vector2(4688, 196)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F13" type="CollisionShape2D" parent="Floors/F13" unique_id=310000138]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F13" unique_id=310000139]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F16" type="StaticBody2D" parent="Floors" unique_id=2138594248]
-position = Vector2(6912, 240)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F15" type="CollisionShape2D" parent="Floors/F16" unique_id=1134027731]
-shape = SubResource("RectangleShape2D_th01")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F16" unique_id=2078434106]
-offset_left = -512.0
-offset_top = -64.0
-offset_right = 512.0
-offset_bottom = 64.0
-
-[node name="F18" type="StaticBody2D" parent="Floors" unique_id=310000152]
-position = Vector2(6168, 240)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F18" type="CollisionShape2D" parent="Floors/F18" unique_id=310000153]
-shape = SubResource("RectangleShape2D_th02")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F18" unique_id=310000154]
-offset_left = -232.0
-offset_top = -64.0
-offset_right = 232.0
-offset_bottom = 64.0
-
-[node name="F19" type="StaticBody2D" parent="Floors" unique_id=310000155]
-position = Vector2(512, 212)
-collision_layer = 2
-metadata/winter_level_generated = true
-metadata/is_ice = false
-
-[node name="F19" type="CollisionShape2D" parent="Floors/F19" unique_id=310000156]
-shape = SubResource("RectangleShape2D_gb11")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F19" unique_id=310000157]
-offset_left = -72.0
-offset_top = -8.0
-offset_right = 72.0
-offset_bottom = 8.0
-
-[node name="F21" type="StaticBody2D" parent="Floors" unique_id=310000197]
-position = Vector2(1280, 184)
-collision_layer = 2
-metadata/winter_level_bonus_platform = true
-metadata/is_ice = false
-
-[node name="F21" type="CollisionShape2D" parent="Floors/F21" unique_id=310000198]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F21" unique_id=310000199]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F22" type="StaticBody2D" parent="Floors" unique_id=310000200]
-position = Vector2(1456, 152)
-collision_layer = 2
-metadata/winter_level_bonus_platform = true
-metadata/is_ice = false
-
-[node name="F22" type="CollisionShape2D" parent="Floors/F22" unique_id=310000201]
-shape = SubResource("RectangleShape2D_gb09")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F22" unique_id=310000202]
-offset_left = -32.0
-offset_top = -8.0
-offset_right = 32.0
-offset_bottom = 8.0
-
-[node name="F23" type="StaticBody2D" parent="Floors" unique_id=310000203]
-position = Vector2(2176, 184)
-collision_layer = 2
-metadata/winter_level_bonus_platform = true
-metadata/is_ice = false
-
-[node name="F23" type="CollisionShape2D" parent="Floors/F23" unique_id=310000204]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F23" unique_id=310000205]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F24" type="StaticBody2D" parent="Floors" unique_id=310000206]
-position = Vector2(2712, 152)
-collision_layer = 2
-metadata/winter_level_bonus_platform = true
-metadata/is_ice = false
-
-[node name="F24" type="CollisionShape2D" parent="Floors/F24" unique_id=310000207]
-shape = SubResource("RectangleShape2D_bp02")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F24" unique_id=310000208]
-offset_left = -40.0
-offset_top = -8.0
-offset_right = 40.0
-offset_bottom = 8.0
-
-[node name="F27" type="StaticBody2D" parent="Floors" unique_id=310000242]
-position = Vector2(3456, 296)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F27" type="CollisionShape2D" parent="Floors/F27" unique_id=310000243]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F27" unique_id=310000244]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F28" type="StaticBody2D" parent="Floors" unique_id=310000245]
-position = Vector2(4256, 296)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F28" type="CollisionShape2D" parent="Floors/F28" unique_id=310000246]
-shape = SubResource("RectangleShape2D_ex01")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F28" unique_id=310000247]
-offset_left = -96.0
-offset_top = -8.0
-offset_right = 96.0
-offset_bottom = 8.0
-
-[node name="F29" type="StaticBody2D" parent="Floors" unique_id=310000248]
-position = Vector2(4552, 296)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F29" type="CollisionShape2D" parent="Floors/F29" unique_id=310000249]
-shape = SubResource("RectangleShape2D_i8c5i")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F29" unique_id=310000250]
-offset_left = -200.0
-offset_top = -8.0
-offset_right = 200.0
-offset_bottom = 8.0
-
-[node name="F30" type="StaticBody2D" parent="Floors" unique_id=310000251]
-position = Vector2(5328, 296)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F30" type="CollisionShape2D" parent="Floors/F30" unique_id=310000252]
-shape = SubResource("RectangleShape2D_ex02")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F30" unique_id=310000253]
-offset_left = -432.0
-offset_top = -8.0
-offset_right = 432.0
-offset_bottom = 8.0
-
-[node name="F31" type="StaticBody2D" parent="Floors" unique_id=310000254]
-position = Vector2(5928, 240)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F31" type="CollisionShape2D" parent="Floors/F31" unique_id=310000255]
-shape = SubResource("RectangleShape2D_th03")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F31" unique_id=310000256]
-offset_left = -8.0
-offset_top = -64.0
-offset_right = 8.0
-offset_bottom = 64.0
-
-[node name="F32" type="StaticBody2D" parent="Floors" unique_id=310000257]
-position = Vector2(800, 184)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F32" type="CollisionShape2D" parent="Floors/F32" unique_id=310000258]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F32" unique_id=310000259]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F33" type="StaticBody2D" parent="Floors" unique_id=310000260]
-position = Vector2(1024, 168)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F33" type="CollisionShape2D" parent="Floors/F33" unique_id=310000261]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F33" unique_id=310000262]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F34" type="StaticBody2D" parent="Floors" unique_id=310000263]
-position = Vector2(1952, 184)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F34" type="CollisionShape2D" parent="Floors/F34" unique_id=310000264]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F34" unique_id=310000265]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F35" type="StaticBody2D" parent="Floors" unique_id=310000266]
-position = Vector2(5088, 192)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F35" type="CollisionShape2D" parent="Floors/F35" unique_id=310000267]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F35" unique_id=310000268]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F37" type="StaticBody2D" parent="Floors" unique_id=310000272]
-position = Vector2(5504, 176)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F37" type="CollisionShape2D" parent="Floors/F37" unique_id=310000273]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F37" unique_id=310000274]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F38" type="StaticBody2D" parent="Floors" unique_id=310000275]
-position = Vector2(6032, 80)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F38" type="CollisionShape2D" parent="Floors/F38" unique_id=310000276]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F38" unique_id=310000277]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F39" type="StaticBody2D" parent="Floors" unique_id=310000278]
-position = Vector2(6592, 64)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F39" type="CollisionShape2D" parent="Floors/F39" unique_id=310000279]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F39" unique_id=310000280]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F40" type="StaticBody2D" parent="Floors" unique_id=310000281]
-position = Vector2(6784, 32)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F40" type="CollisionShape2D" parent="Floors/F40" unique_id=310000282]
-shape = SubResource("RectangleShape2D_gb09")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F40" unique_id=310000283]
-offset_left = -32.0
-offset_top = -8.0
-offset_right = 32.0
-offset_bottom = 8.0
-
-[node name="F41" type="StaticBody2D" parent="Floors" unique_id=310000284]
-position = Vector2(6976, 72)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F41" type="CollisionShape2D" parent="Floors/F41" unique_id=310000285]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F41" unique_id=310000286]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F42" type="StaticBody2D" parent="Floors" unique_id=310000287]
-position = Vector2(7184, 64)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F42" type="CollisionShape2D" parent="Floors/F42" unique_id=310000288]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F42" unique_id=310000289]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F43" type="StaticBody2D" parent="Floors" unique_id=310000290]
-position = Vector2(816, 264)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F43" type="CollisionShape2D" parent="Floors/F43" unique_id=310000291]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F43" unique_id=310000292]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F44" type="StaticBody2D" parent="Floors" unique_id=310000293]
-position = Vector2(2096, 264)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F44" type="CollisionShape2D" parent="Floors/F44" unique_id=310000294]
-shape = SubResource("RectangleShape2D_hf34j")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F44" unique_id=310000295]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F45" type="StaticBody2D" parent="Floors" unique_id=310000296]
-position = Vector2(3088, 264)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F45" type="CollisionShape2D" parent="Floors/F45" unique_id=310000297]
-shape = SubResource("RectangleShape2D_ex01")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F45" unique_id=310000298]
-offset_left = -96.0
-offset_top = -8.0
-offset_right = 96.0
-offset_bottom = 8.0
-
-[node name="F46" type="StaticBody2D" parent="Floors" unique_id=310000299]
-position = Vector2(6480, 152)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F46" type="CollisionShape2D" parent="Floors/F46" unique_id=310000300]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F46" unique_id=310000301]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F47" type="StaticBody2D" parent="Floors" unique_id=310000302]
-position = Vector2(6208, 152)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F47" type="CollisionShape2D" parent="Floors/F47" unique_id=310000303]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F47" unique_id=310000304]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F48" type="StaticBody2D" parent="Floors" unique_id=310000305]
-position = Vector2(5440, 264)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F48" type="CollisionShape2D" parent="Floors/F48" unique_id=310000306]
-shape = SubResource("RectangleShape2D_gb05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F48" unique_id=310000307]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="F65" type="StaticBody2D" parent="Floors" unique_id=310000356]
-position = Vector2(7552, 184)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F65" type="CollisionShape2D" parent="Floors/F65" unique_id=310000357]
-shape = SubResource("RectangleShape2D_ex04")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F65" unique_id=310000358]
-offset_left = -128.0
-offset_top = -8.0
-offset_right = 128.0
-offset_bottom = 8.0
-
-[node name="F66" type="StaticBody2D" parent="Floors" unique_id=310000359]
-position = Vector2(7872, 216)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F66" type="CollisionShape2D" parent="Floors/F66" unique_id=310000360]
-shape = SubResource("RectangleShape2D_ex04")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F66" unique_id=310000361]
-offset_left = -128.0
-offset_top = -8.0
-offset_right = 128.0
-offset_bottom = 8.0
-
-[node name="F67" type="StaticBody2D" parent="Floors" unique_id=310000362]
-position = Vector2(8192, 248)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F67" type="CollisionShape2D" parent="Floors/F67" unique_id=310000363]
-shape = SubResource("RectangleShape2D_ex04")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F67" unique_id=310000364]
-offset_left = -128.0
-offset_top = -8.0
-offset_right = 128.0
-offset_bottom = 8.0
-
-[node name="F68" type="StaticBody2D" parent="Floors" unique_id=310000365]
-position = Vector2(8512, 280)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F68" type="CollisionShape2D" parent="Floors/F68" unique_id=310000366]
-shape = SubResource("RectangleShape2D_ex04")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F68" unique_id=310000367]
-offset_left = -128.0
-offset_top = -8.0
-offset_right = 128.0
-offset_bottom = 8.0
-
-[node name="F69" type="StaticBody2D" parent="Floors" unique_id=310000368]
-position = Vector2(9072, 296)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F69" type="CollisionShape2D" parent="Floors/F69" unique_id=310000369]
-shape = SubResource("RectangleShape2D_ex05")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F69" unique_id=310000370]
-offset_left = -400.0
-offset_top = -8.0
-offset_right = 400.0
-offset_bottom = 8.0
-
-[node name="F70" type="StaticBody2D" parent="Floors" unique_id=310000371]
-position = Vector2(7488, 120)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F70" type="CollisionShape2D" parent="Floors/F70" unique_id=310000372]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F70" unique_id=310000373]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F71" type="StaticBody2D" parent="Floors" unique_id=310000374]
-position = Vector2(7872, 152)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F71" type="CollisionShape2D" parent="Floors/F71" unique_id=310000375]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F71" unique_id=310000376]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F72" type="StaticBody2D" parent="Floors" unique_id=310000377]
-position = Vector2(8192, 184)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F72" type="CollisionShape2D" parent="Floors/F72" unique_id=310000378]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F72" unique_id=310000379]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F73" type="StaticBody2D" parent="Floors" unique_id=310000380]
-position = Vector2(8512, 216)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F73" type="CollisionShape2D" parent="Floors/F73" unique_id=310000381]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F73" unique_id=310000382]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F74" type="StaticBody2D" parent="Floors" unique_id=310000383]
-position = Vector2(9040, 232)
-collision_layer = 2
-metadata/is_ice = true
-
-[node name="F74" type="CollisionShape2D" parent="Floors/F74" unique_id=310000384]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F74" unique_id=310000385]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F75" type="StaticBody2D" parent="Floors" unique_id=310000386]
-position = Vector2(9328, 216)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F75" type="CollisionShape2D" parent="Floors/F75" unique_id=310000387]
-shape = SubResource("RectangleShape2D_gb06")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F75" unique_id=310000388]
-offset_left = -48.0
-offset_top = -8.0
-offset_right = 48.0
-offset_bottom = 8.0
-
-[node name="F76" type="StaticBody2D" parent="Floors" unique_id=310000389]
-position = Vector2(8800, 280)
-collision_layer = 2
-metadata/is_ice = false
-
-[node name="F76" type="CollisionShape2D" parent="Floors/F76" unique_id=310000390]
-shape = SubResource("RectangleShape2D_hf34j")
-
-[node name="ColorRect" type="ColorRect" parent="Floors/F76" unique_id=310000391]
-offset_left = -64.0
-offset_top = -8.0
-offset_right = 64.0
-offset_bottom = 8.0
-
-[node name="IceFloors" type="Node2D" parent="." unique_id=742113589]
-
-[node name="IF01" type="StaticBody2D" parent="IceFloors" unique_id=310000158]
-position = Vector2(4824, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-
-[node name="IF01" type="CollisionShape2D" parent="IceFloors/IF01" unique_id=310000159]
-shape = SubResource("RectangleShape2D_gb11")
-
-[node name="ColorRect" type="ColorRect" parent="IceFloors/IF01" unique_id=310000160]
-offset_left = -72.0
-offset_top = -8.0
-offset_right = 72.0
-offset_bottom = 8.0
-
-[node name="IF03" type="StaticBody2D" parent="IceFloors" unique_id=310000164]
-position = Vector2(5840, 296)
-collision_layer = 2
-metadata/winter_level_generated = true
-
-[node name="IF03" type="CollisionShape2D" parent="IceFloors/IF03" unique_id=310000165]
-shape = SubResource("RectangleShape2D_gb13")
-
-[node name="ColorRect" type="ColorRect" parent="IceFloors/IF03" unique_id=310000166]
-offset_left = -80.0
-offset_top = -8.0
-offset_right = 80.0
-offset_bottom = 8.0
+collision_mask = 0
+
+[node name="G01" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000001]
+position = Vector2(200, 456)
+shape = SubResource("RectangleShape2D_wg01")
+
+[node name="G02" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000002]
+position = Vector2(520, 472)
+shape = SubResource("RectangleShape2D_wg02")
+
+[node name="G03" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000003]
+position = Vector2(768, 488)
+shape = SubResource("RectangleShape2D_wg03")
+
+[node name="G04" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000004]
+position = Vector2(944, 456)
+shape = SubResource("RectangleShape2D_wg04")
+
+[node name="G05" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000005]
+position = Vector2(1024, 400)
+shape = SubResource("RectangleShape2D_wg05")
+
+[node name="G06" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000006]
+position = Vector2(1176, 376)
+shape = SubResource("RectangleShape2D_wg06")
+
+[node name="G07" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000007]
+position = Vector2(1352, 400)
+shape = SubResource("RectangleShape2D_wg07")
+
+[node name="G08" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000008]
+position = Vector2(1440, 496)
+shape = SubResource("RectangleShape2D_wg08")
+
+[node name="G09" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000009]
+position = Vector2(1536, 472)
+shape = SubResource("RectangleShape2D_wg09")
+
+[node name="G10" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000010]
+position = Vector2(1632, 568)
+shape = SubResource("RectangleShape2D_wg10")
+
+[node name="G11" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000011]
+position = Vector2(1680, 480)
+shape = SubResource("RectangleShape2D_wg11")
+
+[node name="G12" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000012]
+position = Vector2(1712, 520)
+shape = SubResource("RectangleShape2D_wg12")
+
+[node name="G13" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000013]
+position = Vector2(1752, 512)
+shape = SubResource("RectangleShape2D_wg13")
+
+[node name="G14" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000014]
+position = Vector2(1912, 504)
+shape = SubResource("RectangleShape2D_wg14")
+
+[node name="G15" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000015]
+position = Vector2(2176, 464)
+shape = SubResource("RectangleShape2D_wg15")
+
+[node name="G16" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000016]
+position = Vector2(2376, 488)
+shape = SubResource("RectangleShape2D_wg16")
+
+[node name="G17" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000017]
+position = Vector2(2528, 488)
+shape = SubResource("RectangleShape2D_wg17")
+
+[node name="G18" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000018]
+position = Vector2(2672, 488)
+shape = SubResource("RectangleShape2D_wg18")
+
+[node name="G19" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000019]
+position = Vector2(2840, 464)
+shape = SubResource("RectangleShape2D_wg19")
+
+[node name="G20" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000020]
+position = Vector2(2976, 464)
+shape = SubResource("RectangleShape2D_wg20")
+
+[node name="G21" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000021]
+position = Vector2(3080, 416)
+shape = SubResource("RectangleShape2D_wg21")
+
+[node name="G22" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000022]
+position = Vector2(3184, 480)
+shape = SubResource("RectangleShape2D_wg22")
+
+[node name="G23" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000023]
+position = Vector2(3456, 376)
+shape = SubResource("RectangleShape2D_wg23")
+
+[node name="G24" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000024]
+position = Vector2(3728, 439.0049)
+shape = SubResource("RectangleShape2D_wg24")
+
+[node name="G25" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000025]
+position = Vector2(3832, 448)
+shape = SubResource("RectangleShape2D_wg25")
+
+[node name="G26" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000026]
+position = Vector2(3936, 496)
+shape = SubResource("RectangleShape2D_wg26")
+
+[node name="G27" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000027]
+position = Vector2(4112, 440)
+shape = SubResource("RectangleShape2D_wg27")
+
+[node name="G28" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000028]
+position = Vector2(4480, 544)
+shape = SubResource("RectangleShape2D_wg28")
+
+[node name="G29" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000029]
+position = Vector2(4800, 496)
+shape = SubResource("RectangleShape2D_wg29")
+
+[node name="G30" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000030]
+position = Vector2(4944, 512)
+shape = SubResource("RectangleShape2D_wg30")
+
+[node name="G31" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000031]
+position = Vector2(5080, 552)
+shape = SubResource("RectangleShape2D_wg31")
+
+[node name="G32" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000032]
+position = Vector2(5216, 552)
+shape = SubResource("RectangleShape2D_wg32")
+
+[node name="G33" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000033]
+position = Vector2(5408, 464)
+shape = SubResource("RectangleShape2D_wg33")
+
+[node name="G34" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000034]
+position = Vector2(5848, 472)
+shape = SubResource("RectangleShape2D_wg34")
+
+[node name="G35" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000035]
+position = Vector2(6208, 480)
+shape = SubResource("RectangleShape2D_wg35")
+
+[node name="G36" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000036]
+position = Vector2(6384, 504)
+shape = SubResource("RectangleShape2D_wg36")
+
+[node name="G37" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000037]
+position = Vector2(6528, 448)
+shape = SubResource("RectangleShape2D_wg37")
+
+[node name="G38" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000038]
+position = Vector2(6920, 408)
+shape = SubResource("RectangleShape2D_wg38")
+
+[node name="G39" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000039]
+position = Vector2(7656, 536)
+shape = SubResource("RectangleShape2D_wg39")
+
+[node name="G40" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000040]
+position = Vector2(8112, 616)
+shape = SubResource("RectangleShape2D_wg40")
+
+[node name="G41" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000041]
+position = Vector2(8352, 544)
+shape = SubResource("RectangleShape2D_wg41")
+
+[node name="G42" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000042]
+position = Vector2(8608, 480)
+shape = SubResource("RectangleShape2D_wg42")
+
+[node name="G43" type="CollisionShape2D" parent="Floors/MainFloor" unique_id=880000043]
+position = Vector2(9152, 432)
+shape = SubResource("RectangleShape2D_wg43")
 
 [node name="Walls" type="Node2D" parent="." unique_id=131035531]
 
-[node name="W01" type="StaticBody2D" parent="Walls" unique_id=347096826]
-position = Vector2(2304, 240)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W01" unique_id=1683826302]
-shape = SubResource("SegmentShape2D_444n0")
-
-[node name="W02" type="StaticBody2D" parent="Walls" unique_id=419353188]
-position = Vector2(2816, 240)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W02" unique_id=1987918915]
-shape = SubResource("SegmentShape2D_xd0rm")
-
-[node name="W06" type="StaticBody2D" parent="Walls" unique_id=82357648]
+[node name="W01" type="StaticBody2D" parent="Walls" unique_id=82357648]
 position = Vector2(0, 160)
 collision_layer = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W06" unique_id=1171289027]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W01" unique_id=1171289027]
 shape = SubResource("RectangleShape2D_444n0")
 
-[node name="W05" type="StaticBody2D" parent="Walls" unique_id=310000179]
+[node name="W02" type="StaticBody2D" parent="Walls" unique_id=310000179]
 position = Vector2(9480, 312)
 collision_layer = 2
 metadata/winter_level_generated = true
 
-[node name="W05" type="CollisionShape2D" parent="Walls/W05" unique_id=310000180]
+[node name="W05" type="CollisionShape2D" parent="Walls/W02" unique_id=310000180]
 shape = SubResource("RectangleShape2D_gb17")
 
-[node name="ColorRect" type="ColorRect" parent="Walls/W05" unique_id=310000181]
+[node name="ColorRect" type="ColorRect" parent="Walls/W02" unique_id=310000181]
 offset_left = -8.0
 offset_top = -312.0
 offset_right = 8.0
 offset_bottom = 312.0
-
-[node name="W07" type="StaticBody2D" parent="Walls" unique_id=310000308]
-position = Vector2(688, 288)
-collision_layer = 2
-
-[node name="W07" type="CollisionShape2D" parent="Walls/W07" unique_id=310000309]
-shape = SubResource("SegmentShape2D_sl01")
-
-[node name="W08" type="StaticBody2D" parent="Walls" unique_id=310000310]
-position = Vector2(944, 288)
-collision_layer = 2
-
-[node name="W08" type="CollisionShape2D" parent="Walls/W08" unique_id=310000311]
-shape = SubResource("SegmentShape2D_sl02")
-
-[node name="W09" type="StaticBody2D" parent="Walls" unique_id=310000312]
-position = Vector2(1968, 288)
-collision_layer = 2
-
-[node name="W09" type="CollisionShape2D" parent="Walls/W09" unique_id=310000313]
-shape = SubResource("SegmentShape2D_sl03")
-
-[node name="W10" type="StaticBody2D" parent="Walls" unique_id=310000314]
-position = Vector2(2224, 288)
-collision_layer = 2
-
-[node name="W10" type="CollisionShape2D" parent="Walls/W10" unique_id=310000315]
-shape = SubResource("SegmentShape2D_sl04")
-
-[node name="W11" type="StaticBody2D" parent="Walls" unique_id=310000316]
-position = Vector2(2928, 288)
-collision_layer = 2
-
-[node name="W11" type="CollisionShape2D" parent="Walls/W11" unique_id=310000317]
-shape = SubResource("SegmentShape2D_sl05")
-
-[node name="W12" type="StaticBody2D" parent="Walls" unique_id=310000318]
-position = Vector2(3248, 288)
-collision_layer = 2
-
-[node name="W12" type="CollisionShape2D" parent="Walls/W12" unique_id=310000319]
-shape = SubResource("SegmentShape2D_sl06")
-
-[node name="W13" type="StaticBody2D" parent="Walls" unique_id=310000320]
-position = Vector2(6352, 176)
-collision_layer = 2
-
-[node name="W13" type="CollisionShape2D" parent="Walls/W13" unique_id=310000321]
-shape = SubResource("SegmentShape2D_sl07")
-
-[node name="W14" type="StaticBody2D" parent="Walls" unique_id=310000322]
-position = Vector2(6608, 176)
-collision_layer = 2
-
-[node name="W14" type="CollisionShape2D" parent="Walls/W14" unique_id=310000323]
-shape = SubResource("SegmentShape2D_sl08")
-
-[node name="W15" type="StaticBody2D" parent="Walls" unique_id=310000324]
-position = Vector2(6080, 176)
-collision_layer = 2
-
-[node name="W15" type="CollisionShape2D" parent="Walls/W15" unique_id=310000325]
-shape = SubResource("SegmentShape2D_sl09")
-
-[node name="W16" type="StaticBody2D" parent="Walls" unique_id=310000326]
-position = Vector2(6336, 176)
-collision_layer = 2
-
-[node name="W16" type="CollisionShape2D" parent="Walls/W16" unique_id=310000327]
-shape = SubResource("SegmentShape2D_sl10")
-
-[node name="W17" type="StaticBody2D" parent="Walls" unique_id=310000328]
-position = Vector2(5312, 288)
-collision_layer = 2
-
-[node name="W17" type="CollisionShape2D" parent="Walls/W17" unique_id=310000329]
-shape = SubResource("SegmentShape2D_sl11")
-
-[node name="W18" type="StaticBody2D" parent="Walls" unique_id=310000330]
-position = Vector2(5568, 288)
-collision_layer = 2
-
-[node name="W18" type="CollisionShape2D" parent="Walls/W18" unique_id=310000331]
-shape = SubResource("SegmentShape2D_sl12")
-
-[node name="W19" type="StaticBody2D" parent="Walls" unique_id=310000392]
-position = Vector2(7680, 176)
-collision_layer = 2
-
-[node name="W19" type="CollisionShape2D" parent="Walls/W19" unique_id=310000393]
-shape = SubResource("SegmentShape2D_sd01")
-
-[node name="W20" type="StaticBody2D" parent="Walls" unique_id=310000394]
-position = Vector2(8000, 208)
-collision_layer = 2
-
-[node name="W20" type="CollisionShape2D" parent="Walls/W20" unique_id=310000395]
-shape = SubResource("SegmentShape2D_sd02")
-
-[node name="W21" type="StaticBody2D" parent="Walls" unique_id=310000396]
-position = Vector2(8320, 240)
-collision_layer = 2
-
-[node name="W21" type="CollisionShape2D" parent="Walls/W21" unique_id=310000397]
-shape = SubResource("SegmentShape2D_sd03")
-
-[node name="W22" type="StaticBody2D" parent="Walls" unique_id=310000398]
-position = Vector2(8640, 272)
-collision_layer = 2
-
-[node name="W22" type="CollisionShape2D" parent="Walls/W22" unique_id=310000399]
-shape = SubResource("SegmentShape2D_sd04")
-
-[node name="W23" type="StaticBody2D" parent="Walls" unique_id=310000400]
-position = Vector2(8704, 288)
-collision_layer = 2
-
-[node name="W23" type="CollisionShape2D" parent="Walls/W23" unique_id=310000401]
-shape = SubResource("SegmentShape2D_sd05")
-
-[node name="W24" type="StaticBody2D" parent="Walls" unique_id=310000402]
-position = Vector2(8864, 272)
-collision_layer = 2
-
-[node name="W24" type="CollisionShape2D" parent="Walls/W24" unique_id=310000403]
-shape = SubResource("SegmentShape2D_sd06")
 
 [node name="IceWalls" type="Node2D" parent="." unique_id=742113590]
 
@@ -1244,7 +493,7 @@ scale = Vector2(0.5, 0.5)
 [node name="Player" type="Node2D" parent="." unique_id=1411425770]
 
 [node name="Player" parent="Player" unique_id=1752533190 instance=ExtResource("1_ifmpw")]
-position = Vector2(48, 256)
+position = Vector2(48, 224)
 
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=2095511773]
 
