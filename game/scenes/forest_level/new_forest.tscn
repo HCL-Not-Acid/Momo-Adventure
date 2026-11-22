@@ -1,0 +1,339 @@
+[gd_scene format=3 uid="uid://ctrm51hjth8cu"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_hfvmi"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xkwg0"]
+size = Vector2(2208, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hfvmi"]
+size = Vector2(640, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sgoek"]
+size = Vector2(448, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t64th"]
+size = Vector2(512, 256)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ear4l"]
+size = Vector2(1952, 288)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t4t13"]
+size = Vector2(352, 256)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xua56"]
+size = Vector2(288, 224)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7k8th"]
+size = Vector2(128, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ma7j3"]
+size = Vector2(128, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a3ogj"]
+size = Vector2(576, 128)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ypumc"]
+size = Vector2(192, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mjtxo"]
+size = Vector2(128, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2wmxj"]
+size = Vector2(160, 320)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_go3ga"]
+size = Vector2(768, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1838e"]
+size = Vector2(1248, 224)
+
+[node name="NewForest" type="Node2D" unique_id=1087167295]
+
+[node name="Floors" type="Node2D" parent="." unique_id=675287701]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="F01" type="Node2D" parent="Floors" unique_id=1431194750]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F01" unique_id=451674935]
+offset_top = 288.0
+offset_right = 2208.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F01" unique_id=813547946]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F01/StaticBody2D" unique_id=1811323912]
+position = Vector2(1104, 400)
+shape = SubResource("RectangleShape2D_xkwg0")
+
+[node name="F02" type="Node2D" parent="Floors" unique_id=127190095]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F02" unique_id=645456691]
+offset_left = 2208.0
+offset_top = 320.0
+offset_right = 2848.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F02" unique_id=645304605]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F02/StaticBody2D" unique_id=2112411649]
+position = Vector2(2528, 416)
+shape = SubResource("RectangleShape2D_hfvmi")
+
+[node name="F03" type="Node2D" parent="Floors" unique_id=785961678]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F03" unique_id=1565870081]
+offset_left = 2848.0
+offset_top = 288.0
+offset_right = 3296.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F03" unique_id=1777207876]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F03/StaticBody2D" unique_id=87098975]
+position = Vector2(3072, 400)
+shape = SubResource("RectangleShape2D_sgoek")
+
+[node name="F04" type="Node2D" parent="Floors" unique_id=234773350]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F04" unique_id=1384637588]
+offset_left = 3296.0
+offset_top = 256.0
+offset_right = 3808.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F04" unique_id=1314151029]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F04/StaticBody2D" unique_id=2065615435]
+position = Vector2(3552, 384)
+shape = SubResource("RectangleShape2D_t64th")
+
+[node name="F05" type="Node2D" parent="Floors" unique_id=1964896439]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F05" unique_id=1634987666]
+offset_left = 3808.0
+offset_top = 224.0
+offset_right = 5760.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F05" unique_id=1940133456]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F05/StaticBody2D" unique_id=405953415]
+position = Vector2(4784, 368)
+shape = SubResource("RectangleShape2D_ear4l")
+
+[node name="F06" type="Node2D" parent="Floors" unique_id=1745780073]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F06" unique_id=1994479215]
+offset_left = 5760.0
+offset_top = 256.0
+offset_right = 6112.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F06" unique_id=68740333]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F06/StaticBody2D" unique_id=957013516]
+position = Vector2(5936, 384)
+shape = SubResource("RectangleShape2D_t4t13")
+
+[node name="F07" type="Node2D" parent="Floors" unique_id=1315331321]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F07" unique_id=2099619776]
+offset_left = 6112.0
+offset_top = 288.0
+offset_right = 6400.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F07" unique_id=1435721666]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F07/StaticBody2D" unique_id=1385685556]
+position = Vector2(6256, 400)
+shape = SubResource("RectangleShape2D_xua56")
+
+[node name="F08" type="Node2D" parent="Floors" unique_id=1115803960]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F08" unique_id=253284001]
+offset_left = 6400.0
+offset_top = 320.0
+offset_right = 6528.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F08" unique_id=896050007]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F08/StaticBody2D" unique_id=1401700999]
+position = Vector2(6464, 416)
+shape = SubResource("RectangleShape2D_7k8th")
+
+[node name="F09" type="Node2D" parent="Floors" unique_id=1846796896]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F09" unique_id=1056466350]
+offset_left = 6528.0
+offset_top = 352.0
+offset_right = 6656.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F09" unique_id=398237321]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F09/StaticBody2D" unique_id=1225099611]
+position = Vector2(6592, 432)
+shape = SubResource("RectangleShape2D_ma7j3")
+
+[node name="F10" type="Node2D" parent="Floors" unique_id=827101555]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F10" unique_id=1978289705]
+offset_left = 6656.0
+offset_top = 384.0
+offset_right = 7232.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F10" unique_id=604174551]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F10/StaticBody2D" unique_id=949658518]
+position = Vector2(6944, 448)
+shape = SubResource("RectangleShape2D_a3ogj")
+
+[node name="F11" type="Node2D" parent="Floors" unique_id=1853030573]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F11" unique_id=555470187]
+offset_left = 7232.0
+offset_top = 352.0
+offset_right = 7424.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F11" unique_id=1578075942]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F11/StaticBody2D" unique_id=1397606493]
+position = Vector2(7328, 432)
+shape = SubResource("RectangleShape2D_ypumc")
+
+[node name="F12" type="Node2D" parent="Floors" unique_id=54652169]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F12" unique_id=1150901157]
+offset_left = 7424.0
+offset_top = 320.0
+offset_right = 7552.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F12" unique_id=1579992179]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F12/StaticBody2D" unique_id=211073446]
+position = Vector2(7488, 416)
+shape = SubResource("RectangleShape2D_mjtxo")
+
+[node name="F13" type="Node2D" parent="Floors" unique_id=2090255881]
+position = Vector2(64, 0)
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F13" unique_id=1276110683]
+offset_left = 7488.0
+offset_top = 192.0
+offset_right = 7648.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F13" unique_id=1030242263]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F13/StaticBody2D" unique_id=245315353]
+position = Vector2(7568, 352)
+shape = SubResource("RectangleShape2D_2wmxj")
+
+[node name="F14" type="Node2D" parent="Floors" unique_id=1602484718]
+position = Vector2(128, 0)
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F14" unique_id=2042270918]
+offset_left = 7584.0
+offset_top = 320.0
+offset_right = 8352.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F14" unique_id=476326878]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F14/StaticBody2D" unique_id=391635099]
+position = Vector2(7968, 416)
+shape = SubResource("RectangleShape2D_go3ga")
+
+[node name="F15" type="Node2D" parent="Floors" unique_id=243269255]
+position = Vector2(128, 0)
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="ColorRect" type="ColorRect" parent="Floors/F15" unique_id=2060068331]
+offset_left = 8352.0
+offset_top = 288.0
+offset_right = 9600.0
+offset_bottom = 512.0
+color = Color(0.2, 0.55, 0.28, 0.65)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F15" unique_id=1780884868]
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F15/StaticBody2D" unique_id=1796062486]
+position = Vector2(8976, 400)
+shape = SubResource("RectangleShape2D_1838e")
+
+[node name="LakeReserves" type="Node2D" parent="Floors" unique_id=999741826]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="LakeReserve_01_01" type="Node2D" parent="Floors/LakeReserves" unique_id=1562150731]
+position = Vector2(6960, 400)
+metadata/reserve_type = "lake"
+metadata/start_x = 6336
+metadata/end_x = 7584
+metadata/planned_lily_pad = true
+metadata/planned_mimosa = true
+
+[node name="LakeReserves" type="Node2D" parent="." unique_id=611943578]
+metadata/generated_by = "new_forest_single_layer_terrain"
+
+[node name="L01" type="Node2D" parent="LakeReserves" unique_id=125860267]
+position = Vector2(6960, 400)
+metadata/reserve_type = "lake"
+metadata/start_x = 6336
+metadata/end_x = 7584
+metadata/planned_lily_pad = true
+metadata/planned_mimosa = true
+
+[node name="Player" type="Node2D" parent="." unique_id=758469221]
+
+[node name="Player" parent="Player" unique_id=1399446665 instance=ExtResource("1_hfvmi")]
+position = Vector2(64, 256)
+
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=939901503]
