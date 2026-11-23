@@ -81,6 +81,9 @@ const MAX_BUILD_TRIES := 120
 @export var down_actions: Array[StringName] = [&"move_down", &"ui_down", &"down"]
 ## 额外轮询 方向下键 / S 键（玩家脚本没有自定义动作时也能用）
 @export var poll_arrow_and_s_keys := true
+## 短按S保护阈值（秒）：站在梯口轻按S（按住时长小于该值）不会触发
+## 向下掉落穿透平台；只有持续按住S达到该时长才执行原有穿透逻辑
+@export var down_hold_threshold := 0.25
 ## 玩家攀爬梯子时的 z_index（保证画在梯子贴图前面，离开梯子后恢复原值）
 @export var climb_z_index := 10
 ## 运行期强制把链接到的顶部地板设为单向碰撞（场景地板增删后功能仍可靠）
@@ -117,6 +120,7 @@ var _tries := 0
 var _player_base_z := 0           # 玩家原始 z_index（进梯子前记录）
 var _player_z_boosted := false    # 玩家 z_index 是否处于提升状态
 var _node_added_connected := false # node_added 信号是否已连接（敌人掩码兜底）
+var _down_hold_time := 0.0        # S/下键当前连续按住的时长（秒）
 
 
 # ---------------------------------------------------------------- 生命周期
@@ -125,7 +129,7 @@ func _ready() -> void:
 	set_physics_process(true)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _built:
 		_build_links()
 		return
@@ -133,9 +137,20 @@ func _physics_process(_delta: float) -> void:
 	if p == null:
 		_set_all_areas_detectable(true)
 		_update_player_z(false)
+		_down_hold_time = 0.0
 		return
 	var prect := _player_rect()
 	var down := _down_pressed()
+	# 短按S保护（新增分支，不影响其他逻辑）：
+	# 每帧累计 S/下键 的连续按住时长；松开即清零。
+	# 按住时长不足 down_hold_threshold 的"轻按"不满足 down_held，
+	# 站在梯口轻按一下 S 不会触发向下掉落穿透平台；
+	# 持续按住达到阈值后 down_held 恒为 true，原有穿透逻辑照常执行。
+	if down:
+		_down_hold_time += delta
+	else:
+		_down_hold_time = 0.0
+	var down_held := _down_hold_time >= down_hold_threshold
 	var velocity := _player_velocity()
 	var in_any_zone := false
 	for l in _links:
@@ -149,8 +164,9 @@ func _physics_process(_delta: float) -> void:
 		if zone:
 			in_any_zone = true
 		# 攀爬触发条件：玩家碰撞中心与梯道（marker 碰撞形状）中心
-		# 水平对齐（距离 ≤ center_align_tolerance）才允许向下进入
-		var over: bool = down and _standing_over_lane(l, prect)
+		# 水平对齐（距离 ≤ center_align_tolerance）才允许向下进入；
+		# 新增：还需持续按住S达到阈值（down_held），轻按不触发掉落
+		var over: bool = down and down_held and _standing_over_lane(l, prect)
 		# embedded 仅用于“延续已关闭状态”（下落穿过带区时不会中途恢复），
 		# 不会主动触发关闭，避免正常跳上平台时被误关
 		var embedded: bool = l["active"] and _embedded_in_band(floor_rect, prect)

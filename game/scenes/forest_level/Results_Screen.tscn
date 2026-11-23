@@ -5,6 +5,8 @@
 [node name="ResultsScreen" type="Node2D" unique_id=575076012]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1177490250]
-position = Vector2(320, 176)
-scale = Vector2(0.25, 0.25)
+position = Vector2(320, 96)
+scale = Vector2(0.2, 0.2)
 texture = ExtResource("1_sno4g")
+
+[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=946533931]
