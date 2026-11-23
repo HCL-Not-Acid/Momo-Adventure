@@ -791,9 +791,17 @@ offset_right = 576.0
 offset_bottom = 32.0
 color = Color(0.101960786, 0.43529412, 0.9647059, 1)
 
+[node name="Chests" type="Node2D" parent="." unique_id=1736914216]
+
+[node name="Traps" type="Node2D" parent="." unique_id=607583465]
+
 [node name="Player" type="Node2D" parent="." unique_id=758469221]
 
 [node name="Player" parent="Player" unique_id=1399446665 instance=ExtResource("1_hfvmi")]
 position = Vector2(64, 256)
 
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=939901503]
+
+[node name="Sprite" type="Node2D" parent="." unique_id=1449402317]
+
+[node name="Floor" type="Node2D" parent="Sprite" unique_id=1941317982]
