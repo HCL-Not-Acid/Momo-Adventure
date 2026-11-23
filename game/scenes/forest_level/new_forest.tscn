@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_hfvmi"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
 [ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
+[ext_resource type="PackedScene" uid="uid://mfsq64p5xhra" path="res://scenes/forest_level/Floor_mid.tscn" id="4_ear4l"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xkwg0"]
 size = Vector2(2208, 224)
@@ -802,6 +803,258 @@ position = Vector2(64, 256)
 
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=939901503]
 
-[node name="Sprite" type="Node2D" parent="." unique_id=1449402317]
+[node name="Sprite" type="Node2D" parent="." unique_id=780069484]
 
-[node name="Floor" type="Node2D" parent="Sprite" unique_id=1941317982]
+[node name="Floor" type="Node2D" parent="Sprite" unique_id=1139710008]
+
+[node name="FM01" parent="Sprite/Floor" unique_id=618204877 instance=ExtResource("4_ear4l")]
+position = Vector2(-255.999985, 304)
+
+[node name="FM02" parent="Sprite/Floor" unique_id=1886249397 instance=ExtResource("4_ear4l")]
+position = Vector2(-144, 304)
+
+[node name="FM03" parent="Sprite/Floor" unique_id=1800000001 instance=ExtResource("4_ear4l")]
+position = Vector2(-32, 304)
+
+[node name="FM04" parent="Sprite/Floor" unique_id=1800000002 instance=ExtResource("4_ear4l")]
+position = Vector2(80, 304)
+
+[node name="FM05" parent="Sprite/Floor" unique_id=1800000003 instance=ExtResource("4_ear4l")]
+position = Vector2(192, 304)
+
+[node name="FM06" parent="Sprite/Floor" unique_id=1800000004 instance=ExtResource("4_ear4l")]
+position = Vector2(304, 304)
+
+[node name="FM07" parent="Sprite/Floor" unique_id=1800000005 instance=ExtResource("4_ear4l")]
+position = Vector2(416, 304)
+
+[node name="FM08" parent="Sprite/Floor" unique_id=1800000006 instance=ExtResource("4_ear4l")]
+position = Vector2(528, 304)
+
+[node name="FM09" parent="Sprite/Floor" unique_id=1800000007 instance=ExtResource("4_ear4l")]
+position = Vector2(640, 304)
+
+[node name="FM10" parent="Sprite/Floor" unique_id=1800000008 instance=ExtResource("4_ear4l")]
+position = Vector2(752, 304)
+
+[node name="FM11" parent="Sprite/Floor" unique_id=1800000009 instance=ExtResource("4_ear4l")]
+position = Vector2(864, 304)
+
+[node name="FM12" parent="Sprite/Floor" unique_id=1800000010 instance=ExtResource("4_ear4l")]
+position = Vector2(976, 304)
+
+[node name="FM13" parent="Sprite/Floor" unique_id=1800000011 instance=ExtResource("4_ear4l")]
+position = Vector2(1088, 304)
+
+[node name="FM14" parent="Sprite/Floor" unique_id=1800000012 instance=ExtResource("4_ear4l")]
+position = Vector2(1200, 304)
+
+[node name="FM15" parent="Sprite/Floor" unique_id=1800000013 instance=ExtResource("4_ear4l")]
+position = Vector2(1312, 304)
+
+[node name="FM16" parent="Sprite/Floor" unique_id=1800000014 instance=ExtResource("4_ear4l")]
+position = Vector2(1424, 304)
+
+[node name="FM17" parent="Sprite/Floor" unique_id=1800000015 instance=ExtResource("4_ear4l")]
+position = Vector2(1536, 304)
+
+[node name="FM18" parent="Sprite/Floor" unique_id=1800000016 instance=ExtResource("4_ear4l")]
+position = Vector2(1648, 304)
+
+[node name="FM19" parent="Sprite/Floor" unique_id=1800000017 instance=ExtResource("4_ear4l")]
+position = Vector2(1760, 304)
+
+[node name="FM20" parent="Sprite/Floor" unique_id=1800000018 instance=ExtResource("4_ear4l")]
+position = Vector2(1872, 304)
+
+[node name="FM21" parent="Sprite/Floor" unique_id=1800000019 instance=ExtResource("4_ear4l")]
+position = Vector2(1984, 304)
+
+[node name="FM22" parent="Sprite/Floor" unique_id=1800000020 instance=ExtResource("4_ear4l")]
+position = Vector2(2096, 304)
+
+[node name="FM23" parent="Sprite/Floor" unique_id=1800000021 instance=ExtResource("4_ear4l")]
+position = Vector2(2148, 304)
+
+[node name="FM24" parent="Sprite/Floor" unique_id=1800000027 instance=ExtResource("4_ear4l")]
+position = Vector2(2908, 304)
+
+[node name="FM25" parent="Sprite/Floor" unique_id=1800000028 instance=ExtResource("4_ear4l")]
+position = Vector2(2992, 304)
+
+[node name="FM26" parent="Sprite/Floor" unique_id=1800000029 instance=ExtResource("4_ear4l")]
+position = Vector2(3104, 304)
+
+[node name="FM27" parent="Sprite/Floor" unique_id=1800000030 instance=ExtResource("4_ear4l")]
+position = Vector2(3216, 304)
+
+[node name="FM28" parent="Sprite/Floor" unique_id=1800000031 instance=ExtResource("4_ear4l")]
+position = Vector2(3328.0002, 304)
+
+[node name="FM29" parent="Sprite/Floor" unique_id=1800000032 instance=ExtResource("4_ear4l")]
+position = Vector2(3360, 272)
+
+[node name="FM30" parent="Sprite/Floor" unique_id=1800000033 instance=ExtResource("4_ear4l")]
+position = Vector2(3472, 272)
+
+[node name="FM31" parent="Sprite/Floor" unique_id=1800000034 instance=ExtResource("4_ear4l")]
+position = Vector2(3584.0002, 272)
+
+[node name="FM32" parent="Sprite/Floor" unique_id=1800000035 instance=ExtResource("4_ear4l")]
+position = Vector2(3696.0002, 272)
+
+[node name="FM33" parent="Sprite/Floor" unique_id=1800000036 instance=ExtResource("4_ear4l")]
+position = Vector2(3760, 272)
+
+[node name="FM34" parent="Sprite/Floor" unique_id=1800000037 instance=ExtResource("4_ear4l")]
+position = Vector2(3868, 240)
+
+[node name="FM35" parent="Sprite/Floor" unique_id=1800000038 instance=ExtResource("4_ear4l")]
+position = Vector2(3968.0002, 240)
+
+[node name="FM36" parent="Sprite/Floor" unique_id=1800000039 instance=ExtResource("4_ear4l")]
+position = Vector2(4080, 240)
+
+[node name="FM37" parent="Sprite/Floor" unique_id=1800000040 instance=ExtResource("4_ear4l")]
+position = Vector2(4192.0005, 240)
+
+[node name="FM38" parent="Sprite/Floor" unique_id=1800000041 instance=ExtResource("4_ear4l")]
+position = Vector2(4304.0005, 240)
+
+[node name="FM39" parent="Sprite/Floor" unique_id=1800000042 instance=ExtResource("4_ear4l")]
+position = Vector2(4400, 240)
+
+[node name="FM40" parent="Sprite/Floor" unique_id=1800000043 instance=ExtResource("4_ear4l")]
+position = Vector2(4512.0005, 240)
+
+[node name="FM41" parent="Sprite/Floor" unique_id=1800000044 instance=ExtResource("4_ear4l")]
+position = Vector2(4624.0005, 240)
+
+[node name="FM42" parent="Sprite/Floor" unique_id=1800000045 instance=ExtResource("4_ear4l")]
+position = Vector2(4736, 240)
+
+[node name="FM43" parent="Sprite/Floor" unique_id=1800000046 instance=ExtResource("4_ear4l")]
+position = Vector2(4848.0005, 240)
+
+[node name="FM44" parent="Sprite/Floor" unique_id=1800000047 instance=ExtResource("4_ear4l")]
+position = Vector2(4960.0005, 240)
+
+[node name="FM45" parent="Sprite/Floor" unique_id=1800000048 instance=ExtResource("4_ear4l")]
+position = Vector2(5072, 240)
+
+[node name="FM46" parent="Sprite/Floor" unique_id=1800000049 instance=ExtResource("4_ear4l")]
+position = Vector2(5184.0005, 240)
+
+[node name="FM47" parent="Sprite/Floor" unique_id=1800000050 instance=ExtResource("4_ear4l")]
+position = Vector2(5296, 240)
+
+[node name="FM48" parent="Sprite/Floor" unique_id=1800000051 instance=ExtResource("4_ear4l")]
+position = Vector2(5392, 240)
+
+[node name="FM49" parent="Sprite/Floor" unique_id=1800000052 instance=ExtResource("4_ear4l")]
+position = Vector2(5504.0005, 240)
+
+[node name="FM50" parent="Sprite/Floor" unique_id=1800000053 instance=ExtResource("4_ear4l")]
+position = Vector2(5600, 240)
+
+[node name="FM51" parent="Sprite/Floor" unique_id=1800000054 instance=ExtResource("4_ear4l")]
+position = Vector2(5700, 240)
+
+[node name="FM52" parent="Sprite/Floor" unique_id=1800000055 instance=ExtResource("4_ear4l")]
+position = Vector2(5808.0005, 272)
+
+[node name="FM53" parent="Sprite/Floor" unique_id=1800000056 instance=ExtResource("4_ear4l")]
+position = Vector2(5904, 272)
+
+[node name="FM54" parent="Sprite/Floor" unique_id=1800000057 instance=ExtResource("4_ear4l")]
+position = Vector2(6000, 272)
+
+[node name="FM55" parent="Sprite/Floor" unique_id=1800000058 instance=ExtResource("4_ear4l")]
+position = Vector2(6052, 272)
+
+[node name="FM56" parent="Sprite/Floor" unique_id=1800000059 instance=ExtResource("4_ear4l")]
+position = Vector2(6160, 304)
+
+[node name="FM57" parent="Sprite/Floor" unique_id=1800000060 instance=ExtResource("4_ear4l")]
+position = Vector2(6272, 304)
+
+[node name="FM58" parent="Sprite/Floor" unique_id=1857324172 instance=ExtResource("4_ear4l")]
+position = Vector2(6340, 304)
+
+[node name="FM59" parent="Sprite/Floor" unique_id=330326720 instance=ExtResource("4_ear4l")]
+position = Vector2(6464.0005, 336)
+
+[node name="FM60" parent="Sprite/Floor" unique_id=1475276974 instance=ExtResource("4_ear4l")]
+position = Vector2(6592.0005, 368)
+
+[node name="FM61" parent="Sprite/Floor" unique_id=1800000067 instance=ExtResource("4_ear4l")]
+position = Vector2(7296, 368)
+
+[node name="FM62" parent="Sprite/Floor" unique_id=1800000068 instance=ExtResource("4_ear4l")]
+position = Vector2(7360.0005, 368)
+
+[node name="FM63" parent="Sprite/Floor" unique_id=1800000069 instance=ExtResource("4_ear4l")]
+position = Vector2(7488, 336)
+
+[node name="FM64" parent="Sprite/Floor" unique_id=1800000070 instance=ExtResource("4_ear4l")]
+position = Vector2(7616, 208)
+
+[node name="FM65" parent="Sprite/Floor" unique_id=1800000071 instance=ExtResource("4_ear4l")]
+position = Vector2(7728.0005, 208)
+
+[node name="FM66" parent="Sprite/Floor" unique_id=1800000072 instance=ExtResource("4_ear4l")]
+position = Vector2(7840, 208)
+
+[node name="FM67" parent="Sprite/Floor" unique_id=1800000073 instance=ExtResource("4_ear4l")]
+position = Vector2(7936, 208)
+
+[node name="FM68" parent="Sprite/Floor" unique_id=1800000074 instance=ExtResource("4_ear4l")]
+position = Vector2(8048, 208)
+
+[node name="FM69" parent="Sprite/Floor" unique_id=1800000075 instance=ExtResource("4_ear4l")]
+position = Vector2(8160.001, 208)
+
+[node name="FM70" parent="Sprite/Floor" unique_id=1800000076 instance=ExtResource("4_ear4l")]
+position = Vector2(8272, 208)
+
+[node name="FM71" parent="Sprite/Floor" unique_id=1800000077 instance=ExtResource("4_ear4l")]
+position = Vector2(8368.001, 208)
+
+[node name="FM72" parent="Sprite/Floor" unique_id=1800000078 instance=ExtResource("4_ear4l")]
+position = Vector2(8416.001, 208)
+
+[node name="FM73" parent="Sprite/Floor" unique_id=1800000079 instance=ExtResource("4_ear4l")]
+position = Vector2(8544.001, 112)
+
+[node name="FM74" parent="Sprite/Floor" unique_id=1800000080 instance=ExtResource("4_ear4l")]
+position = Vector2(8640.001, 112)
+
+[node name="FM75" parent="Sprite/Floor" unique_id=1800000081 instance=ExtResource("4_ear4l")]
+position = Vector2(8736.001, 112)
+
+[node name="FM76" parent="Sprite/Floor" unique_id=1800000082 instance=ExtResource("4_ear4l")]
+position = Vector2(8832, 112)
+
+[node name="FM77" parent="Sprite/Floor" unique_id=1800000083 instance=ExtResource("4_ear4l")]
+position = Vector2(8928, 112)
+
+[node name="FM78" parent="Sprite/Floor" unique_id=1800000084 instance=ExtResource("4_ear4l")]
+position = Vector2(9024.001, 112)
+
+[node name="FM79" parent="Sprite/Floor" unique_id=1250517166 instance=ExtResource("4_ear4l")]
+position = Vector2(9136.001, 112)
+
+[node name="FM80" parent="Sprite/Floor" unique_id=118657048 instance=ExtResource("4_ear4l")]
+position = Vector2(9248.001, 112)
+
+[node name="FM81" parent="Sprite/Floor" unique_id=2053155513 instance=ExtResource("4_ear4l")]
+position = Vector2(9360, 112)
+
+[node name="FM82" parent="Sprite/Floor" unique_id=487348571 instance=ExtResource("4_ear4l")]
+position = Vector2(9472.001, 112)
+
+[node name="FM83" parent="Sprite/Floor" unique_id=2016462625 instance=ExtResource("4_ear4l")]
+position = Vector2(9584, 112)
+
+[node name="FM84" parent="Sprite/Floor" unique_id=2088887544 instance=ExtResource("4_ear4l")]
+position = Vector2(9664, 112)
