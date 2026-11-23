@@ -13,6 +13,7 @@ const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
 const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
+const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 
 var player: CharacterBody2D
 var pet_player: MossPlayer2
@@ -21,6 +22,7 @@ var enemy: SporeEnemy
 var slime: SlimeEnemy
 var pet_moss: PetMossEnemy
 var drop_spawner: Node2D
+var game_hud: Control
 
 var hp_label: Label
 var player_stamina_label: Label
@@ -135,8 +137,9 @@ func _start_test() -> void:
 	player.inventory_changed.connect(_on_player_inventory_changed)
 	player.level_changed.connect(_on_player_level_changed)
 	player.notice_requested.connect(_on_player_notice)
-	player.died.connect(_on_player_died)
+	player.death_animation_finished.connect(_on_player_died)
 	add_child(player)
+	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
 
@@ -385,33 +388,9 @@ func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
 	canvas.name = "TestHUD"
 	add_child(canvas)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12.0, 12.0)
-	panel.custom_minimum_size = Vector2(360.0, 0.0)
-	canvas.add_child(panel)
-
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 3)
-	panel.add_child(rows)
-
-	hp_label = Label.new()
-	rows.add_child(hp_label)
-	player_stamina_label = Label.new()
-	rows.add_child(player_stamina_label)
-	pet_hp_label = Label.new()
-	rows.add_child(pet_hp_label)
-	pet_stamina_label = Label.new()
-	rows.add_child(pet_stamina_label)
-	var controls_label := Label.new()
-	controls_label.text = "玩家2：方向键移动/跳跃｜小键盘4拾取 5普攻 6技能"
-	controls_label.add_theme_font_size_override("font_size", 12)
-	rows.add_child(controls_label)
-	xp_label = Label.new()
-	rows.add_child(xp_label)
-	pet_exp_label = Label.new()
-	rows.add_child(pet_exp_label)
-
+	game_hud = HUD_SCENE.instantiate() as Control
+	game_hud.name = "StatusHUD"
+	canvas.add_child(game_hud)
 
 	restart_panel = PanelContainer.new()
 	restart_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

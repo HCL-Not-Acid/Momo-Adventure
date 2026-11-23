@@ -1,99 +1,105 @@
 extends Control
 
-@onready var health_label: Label = $HealthLabel
-@onready var stamina_label: Label = $StaminaLabel
-@onready var score_label: Label = $ScoreLabel
-@onready var xp_label: Label = $XpLabel
-@onready var potion_label: Label = $PotionLabel
-@onready var pet_exp_label: Label = $PetExpLabel
+@onready var player_health: ProgressBar = $PlayerPanel/HealthBar
+@onready var player_energy: ProgressBar = $PlayerPanel/EnergyBar
+@onready var player_exp: ProgressBar = $PlayerPanel/ExpBar
+@onready var pet_panel: Node2D = $PetPanel
+@onready var pet_health: ProgressBar = $PetPanel/HealthBar
+@onready var pet_energy: ProgressBar = $PetPanel/EnergyBar
+@onready var pet_exp: ProgressBar = $PetPanel/ExpBar
 
-var _level := 1
-var _xp := 0
-var _xp_required := 0
+var _player: Node
+var _pet_manager: Node
 
 
 func _ready() -> void:
-	# 单人场景下尝试自动绑定；若玩家稍后才加入场景，
-	# 由负责整合主场景的人调用 bind_player(player)。
+	# 无论场景保存状态如何，宠物栏启动时都隐藏，只有玩家 2 宠物生成后才显示。
+	pet_panel.hide()
 	call_deferred("_bind_existing_player")
 
 
 func _bind_existing_player() -> void:
-	var player := get_tree().get_first_node_in_group("players")
-	if player != null:
-		bind_player(player)
+	var existing := get_tree().get_first_node_in_group("players")
+	if existing != null:
+		bind_player(existing)
 
 
 func bind_player(player: Node) -> void:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or _player == player:
 		return
-
-	_connect_if_available(player, "health_changed", Callable(self, "update_health"))
-	_connect_if_available(player, "stamina_changed", Callable(self, "update_stamina"))
-	_connect_if_available(player, "inventory_changed", Callable(self, "update_inventory"))
-	_connect_if_available(player, "level_changed", Callable(self, "update_level"))
-
-	update_health(int(player.get("health")), int(player.get("max_health")))
-	update_stamina(float(player.get("stamina")), float(player.get("max_stamina")))
-	update_inventory(
-		int(player.get("coins")),
-		int(player.get("xp")),
-		int(player.get("potions_used"))
-	)
+	_player = player
+	_connect_if_available(player, "health_changed", _update_player_health)
+	_connect_if_available(player, "stamina_changed", _update_player_energy)
+	_connect_if_available(player, "inventory_changed", _on_inventory_changed)
+	_connect_if_available(player, "level_changed", _on_level_changed)
+	_update_player_health(int(player.get("health")), int(player.get("max_health")))
+	_update_player_energy(float(player.get("stamina")), 100.0)
 	if player.has_method("get_level_info"):
 		var info: Dictionary = player.call("get_level_info")
-		update_level(int(info["level"]), int(info["xp"]), int(info["required"]))
+		_on_level_changed(int(info["level"]), int(info["xp"]), int(info["required"]))
 	_bind_pet_manager(player)
 
 
-func _connect_if_available(player: Node, signal_name: StringName, callback: Callable) -> void:
-	if player.has_signal(signal_name) and not player.is_connected(signal_name, callback):
-		player.connect(signal_name, callback)
+func _connect_if_available(target: Node, signal_name: StringName, callback: Callable) -> void:
+	if target.has_signal(signal_name) and not target.is_connected(signal_name, callback):
+		target.connect(signal_name, callback)
 
 
-func update_health(current: int, maximum: int) -> void:
-	health_label.text = "生命值：%d / %d" % [current, maximum]
+func _set_bar(bar: ProgressBar, current: float, maximum: float) -> void:
+	bar.max_value = maxf(1.0, maximum)
+	bar.value = clampf(current, 0.0, bar.max_value)
 
 
-func update_stamina(current: float, maximum: float) -> void:
-	stamina_label.text = "精力：%d / %d" % [roundi(current), roundi(maximum)]
+func _update_player_health(current: int, maximum: int) -> void:
+	_set_bar(player_health, current, maximum)
 
 
-func update_inventory(coins: int, xp: int, potions_used: int) -> void:
-	score_label.text = "金币：%d" % coins
-	_xp = xp
-	_refresh_xp_label()
-	potion_label.text = "血瓶：%d" % potions_used
+func _update_player_energy(current: float, maximum: float) -> void:
+	_set_bar(player_energy, current, maximum)
 
 
-func update_level(level: int, xp: int, xp_required: int) -> void:
-	_level = level
-	_xp = xp
-	_xp_required = xp_required
-	_refresh_xp_label()
+func _on_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
+	var required := 1.0
+	if is_instance_valid(_player) and _player.has_method("get_level_info"):
+		required = maxf(1.0, float(_player.call("get_level_info")["required"]))
+	_set_bar(player_exp, xp, required)
 
 
-func _refresh_xp_label() -> void:
-	if _xp_required <= 0:
-		xp_label.text = "Lv.%d 经验：已满级" % _level
-		return
-	xp_label.text = "Lv.%d 经验：%d / %d" % [_level, _xp, _xp_required]
+func _on_level_changed(_level: int, xp: int, required: int) -> void:
+	_set_bar(player_exp, xp, required if required > 0 else 1)
 
 
 func _bind_pet_manager(player: Node) -> void:
-	var manager := player.get_node_or_null("PetManager")
-	if manager == null:
-		pet_exp_label.text = "灵宠经验：—"
+	_pet_manager = player.get_node_or_null("PetManager")
+	if not is_instance_valid(_pet_manager):
 		return
-	if manager.has_signal("pet_exp_changed") and not manager.is_connected("pet_exp_changed", Callable(self, "update_pet_exp")):
-		manager.connect("pet_exp_changed", Callable(self, "update_pet_exp"))
-	if manager.has_method("get_exp_info"):
-		var info: Dictionary = manager.call("get_exp_info")
-		update_pet_exp(int(info["exp"]), int(info["required"]), int(info["stage"]), bool(info["maxed"]))
+	_connect_if_available(_pet_manager, "pet_spawned", _on_pet_spawned)
+	_connect_if_available(_pet_manager, "pet_exp_changed", _on_pet_exp_changed)
+	var active_pet: Node = _pet_manager.get("active_pet")
+	if is_instance_valid(active_pet) and active_pet is MossPlayer2:
+		_on_pet_spawned(active_pet)
+	if _pet_manager.has_method("get_exp_info"):
+		var info: Dictionary = _pet_manager.call("get_exp_info")
+		_on_pet_exp_changed(int(info["exp"]), int(info["required"]), int(info["stage"]), bool(info["maxed"]))
 
 
-func update_pet_exp(current: int, required: int, stage: int, maxed: bool) -> void:
-	if maxed:
-		pet_exp_label.text = "灵宠：阶段 3（满级）"
+func _on_pet_spawned(pet: Node2D) -> void:
+	if not is_instance_valid(pet) or not pet is MossPlayer2:
 		return
-	pet_exp_label.text = "灵宠经验：%d / %d（阶段 %d）" % [current, required, stage]
+	pet_panel.visible = true
+	_connect_if_available(pet, "health_changed", _update_pet_health)
+	_connect_if_available(pet, "stamina_changed", _update_pet_energy)
+	_update_pet_health(int(pet.get("health")), int(pet.get("max_health")))
+	_update_pet_energy(float(pet.get("stamina")), 100.0)
+
+
+func _update_pet_health(current: int, maximum: int) -> void:
+	_set_bar(pet_health, current, maximum)
+
+
+func _update_pet_energy(current: float, maximum: float) -> void:
+	_set_bar(pet_energy, current, maximum)
+
+
+func _on_pet_exp_changed(current: int, required: int, _stage: int, maxed: bool) -> void:
+	_set_bar(pet_exp, 1.0 if maxed else current, 1.0 if maxed else required)
