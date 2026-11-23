@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_hfvmi"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
+[ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xkwg0"]
 size = Vector2(2208, 224)
@@ -374,6 +375,7 @@ shape = SubResource("RectangleShape2D_1838e")
 metadata/generated_by = "new_forest_single_layer_terrain"
 
 [node name="JumpFloors" type="Node2D" parent="." unique_id=1800176815]
+script = ExtResource("1_t64th")
 
 [node name="JF01" type="StaticBody2D" parent="JumpFloors" unique_id=829277664]
 position = Vector2(768, 208)
