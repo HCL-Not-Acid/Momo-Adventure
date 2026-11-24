@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/fox_egg.gd" id="1_egg"]
+
+[sub_resource type="RectangleShape2D" id="2_shape"]
+size = Vector2(20, 20)
+
+[node name="FoxEgg" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("1_egg")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("2_shape")
