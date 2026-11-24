@@ -15,12 +15,17 @@ const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 
 var player: CharacterBody2D
+var pet_player: MossPlayer2
+var integration_camera: Camera2D
 var enemy: SporeEnemy
 var slime: SlimeEnemy
 var pet_moss: PetMossEnemy
 var drop_spawner: Node2D
 
 var hp_label: Label
+var player_stamina_label: Label
+var pet_hp_label: Label
+var pet_stamina_label: Label
 var xp_label: Label
 var enemy_label: Label
 var slime_label: Label
@@ -126,30 +131,32 @@ func _start_test() -> void:
 	player.set("visual_scale_multiplier", 1.15) # 测试显示放大15%，不改变碰撞体
 	player.add_to_group("players")
 	player.health_changed.connect(_on_player_health_changed)
+	player.stamina_changed.connect(_on_player_stamina_changed)
 	player.inventory_changed.connect(_on_player_inventory_changed)
 	player.level_changed.connect(_on_player_level_changed)
 	player.notice_requested.connect(_on_player_notice)
 	player.died.connect(_on_player_died)
 	add_child(player)
+	var pet_manager := player.get_node("PetManager")
+	pet_manager.connect("pet_spawned", _on_pet_spawned)
 
-	var camera := Camera2D.new()
-	camera.name = "IntegrationCamera"
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 6.0
-	camera.offset = Vector2(0.0, -80.0)
-	camera.zoom = Vector2(0.85, 0.85) # 稍微拉远：单屏视野约放大 1.18 倍，人物视觉略小但更易观察走位
+	integration_camera = Camera2D.new()
+	integration_camera.name = "IntegrationCamera"
+	integration_camera.position_smoothing_enabled = false
+	integration_camera.offset = Vector2(0.0, -80.0)
+	integration_camera.zoom = Vector2(0.85, 0.85) # 稍微拉远：单屏视野约放大 1.18 倍，人物视觉略小但更易观察走位
 	# limit 限制的是"屏幕边缘"（含 offset 后的屏幕中心被夹在 limit 内圈）。
 	# 实测 level_forest 内容包围盒：x -500~6619、y -311~1163（含贴图），
 	# 视口 640x360（半宽320/半高180），offset 上移 80。
 	# 左/右/下限取内容边界：站在最左（x≈-407）/最右（x≈6550）/最底时人物不再被推出画面，
 	# 地图边缘内容也不再被裁掉；上限保持 -900：顶层平台脚底 y=-560，
 	# 人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
-	camera.limit_left = -500
-	camera.limit_top = -900
-	camera.limit_right = 6620
-	camera.limit_bottom = 1300
-	player.add_child(camera)
-	camera.make_current()
+	integration_camera.limit_left = -500
+	integration_camera.limit_top = -900
+	integration_camera.limit_right = 6620
+	integration_camera.limit_bottom = 1300
+	player.add_child(integration_camera)
+	integration_camera.make_current()
 
 	enemy = SPORE_SCENE.instantiate() as SporeEnemy
 	enemy.name = "SporeEnemy"
@@ -184,6 +191,7 @@ func _process(_delta: float) -> void:
 	if not _world_started:
 		return # 还在选关界面，测试世界尚未生成
 	_update_pet_exp_label()
+	_update_pet_hud()
 
 
 ## 在整张地图的地面段上随机撒怪，四种小怪按 i%4 轮换均匀分布。
@@ -389,6 +397,16 @@ func _build_hud() -> void:
 
 	hp_label = Label.new()
 	rows.add_child(hp_label)
+	player_stamina_label = Label.new()
+	rows.add_child(player_stamina_label)
+	pet_hp_label = Label.new()
+	rows.add_child(pet_hp_label)
+	pet_stamina_label = Label.new()
+	rows.add_child(pet_stamina_label)
+	var controls_label := Label.new()
+	controls_label.text = "玩家2：方向键移动/跳跃｜小键盘4拾取 5普攻 6技能"
+	controls_label.add_theme_font_size_override("font_size", 12)
+	rows.add_child(controls_label)
 	xp_label = Label.new()
 	rows.add_child(xp_label)
 	pet_exp_label = Label.new()
@@ -405,7 +423,7 @@ func _build_hud() -> void:
 	var restart_rows := VBoxContainer.new()
 	restart_panel.add_child(restart_rows)
 	var death_label := Label.new()
-	death_label.text = "Momo 倒下了"
+	death_label.text = "队伍失败"
 	death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	restart_rows.add_child(death_label)
 	restart_button = Button.new()
@@ -417,6 +435,41 @@ func _build_hud() -> void:
 func _on_player_health_changed(current: int, maximum: int) -> void:
 	if is_instance_valid(hp_label):
 		hp_label.text = "Momo 生命值：%d / %d" % [current, maximum]
+
+
+func _on_player_stamina_changed(current: int, maximum: int) -> void:
+	if is_instance_valid(player_stamina_label):
+		player_stamina_label.text = "Momo 精力：%d / %d" % [current, maximum]
+
+
+func _on_pet_spawned(pet: Node2D) -> void:
+	pet_player = pet as MossPlayer2
+	if not is_instance_valid(pet_player):
+		return
+	pet_player.health_changed.connect(_on_pet_health_changed)
+	pet_player.stamina_changed.connect(_on_pet_stamina_changed)
+	pet_player.notice_requested.connect(_on_player_notice)
+	pet_player.died.connect(_on_player_died)
+	_on_pet_health_changed(pet_player.health, pet_player.max_health)
+	_on_pet_stamina_changed(pet_player.stamina, MossPlayer2.MAX_STAMINA)
+
+
+func _on_pet_health_changed(current: int, maximum: int) -> void:
+	if is_instance_valid(pet_hp_label):
+		pet_hp_label.text = "苔藓生命值：%d / %d" % [current, maximum]
+
+
+func _on_pet_stamina_changed(current: int, maximum: int) -> void:
+	if is_instance_valid(pet_stamina_label):
+		pet_stamina_label.text = "苔藓精力：%d / %d" % [current, maximum]
+
+
+func _update_pet_hud() -> void:
+	if not is_instance_valid(pet_player):
+		if is_instance_valid(pet_hp_label):
+			pet_hp_label.text = "玩家 2：等待苔藓蛋孵化"
+		if is_instance_valid(pet_stamina_label):
+			pet_stamina_label.text = ""
 
 
 func _on_player_died() -> void:
