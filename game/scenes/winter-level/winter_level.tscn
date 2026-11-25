@@ -338,13 +338,8 @@ collision_layer = 2
 metadata/winter_level_generated = true
 
 [node name="W05" type="CollisionShape2D" parent="Walls/W02" unique_id=310000180]
+position = Vector2(120, -40)
 shape = SubResource("RectangleShape2D_gb17")
-
-[node name="ColorRect" type="ColorRect" parent="Walls/W02" unique_id=310000181]
-offset_left = -8.0
-offset_top = -312.0
-offset_right = 8.0
-offset_bottom = 312.0
 
 [node name="IceWalls" type="Node2D" parent="." unique_id=742113590]
 
@@ -498,3 +493,7 @@ position = Vector2(48, 224)
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=2095511773]
 
 [node name="test" type="Node2D" parent="." unique_id=579991379]
+
+[node name="Sprite" type="Node2D" parent="." unique_id=55769040]
+
+[node name="Floor" type="TileMapLayer" parent="Sprite" unique_id=1427756116]

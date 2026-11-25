@@ -1,0 +1,71 @@
+[gd_resource type="TileSet" format=3 uid="uid://dwdqsbh1o3kxk"]
+
+[ext_resource type="Texture2D" uid="uid://c322r2hvdocvi" path="res://assets/backgrounds/grass03.png" id="1_6o3at"]
+[ext_resource type="Texture2D" uid="uid://b63561nilo8kr" path="res://assets/backgrounds/grass02.png" id="2_1wofy"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_njsey"]
+texture = ExtResource("1_6o3at")
+26:22/0 = 0
+27:22/0 = 0
+28:22/0 = 0
+25:23/0 = 0
+26:23/0 = 0
+27:23/0 = 0
+28:23/0 = 0
+29:23/0 = 0
+25:24/0 = 0
+26:24/0 = 0
+27:24/0 = 0
+28:24/0 = 0
+29:24/0 = 0
+25:25/0 = 0
+26:25/0 = 0
+27:25/0 = 0
+28:25/0 = 0
+29:25/0 = 0
+26:26/0 = 0
+27:26/0 = 0
+28:26/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1w1j6"]
+texture = ExtResource("2_1wofy")
+22:22/0 = 0
+23:22/0 = 0
+24:22/0 = 0
+25:22/0 = 0
+26:22/0 = 0
+27:22/0 = 0
+22:23/0 = 0
+23:23/0 = 0
+24:23/0 = 0
+25:23/0 = 0
+26:23/0 = 0
+27:23/0 = 0
+22:24/0 = 0
+23:24/0 = 0
+24:24/0 = 0
+25:24/0 = 0
+26:24/0 = 0
+27:24/0 = 0
+22:25/0 = 0
+23:25/0 = 0
+24:25/0 = 0
+25:25/0 = 0
+26:25/0 = 0
+27:25/0 = 0
+22:26/0 = 0
+23:26/0 = 0
+24:26/0 = 0
+25:26/0 = 0
+26:26/0 = 0
+27:26/0 = 0
+22:27/0 = 0
+23:27/0 = 0
+24:27/0 = 0
+25:27/0 = 0
+26:27/0 = 0
+27:27/0 = 0
+
+[resource]
+sources/0 = SubResource("TileSetAtlasSource_njsey")
+sources/1 = SubResource("TileSetAtlasSource_1w1j6")
