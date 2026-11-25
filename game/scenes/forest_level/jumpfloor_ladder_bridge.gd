@@ -1,0 +1,844 @@
+extends Node2D
+class_name JumpFloorLadderBridge
+
+## ============================================================================
+## new_forest.tscn · LadderMarkers <-> JumpFloors 梯子桥接脚本
+## ----------------------------------------------------------------------------
+## 挂载节点：JumpFloors（脚本从这里读取同级的 LadderMarkers）
+##
+## 实现效果：
+##   只有当玩家本体处于梯子 Area2D 区域内、正在向上攀爬、且身体仍在跳台
+##   表面下方时，桥接脚本才临时让该跳台可穿过；越过后立即恢复碰撞，
+##   并短暂隐藏梯子检测区，使玩家自动退出攀爬并稳稳站到跳台上。
+##   其他任何时候（站在跳台上按“下”、在梯子旁停留、向下移动等），
+##   跳台碰撞体始终保持原状，玩家不能穿过 JumpFloors。
+##
+## 对照 level_forest.tscn 的 ladder_floor_bridge.gd，保留其核心机制：
+##   1) 显式 link_overrides 优先，几何自动匹配兜底；
+##   2) 通行层（passage_layer）机制：攀爬/按下穿过时只把梯子口 32px 的 gate
+##      移到专用层，跳台主体始终实心；玩家可穿过，敌人对梯口保持实心；
+##   3) gate 平时为实心（可直接站立）：玩家脚部越过跳台表面后才恢复碰撞，
+##      保证爬到顶端能稳稳站在跳台上；
+##   4) 中心对齐 gate + 到达顶端 landed 后隐藏检测区，自动退出攀爬；
+##   5) 攀爬期间抬高玩家 z_index，离开后恢复。
+##
+## ★ 关键修复（避免之前的梯子判定 bug）：
+##   玩家位置判定【只读取玩家本体 CollisionShape2D】——从 CharacterBody2D
+##   根节点开始收集，遇到任何 Area2D（AttackArea 攻击框、ClimbDetector
+##   攀爬检测器等）立即跳过其整棵子树，绝不让这些检测区域参与位置计算。
+##   兜底查找玩家时也只接受本体 layer 含位 1 的 CharacterBody2D/RigidBody2D，
+##   防止误锁定敌人/宠物驱动跳台开关。
+##
+## 本脚本为纯运行期脚本（非 @tool），不改动任何场景数据或其他脚本。
+## ============================================================================
+
+const MAX_BUILD_TRIES: int = 120
+
+# ----------------------------------------------------------------------------
+# 可导出参数
+# ----------------------------------------------------------------------------
+
+@export var player_group: StringName = &"players"
+## 找不到玩家本体形状时的兜底身体尺寸（player.tscn 本体为 18×40）
+@export var player_body_size: Vector2 = Vector2(18.0, 40.0)
+## 梯子与跳台的最大判定间距（像素）
+@export var max_link_distance: float = 64.0
+## 水平重叠容差
+@export var link_margin: float = 1.0
+## 梯道左右两侧的判定外扩
+@export var lane_edge_margin: float = 4.0
+## 中心对齐容差：玩家本体中心与梯道中心水平距离不超过该值才有效
+@export var center_align_tolerance: float = 6.0
+## 判定“站在跳台表面”的脚部容差
+@export var foot_tolerance: float = 6.0
+## 判定“身体中心已越过跳台表面”的裕量
+@export var top_recover_margin: float = 2.0
+## 爬到顶端落地后自动退出攀爬（临时隐藏该梯子的检测区域）
+@export var auto_exit_climb_at_top: bool = true
+## 触发“向下进入梯子”的输入动作（按存在与否自动过滤）
+@export var down_actions: Array[StringName] = [&"climb_down", &"move_down", &"ui_down", &"down"]
+## 额外轮询方向下键 / S 键
+@export var poll_arrow_and_s_keys: bool = true
+## 短按保护阈值（秒）：轻按“下”不触发穿透，需持续按住
+@export var down_hold_threshold: float = 0.25
+## 攀爬时玩家 z_index
+@export var climb_z_index: int = 10
+## 【局部通行模式】梯子口通行段宽度（像素）：只有跳台与梯子相连的这一段可上下穿
+@export var gate_width: float = 32.0
+## 运行期把链接到的跳台形状强制设为单向碰撞（局部通行模式下自动忽略）
+@export var force_one_way: bool = true
+## 通行专用碰撞层（需保证工程内无其他物体使用）
+@export var passage_layer: int = 64
+
+## 梯子分组名 -> 跳台名 的显式对应（按几何位置预先确定，优先于自动匹配）
+@export var link_overrides: Dictionary = {
+	"LM01": "JF03",
+	"LM02": "JF04",
+	"LM03": "JF05",
+	"LM04": "JF07",
+	"LM05": "JF09",
+	"LM06": "JF12",
+	"LM07": "JF15",
+	"LM08": "JF16",
+}
+
+@export var debug: bool = false
+
+# ----------------------------------------------------------------------------
+# 内部类型（用内部类保证类型安全，避免 Variant 推断警告）
+# ----------------------------------------------------------------------------
+class Link:
+	var name: StringName = &""
+	var rect: Rect2 = Rect2()
+	var shapes: Array[CollisionShape2D] = []
+	var lanes: Array[Rect2] = []
+	var zone_rects: Array[Rect2] = []
+	var areas: Array[Area2D] = []
+	var area_layers: Array[int] = []
+	var bodies: Array[StaticBody2D] = []
+	var orig_layers: Array[int] = []
+	var areas_visible: bool = true
+	var active: bool = false
+	# 局部通行模式：梯子口宽度的独立碰撞体（与跳台主体同层，可单独切到通行层）
+	var gate_bodies: Array[StaticBody2D] = []
+	var gate_orig_layers: Array[int] = []
+	# 每个梯子口的全局 X 范围（x=min, y=max）
+	var gate_ranges: Array[Vector2] = []
+	# 挖洞前的形状信息，退出时还原
+	var restore_info: Array[Dictionary] = []
+
+var _links: Array[Link] = []
+var _player: Node2D = null
+var _player_shapes: Array[CollisionShape2D] = []
+var _built: bool = false
+var _tries: int = 0
+var _player_base_z: int = 0
+var _player_z_boosted: bool = false
+var _down_hold_time: float = 0.0
+var _node_added_connected: bool = false
+
+# ----------------------------------------------------------------------------
+# 生命周期
+# ----------------------------------------------------------------------------
+
+func _ready() -> void:
+	set_physics_process(true)
+
+
+func _physics_process(delta: float) -> void:
+	if not _built:
+		_build_links()
+		return
+
+	var p: Node2D = _resolve_player()
+	if p == null:
+		_set_all_areas_detectable(true)
+		_update_player_z(false)
+		_down_hold_time = 0.0
+		return
+
+	var prect: Rect2 = _player_rect()
+	var velocity: Vector2 = _player_velocity()
+	var climbing_up: bool = _is_player_climbing_up(velocity)
+	var down: bool = _down_pressed()
+	if down:
+		_down_hold_time += delta
+	else:
+		_down_hold_time = 0.0
+	var down_held: bool = _down_hold_time >= down_hold_threshold
+	var in_any_zone: bool = false
+
+	for link in _links:
+		var floor_top: float = link.rect.position.y
+		var floor_bottom: float = floor_top + link.rect.size.y
+		var head: float = prect.position.y
+		var feet: float = prect.position.y + prect.size.y
+
+		# 玩家本体必须真实处于该梯子的 Area2D 区域内
+		var in_ladder_zone: bool = _in_zone(link.zone_rects, prect)
+		if in_ladder_zone:
+			in_any_zone = true
+
+		# 本体中心必须落在梯子口 32px 段内（水平门控）
+		var over_gate: bool = _over_gate_x(link, prect)
+
+		# ★ 修正后的地面判定：脚部贴在跳台顶面附近，且身体头部在顶面之上
+		#   （排除身体仍嵌在跳台里的情况，站立时 gate 必须是实心的）
+		var on_top: bool = over_gate and absf(feet - floor_top) <= foot_tolerance \
+				and head < floor_top
+
+		# 上穿：正在向上爬 + 对准梯子口 + 脚部还在表面下方（尚未站到表面上）。
+		# ★ 用脚部(feet)判定并排除 on_top：脚一越过表面就立即停止上穿，gate 恢复
+		#   实心，玩家可直接站立；即使仍按着上键也不会把 gate 再次关掉导致掉落。
+		var pass_up: bool = climbing_up and over_gate and not on_top \
+				and feet > floor_top - top_recover_margin
+
+		# 下穿：必须是【真正站在跳台上】+ 持续按住“下”才会触发。
+		# ★ 短按 down_held=false，不会误触发；站立且身体未越过表面时不误掉落。
+		var pass_down: bool = down_held and on_top
+
+		# 穿越中延续（gate 已关闭时锁存，直到本次穿越结束）：
+		#   - 上穿：脚部还在表面下方、尚未站到表面上时延续；脚一越过表面就恢复，
+		#     让玩家稳稳站在 gate 上（不会一路穿过去掉落）。
+		#   - 下穿：脚已落到表面下方且身体还没完全穿过跳台带区时延续，
+		#     避免半路恢复把玩家夹在跳台里；身体完全越过底边后立即恢复。
+		var keep_open: bool = false
+		if link.active and over_gate:
+			var going_up: bool = climbing_up and feet > floor_top and not on_top
+			var going_down: bool = feet > floor_top + foot_tolerance and head < floor_bottom
+			keep_open = going_up or going_down
+
+		# ★ 局部通行模式：只切换梯子口 gate 的碰撞，跳台其余部分始终实心
+		var disable: bool = pass_up or pass_down or keep_open
+
+		if disable != link.active:
+			link.active = disable
+			_log("跳台 %s 碰撞 -> %s" % [String(link.name), "关闭" if disable else "恢复"])
+		_apply_passage_layer(link, disable)
+
+		# 爬到顶端：gate 已恢复实心且玩家真正站稳在跳台上 -> 隐藏该梯子检测区，
+		# 让玩家的 ClimbDetector 失去重叠，自动退出攀爬并稳稳站上跳台
+		var landed: bool = auto_exit_climb_at_top and not disable and on_top \
+				and _over_lane_x(link, prect)
+		# 攀爬触发门控：只有本体与梯道实际接触且中心对齐时检测区才可探测
+		var gate: bool = _body_in_lane(link, prect)
+		_set_link_areas_detectable(link, not landed and gate)
+
+	_update_player_z(in_any_zone)
+
+
+## 进梯道抬高 z_index，离开恢复
+func _update_player_z(in_zone: bool) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player_z_boosted = false
+		return
+	if in_zone and not _player_z_boosted:
+		_player_base_z = _player.z_index
+		_player.z_index = maxi(_player_base_z, climb_z_index)
+		_player_z_boosted = true
+	elif not in_zone and _player_z_boosted:
+		_player.z_index = _player_base_z
+		_player_z_boosted = false
+
+
+# ----------------------------------------------------------------------------
+# 链接构建
+# ----------------------------------------------------------------------------
+
+func _build_links() -> void:
+	_tries += 1
+	_links.clear()
+	var markers: Node = _resolve_markers()
+	if markers == null:
+		if _tries >= MAX_BUILD_TRIES:
+			_built = true
+			_log("未找到同级节点 LadderMarkers，桥接未启用")
+		return
+
+	var floor_rects: Dictionary = _collect_floor_rects()
+	var floor_shapes: Dictionary = _collect_floor_shapes()
+	# 按顶板聚合：多个梯子共用同一跳台时合并，避免开关互相覆盖
+	var per_floor: Dictionary = {}
+
+	for group in markers.get_children():
+		var zone_rects: Array[Rect2] = []
+		var areas: Array[Area2D] = []
+		for cell in group.get_children():
+			if not (cell is Area2D):
+				continue
+			var r: Rect2 = _area_rect(cell as Area2D)
+			if r.size.x <= 0.0 or r.size.y <= 0.0:
+				continue
+			zone_rects.append(r)
+			areas.append(cell as Area2D)
+		if zone_rects.is_empty():
+			continue
+
+		var lane: Rect2 = zone_rects[0]
+		for i in range(1, zone_rects.size()):
+			lane = lane.merge(zone_rects[i])
+
+		# 显式映射优先（如 LM03 -> JF05），未命中则几何自动匹配
+		var top_name: StringName = &""
+		var override: String = str(link_overrides.get(String(group.name), ""))
+		if override != "" and floor_rects.has(StringName(override)):
+			top_name = StringName(override)
+		else:
+			top_name = _find_top_floor(lane, floor_rects)
+		if top_name == &"":
+			_log("梯子 %s 未找到对应跳台（覆盖项：%s）" % [String(group.name), override])
+			continue
+
+		var shapes_variant: Variant = floor_shapes.get(StringName(top_name), null)
+		if shapes_variant == null:
+			continue
+		var shapes: Array[CollisionShape2D] = shapes_variant as Array[CollisionShape2D]
+		if shapes == null or shapes.is_empty():
+			continue
+
+		var entry: Link
+		if per_floor.has(top_name):
+			entry = per_floor[top_name] as Link
+		else:
+			entry = Link.new()
+			entry.name = top_name
+			entry.rect = floor_rects[StringName(top_name)] as Rect2
+			entry.shapes = shapes
+			per_floor[top_name] = entry
+		entry.lanes.append(lane)
+		entry.zone_rects.append_array(zone_rects)
+		entry.areas.append_array(areas)
+		for a in areas:
+			entry.area_layers.append((a as Area2D).collision_layer)
+		_log("梯子 %s -> 顶部跳台 %s" % [String(group.name), String(top_name)])
+
+	for key in per_floor.keys():
+		var e: Link = per_floor[key] as Link
+		var bodies: Array[StaticBody2D] = []
+		var orig_layers: Array[int] = []
+		for s in e.shapes:
+			if not is_instance_valid(s):
+				continue
+			var body: Node = s.get_parent()
+			if body is StaticBody2D and not bodies.has(body):
+				bodies.append(body as StaticBody2D)
+				orig_layers.append((body as StaticBody2D).collision_layer)
+		e.bodies = bodies
+		e.orig_layers = orig_layers
+		e.areas_visible = true
+		e.active = false
+		_links.append(e)
+
+	# 局部通行模式：把每个跳台挖出梯子口宽度的独立 gate，其余部分保持实心
+	_build_local_gates()
+	_grant_enemies_passage_layer()
+	_built = true
+	_log("桥接构建完成：%d 个链接（局部通行段 %.0fpx）" % [_links.size(), gate_width])
+
+
+## 局部通行：为每个梯子口创建一个宽度 gate_width 的独立碰撞体，
+## 并把原跳台碰撞在该处挖洞；跳台其余部分保持实心不变。
+func _build_local_gates() -> void:
+	for link in _links:
+		if link.lanes.is_empty() or link.rect.size.x <= 0.0:
+			continue
+		var floor_x0: float = link.rect.position.x
+		var floor_x1: float = floor_x0 + link.rect.size.x
+		var floor_y0: float = link.rect.position.y
+		var floor_y1: float = floor_y0 + link.rect.size.y
+		var half_w: float = maxf(gate_width, 2.0) * 0.5
+		for lane in link.lanes:
+			var cx: float = lane.position.x + lane.size.x * 0.5
+			var gx0: float = maxf(cx - half_w, floor_x0)
+			var gx1: float = minf(cx + half_w, floor_x1)
+			if gx1 - gx0 < 2.0:
+				continue
+			link.gate_ranges.append(Vector2(gx0, gx1))
+			var base_layer: int = link.orig_layers[0] if not link.orig_layers.is_empty() else 2
+			_create_gate_body(link, gx0, gx1, floor_y0, floor_y1, base_layer)
+		_carve_floor_shapes(link)
+
+
+func _create_gate_body(link: Link, gx0: float, gx1: float, y0: float, y1: float, base_layer: int) -> void:
+	var gb: StaticBody2D = StaticBody2D.new()
+	gb.name = "Gate_%s_%d" % [String(link.name), link.gate_bodies.size()]
+	gb.collision_layer = base_layer
+	gb.collision_mask = 0
+	add_child(gb)
+	gb.global_position = Vector2.ZERO
+	var gs: CollisionShape2D = CollisionShape2D.new()
+	var rs: RectangleShape2D = RectangleShape2D.new()
+	rs.size = Vector2(gx1 - gx0, y1 - y0)
+	gs.shape = rs
+	# 实心 gate：从下方穿越时靠 layer 切换放行，恢复后就是普通实心平台，
+	# 玩家爬到顶端可直接站立（不设 one_way，避免到顶后无法接住玩家）
+	gs.one_way_collision = false
+	gs.position = Vector2((gx0 + gx1) * 0.5, (y0 + y1) * 0.5)
+	gb.add_child(gs)
+	link.gate_bodies.append(gb)
+	link.gate_orig_layers.append(base_layer)
+
+
+## 把跳台碰撞体在梯子口 X 区间挖空，剩余左右段仍挂在原 body 上（实心）
+func _carve_floor_shapes(link: Link) -> void:
+	if link.gate_ranges.is_empty():
+		return
+	for s in link.shapes:
+		if not is_instance_valid(s) or not (s.shape is RectangleShape2D):
+			continue
+		var body: Node = s.get_parent()
+		if not (body is Node2D):
+			continue
+		var body_node: Node2D = body as Node2D
+		var orig: RectangleShape2D = s.shape as RectangleShape2D
+		var orig_pos: Vector2 = s.position
+		var local_ranges: Array[Vector2] = []
+		for rg in link.gate_ranges:
+			local_ranges.append(Vector2(rg.x - body_node.global_position.x, \
+					rg.y - body_node.global_position.x))
+		var sx0: float = s.position.x - orig.size.x * 0.5
+		var sx1: float = s.position.x + orig.size.x * 0.5
+		var pieces: Array[Vector2] = []
+		var cursor: float = sx0
+		var changed: bool = false
+		for rg in local_ranges:
+			var a: float = maxf(rg.x, sx0)
+			var b: float = minf(rg.y, sx1)
+			if b <= a:
+				continue
+			if a > cursor + 0.5:
+				pieces.append(Vector2(cursor, a))
+			cursor = maxf(cursor, b)
+			changed = true
+		if not changed:
+			continue
+		if sx1 > cursor + 0.5:
+			pieces.append(Vector2(cursor, sx1))
+		link.restore_info.append({
+			"shape": s,
+			"shape_res": orig,
+			"pos": orig_pos,
+			"added": [],
+		})
+		var info: Dictionary = link.restore_info[link.restore_info.size() - 1]
+		var added: Array = []
+		if pieces.is_empty():
+			s.disabled = true
+		else:
+			for i in pieces.size():
+				var p: Vector2 = pieces[i]
+				var ns: CollisionShape2D
+				if i == 0:
+					ns = s
+					ns.shape = orig.duplicate()
+				else:
+					ns = CollisionShape2D.new()
+					ns.shape = orig.duplicate()
+					body_node.add_child(ns)
+					added.append(ns)
+				var rs: RectangleShape2D = ns.shape as RectangleShape2D
+				rs.size = Vector2(p.y - p.x, orig.size.y)
+				ns.position = Vector2((p.x + p.y) * 0.5, orig_pos.y)
+		info["added"] = added
+		_log("跳台 %s 碰撞已挖出梯子口：%d 段" % [String(link.name), pieces.size()])
+
+
+func _restore_link_shapes(link: Link) -> void:
+	for info in link.restore_info:
+		var added: Array = info.get("added", []) as Array
+		for n in added:
+			if is_instance_valid(n):
+				n.queue_free()
+		var s: CollisionShape2D = info.get("shape") as CollisionShape2D
+		if is_instance_valid(s):
+			s.shape = info.get("shape_res") as Shape2D
+			s.position = info.get("pos")
+			s.disabled = false
+
+
+func _exit_tree() -> void:
+	for link in _links:
+		_apply_passage_layer(link, false)
+		_restore_link_shapes(link)
+		for gb in link.gate_bodies:
+			if is_instance_valid(gb):
+				gb.queue_free()
+
+
+## 定位 LadderMarkers（与 JumpFloors 同级）
+func _resolve_markers() -> Node:
+	var parent: Node = get_parent()
+	if parent != null:
+		var sibling: Node = parent.get_node_or_null(^"LadderMarkers")
+		if sibling != null:
+			return sibling
+	var root: Node = get_tree().current_scene
+	if root != null:
+		return root.get_node_or_null(^"LadderMarkers")
+	return null
+
+
+## 运行期把链接跳台设为单向碰撞
+func _ensure_one_way_top_floors() -> void:
+	for link in _links:
+		for s in link.shapes:
+			if is_instance_valid(s) and not s.one_way_collision:
+				s.one_way_collision = true
+				_log("跳台 %s 形状已设为单向（运行期）" % String(link.name))
+
+
+func _collect_floor_rects() -> Dictionary:
+	var out: Dictionary = {}
+	for c in get_children():
+		var rect: Rect2 = _node_floor_rect(c)
+		if rect.size.x > 0.0 and rect.size.y > 0.0:
+			out[c.name] = rect
+	return out
+
+
+func _collect_floor_shapes() -> Dictionary:
+	var out: Dictionary = {}
+	for c in get_children():
+		var list: Array[CollisionShape2D] = _node_floor_shapes(c)
+		if not list.is_empty():
+			out[c.name] = list
+	return out
+
+
+func _node_floor_rect(c: Node) -> Rect2:
+	if c is ColorRect:
+		var cr: ColorRect = c as ColorRect
+		return Rect2(cr.global_position, cr.size)
+	var rect: Rect2 = Rect2()
+	var found: bool = false
+	for s in _node_floor_shapes(c):
+		var r: Rect2 = _shape_rect(s)
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		rect = r if not found else rect.merge(r)
+		found = true
+	return rect
+
+
+func _node_floor_shapes(c: Node) -> Array[CollisionShape2D]:
+	var list: Array[CollisionShape2D] = []
+	if c is CollisionObject2D:
+		for s in c.get_children():
+			if s is CollisionShape2D:
+				list.append(s as CollisionShape2D)
+		return list
+	for body in c.get_children():
+		if body is CollisionObject2D:
+			for s in body.get_children():
+				if s is CollisionShape2D:
+					list.append(s as CollisionShape2D)
+	return list
+
+
+## 找出梯道正上方（或嵌入梯道顶部带区）的跳台
+func _find_top_floor(lane: Rect2, floor_rects: Dictionary) -> StringName:
+	var best: StringName = &""
+	var best_score: float = INF
+	for key in floor_rects.keys():
+		var r: Rect2 = floor_rects[key] as Rect2
+		var horiz: float = minf(r.position.x + r.size.x, lane.position.x + lane.size.x) \
+				- maxf(r.position.x, lane.position.x)
+		if horiz <= link_margin:
+			continue
+		var floor_top: float = r.position.y
+		var floor_bottom: float = r.position.y + r.size.y
+		# 跳台必须在梯道范围内、或略高于梯道顶端（允许 ladder top 嵌入跳台带区）
+		if floor_top > lane.position.y + lane.size.y:
+			continue
+		if floor_bottom < lane.position.y - max_link_distance:
+			continue
+		var score: float = absf(floor_top - lane.position.y)
+		if score < best_score:
+			best_score = score
+			best = StringName(key)
+	return best
+
+
+func _area_rect(area: Area2D) -> Rect2:
+	for s in area.get_children():
+		if s is CollisionShape2D:
+			var r: Rect2 = _shape_rect(s as CollisionShape2D)
+			if r.size.x > 0.0:
+				return r
+	return Rect2()
+
+
+func _shape_rect(s: CollisionShape2D) -> Rect2:
+	var sz: Vector2 = Vector2.ZERO
+	if s.shape is RectangleShape2D:
+		sz = (s.shape as RectangleShape2D).size
+	elif s.shape is CapsuleShape2D:
+		var cs: CapsuleShape2D = s.shape as CapsuleShape2D
+		sz = Vector2(cs.radius * 2.0, cs.height)
+	elif s.shape is CircleShape2D:
+		var ci: CircleShape2D = s.shape as CircleShape2D
+		sz = Vector2.ONE * ci.radius * 2.0
+	if sz == Vector2.ZERO:
+		return Rect2(s.global_position, player_body_size)
+	sz *= s.global_scale
+	return Rect2(s.global_position - sz * 0.5, sz)
+
+
+# ----------------------------------------------------------------------------
+# 玩家解析（严格排除 Area2D）
+# ----------------------------------------------------------------------------
+
+func _resolve_player() -> Node2D:
+	if is_instance_valid(_player):
+		return _player
+	var p: Node2D = _find_player()
+	if p == null:
+		return null
+	_player = p
+	# ★ 只收集玩家本体碰撞形状，绝不混入攻击框/攀爬检测器等 Area2D
+	_player_shapes = _collect_player_body_shapes(p)
+	_sync_area_masks(p)
+	_log("已锁定玩家节点：%s（本体形状 %d 个）" % [String(p.get_path()), _player_shapes.size()])
+	return p
+
+
+func _find_player() -> Node2D:
+	if player_group != &"":
+		var list: Array[Node] = get_tree().get_nodes_in_group(player_group)
+		for n in list:
+			if n is Node2D:
+				return n as Node2D
+	var root: Node = get_tree().current_scene
+	if root == null:
+		return null
+	# 兜底只接受本体 layer 含位 1 的 CharacterBody2D/RigidBody2D
+	for n in root.find_children("*", "CharacterBody2D", true, false):
+		var cb: CharacterBody2D = n as CharacterBody2D
+		if (cb.collision_layer & 1) != 0:
+			return cb as Node2D
+	for n in root.find_children("*", "RigidBody2D", true, false):
+		var rb: RigidBody2D = n as RigidBody2D
+		if (rb.collision_layer & 1) != 0:
+			return rb as Node2D
+	return null
+
+
+## ★ 核心：只从玩家本体（CollisionObject2D 且非 Area2D）收集 CollisionShape2D。
+## 遇到任何 Area2D（AttackArea 攻击框、ClimbDetector 攀爬检测器等）立即跳过整棵子树，
+## 其内部的 CollisionShape2D 一律不参与位置判定 —— 避免之前的梯子判定 bug。
+func _collect_player_body_shapes(root: Node2D) -> Array[CollisionShape2D]:
+	var out: Array[CollisionShape2D] = []
+	if root is Area2D:
+		return out
+	_collect_body_shapes_recursive(root, out, 0)
+	return out
+
+
+func _collect_body_shapes_recursive(n: Node, out: Array[CollisionShape2D], depth: int) -> void:
+	if depth > 3:
+		return
+	for c in n.get_children():
+		if c is Area2D:
+			# 攻击框 / 攀爬检测器 / 其他检测区：整棵子树排除
+			continue
+		if c is CollisionShape2D:
+			out.append(c as CollisionShape2D)
+		elif c is CollisionObject2D:
+			# 其他物理体（如宠物本体）不属于玩家本体，跳过
+			continue
+		else:
+			_collect_body_shapes_recursive(c, out, depth + 1)
+
+
+## 让 LadderMarker 的 Area2D 具备检测能力（不改动原场景文件）
+func _sync_area_masks(p: Node2D) -> void:
+	if not (p is CollisionObject2D):
+		return
+	var layer: int = (p as CollisionObject2D).collision_layer
+	if layer == 0:
+		return
+	for link in _links:
+		for a in link.areas:
+			if is_instance_valid(a):
+				a.collision_mask = layer
+				a.monitoring = true
+
+
+## 玩家本体矩形（仅由本体形状合并而成）
+func _player_rect() -> Rect2:
+	var combined: Rect2 = Rect2()
+	var found: bool = false
+	for s in _player_shapes:
+		if not is_instance_valid(s):
+			continue
+		var r: Rect2 = _shape_rect(s)
+		combined = r if not found else combined.merge(r)
+		found = true
+	if found:
+		return combined.grow(1.0)
+	if _player == null:
+		return Rect2()
+	return Rect2(_player.global_position - player_body_size * 0.5, player_body_size)
+
+
+# ----------------------------------------------------------------------------
+# 判定
+# ----------------------------------------------------------------------------
+
+func _in_zone(zone_rects: Array[Rect2], prect: Rect2) -> bool:
+	for r in zone_rects:
+		if r.intersection(prect).get_area() > 4.0:
+			return true
+	return false
+
+
+## 站在跳台表面且与梯道中心水平对齐
+func _standing_over_lane(link: Link, prect: Rect2) -> bool:
+	var feet: float = prect.position.y + prect.size.y
+	if absf(feet - link.rect.position.y) > foot_tolerance:
+		return false
+	return _center_aligned_x(link, prect)
+
+
+func _center_aligned_x(link: Link, prect: Rect2) -> bool:
+	var center_x: float = prect.position.x + prect.size.x * 0.5
+	for lane in link.lanes:
+		if absf(center_x - (lane.position.x + lane.size.x * 0.5)) <= center_align_tolerance:
+			return true
+	return false
+
+
+func _over_lane_x(link: Link, prect: Rect2) -> bool:
+	var center_x: float = prect.position.x + prect.size.x * 0.5
+	for lane in link.lanes:
+		var r: Rect2 = lane.grow(lane_edge_margin)
+		if center_x >= r.position.x and center_x <= r.position.x + r.size.x:
+			return true
+	return false
+
+
+## 攀爬门控：本体与梯道实际接触 + 中心对齐
+func _body_in_lane(link: Link, prect: Rect2) -> bool:
+	for lane in link.lanes:
+		var inter: Rect2 = lane.intersection(prect)
+		if inter.size.y > 1.0 and _center_aligned_x(link, prect):
+			return true
+	return false
+
+
+## 玩家本体中心是否落在某个梯子口 gate 的 X 范围内
+func _over_gate_x(link: Link, prect: Rect2) -> bool:
+	var cx: float = prect.position.x + prect.size.x * 0.5
+	for rg in link.gate_ranges:
+		if cx >= rg.x - lane_edge_margin and cx <= rg.y + lane_edge_margin:
+			return true
+	return false
+
+
+## 站在跳台表面且正对梯子口 gate（用于“按下向下穿”）
+func _standing_over_gate(link: Link, prect: Rect2) -> bool:
+	var feet: float = prect.position.y + prect.size.y
+	if absf(feet - link.rect.position.y) > foot_tolerance:
+		return false
+	return _over_gate_x(link, prect)
+
+
+func _embedded_in_band(floor_rect: Rect2, prect: Rect2) -> bool:
+	return floor_rect.intersection(prect).get_area() > 1.0
+
+
+func _player_velocity() -> Vector2:
+	if _player is CharacterBody2D:
+		return (_player as CharacterBody2D).velocity
+	return Vector2.ZERO
+
+
+## 玩家是否正在梯子上【向上】攀爬。
+## Godot 2D 中 y 轴向下为正，因此向上移动时 velocity.y 为负。
+## 优先读取玩家脚本的 is_climbing_ladder 状态，避免把跳跃上升误判为攀爬。
+func _is_player_climbing_up(velocity: Vector2) -> bool:
+	if velocity.y >= -1.0:
+		return false
+	if _player == null or not is_instance_valid(_player):
+		return false
+	var climbing: Variant = _player.get(&"is_climbing_ladder")
+	if climbing is bool:
+		return climbing as bool
+	# 玩家脚本未提供攀爬状态时，退化判定为“明显向上移动”
+	return true
+
+
+# ----------------------------------------------------------------------------
+# 通行层 / 检测区开关
+# ----------------------------------------------------------------------------
+
+func _apply_passage_layer(link: Link, disable: bool) -> void:
+	# 局部通行：只切换梯子口 gate 的碰撞层；跳台主体永远保持原层实心
+	for i in link.gate_bodies.size():
+		var gb: StaticBody2D = link.gate_bodies[i]
+		if not is_instance_valid(gb):
+			continue
+		var want: int = passage_layer if disable else link.gate_orig_layers[i]
+		if gb.collision_layer != want:
+			gb.collision_layer = want
+			_log("跳台 %s 梯子口 %d 碰撞层 -> %d" % [String(link.name), i, want])
+
+
+func _grant_enemies_passage_layer() -> void:
+	for n in get_tree().get_nodes_in_group("enemies"):
+		_grant_passage_layer_if_enemy(n)
+	if not _node_added_connected:
+		get_tree().node_added.connect(_on_node_added_for_passage)
+		_node_added_connected = true
+
+
+func _on_node_added_for_passage(n: Node) -> void:
+	_grant_passage_layer_if_enemy(n)
+
+
+func _grant_passage_layer_if_enemy(n: Node) -> void:
+	if not (n is CharacterBody2D):
+		return
+	var body: CharacterBody2D = n as CharacterBody2D
+	var is_enemy: bool = body.is_in_group(&"enemies") or \
+			(body.collision_layer == 0 and body.collision_mask == 2)
+	if is_enemy and (body.collision_mask & passage_layer) == 0:
+		body.collision_mask |= passage_layer
+
+
+func _set_link_areas_detectable(link: Link, detectable: bool) -> void:
+	if link.areas_visible == detectable:
+		return
+	link.areas_visible = detectable
+	for i in link.areas.size():
+		var a: Area2D = link.areas[i]
+		if is_instance_valid(a):
+			a.collision_layer = link.area_layers[i] if detectable else 0
+	_log("梯子检测区 -> %s" % ("恢复" if detectable else "隐藏（已到顶端）"))
+
+
+func _set_all_areas_detectable(detectable: bool) -> void:
+	for link in _links:
+		_set_link_areas_detectable(link, detectable)
+
+
+func _down_pressed() -> bool:
+	for a in down_actions:
+		if InputMap.has_action(String(a)) and Input.is_action_pressed(String(a)):
+			return true
+	if poll_arrow_and_s_keys:
+		if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
+			return true
+	return false
+
+
+# ----------------------------------------------------------------------------
+# 对外接口 / 日志
+# ----------------------------------------------------------------------------
+
+func is_player_in_ladder_zone() -> bool:
+	if _player == null:
+		return false
+	var prect: Rect2 = _player_rect()
+	for link in _links:
+		if _in_zone(link.zone_rects, prect):
+			return true
+	return false
+
+
+func get_top_linked_floors() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for link in _links:
+		out.append(String(link.name))
+	return out
+
+
+func set_top_floors_disabled(value: bool) -> void:
+	for link in _links:
+		link.active = value
+		_apply_passage_layer(link, value)
+
+
+func _log(msg: String) -> void:
+	if debug:
+		print("[JumpFloorLadderBridge] ", msg)
