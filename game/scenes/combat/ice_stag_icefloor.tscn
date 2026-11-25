@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/ice_stag_icefloor.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="2_shape"]
+size = Vector2(170, 8)
+
+[node name="IceStagIceFloor" type="Area2D"]
+z_index = 1
+collision_layer = 2
+collision_mask = 1
+monitoring = true
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("2_shape")

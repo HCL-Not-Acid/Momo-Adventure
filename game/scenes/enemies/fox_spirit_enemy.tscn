@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/fox_spirit_enemy.gd" id="1_fox"]
+[ext_resource type="SpriteFrames" path="res://scenes/enemies/fox_spirit_frames.tres" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="3_shape"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="4_hurt"]
+size = Vector2(24, 28)
+
+[node name="FoxSpiritEnemy" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_fox")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+scale = Vector2(0.3, 0.3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0)
+shape = SubResource("3_shape")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("4_hurt")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/drop_tables/drop_entry.gd" id="1_entry"]
+[ext_resource type="Script" path="res://data/drop_tables/drop_table.gd" id="2_table"]
+
+[sub_resource type="Resource" id="e1_xp"]
+script = ExtResource("1_entry")
+item_id = "xp_shard"
+min_amount = 1
+max_amount = 2
+probability = 1.0
+guaranteed = true
+
+[sub_resource type="Resource" id="e2_potion"]
+script = ExtResource("1_entry")
+item_id = "health_potion"
+min_amount = 1
+max_amount = 1
+probability = 0.5
+guaranteed = false
+
+[sub_resource type="Resource" id="e3_coin"]
+script = ExtResource("1_entry")
+item_id = "coin"
+min_amount = 1
+max_amount = 1
+probability = 0.3
+guaranteed = false
+
+[resource]
+script = ExtResource("2_table")
+table_id = "drop_owl_ice_01"
+entries = Array[DropEntry]([SubResource("e1_xp"), SubResource("e2_potion"), SubResource("e3_coin")])
