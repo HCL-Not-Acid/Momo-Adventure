@@ -1,5 +1,6 @@
 [gd_scene format=4 uid="uid://ctrm51hjth8cu"]
 
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_hfvmi"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
 [ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
 [ext_resource type="TileSet" uid="uid://lkywr8uhcmu1" path="res://scenes/forest_level/Floor.tres" id="4_ear4l"]
@@ -380,7 +381,7 @@ offset_right = 640.0
 offset_bottom = 96.0
 color = Color(0.102230586, 0.4365931, 0.96636826, 1)
 
-[node name="L02" type="Node2D" parent="LakeReserves" unique_id=1741868687]
+[node name="L02" type="Area2D" parent="LakeReserves" unique_id=1012480366]
 position = Vector2(6656, 352)
 
 [node name="ColorRect" type="ColorRect" parent="LakeReserves/L02" unique_id=264869677]
@@ -392,3 +393,10 @@ color = Color(0.101960786, 0.43529412, 0.9647059, 1)
 [node name="Chests" type="Node2D" parent="." unique_id=1736914216]
 
 [node name="Traps" type="Node2D" parent="." unique_id=607583465]
+
+[node name="Player" type="Node2D" parent="." unique_id=1998450928]
+
+[node name="Player" parent="Player" unique_id=1076365199 instance=ExtResource("1_hfvmi")]
+position = Vector2(96, 256)
+
+[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=974052236]
