@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bqj1j1uoyoavd"]
+
+[ext_resource type="Script" path="res://scenes/combat/ice_owl_check.gd" id="1_check"]
+
+[node name="IceOwlCheck" type="Node2D" unique_id=621569701]
+script = ExtResource("1_check")
