@@ -493,3 +493,7 @@ position = Vector2(48, 224)
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=2095511773]
 
 [node name="test" type="Node2D" parent="." unique_id=579991379]
+
+[node name="Sprite" type="Node2D" parent="." unique_id=55769040]
+
+[node name="Floor" type="TileMapLayer" parent="Sprite" unique_id=1427756116]
