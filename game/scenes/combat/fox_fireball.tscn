@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/fox_fireball.gd" id="1_ball"]
+
+[sub_resource type="RectangleShape2D" id="2_shape"]
+size = Vector2(14, 12)
+
+[node name="FoxFireball" type="Area2D"]
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("1_ball")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("2_shape")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]
