@@ -21,6 +21,8 @@ const SKILL_ONE_COST := 30
 const SKILL_TWO_COST := 40
 const SKILL_ONE_COOLDOWN := 5.0
 const SKILL_TWO_COOLDOWN := 8.0
+const COOP_CAMERA_FOLLOW_RATE := 2.5
+const COOP_VERTICAL_VIEW_MARGIN := 120.0
 
 @export var move_speed := 180.0
 @export var jump_speed := -300.0
@@ -168,6 +170,9 @@ func _physics_process(delta: float) -> void:
 	_update_attack_position()
 
 	var climb_axis := Input.get_axis("climb_up", "climb_down")
+	if is_instance_valid(controlled_pet) and not is_zero_approx(climb_axis):
+		if _would_vertical_action_exceed_coop_gap(controlled_pet, climb_axis * climb_speed, delta):
+			climb_axis = 0.0
 	var overlaps_ladder := climb_detector.has_overlapping_areas()
 	if not is_climbing_ladder and overlaps_ladder and not is_zero_approx(climb_axis):
 		is_climbing_ladder = true
@@ -188,8 +193,11 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		jumps_used = 0
 	if Input.is_action_just_pressed("jump") and jumps_used < 2 and not is_climbing_ladder and dash_remaining <= 0.0 and not skill_one_active:
-		velocity.y = jump_speed if jumps_used == 0 else jump_speed * second_jump_speed_multiplier
-		jumps_used += 1
+		var next_jump_speed := jump_speed if jumps_used == 0 else jump_speed * second_jump_speed_multiplier
+		var jump_would_split := is_instance_valid(controlled_pet) and _would_jump_exceed_coop_gap(controlled_pet, next_jump_speed, gravity)
+		if not jump_would_split:
+			velocity.y = next_jump_speed
+			jumps_used += 1
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
@@ -207,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		_try_start_attack(is_climbing_ladder)
 	_update_attack()
 	move_and_slide()
-	_update_coop_camera()
+	_update_coop_camera(delta)
 	_update_locomotion_animation(horizontal)
 
 
@@ -216,20 +224,51 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
 
 
-func _update_coop_camera() -> void:
+func _update_coop_camera(delta: float) -> void:
 	if not is_instance_valid(pet_manager):
 		return
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
 	var active_camera := get_viewport().get_camera_2d()
 	if not is_instance_valid(controlled_pet) or active_camera == null:
 		return
-	active_camera.position_smoothing_enabled = false
 	if is_nan(_coop_camera_offset_y):
 		_coop_camera_offset_y = active_camera.global_position.y - global_position.y
+	var target_x := (global_position.x + controlled_pet.global_position.x) * 0.5
+	var target_y := (global_position.y + controlled_pet.global_position.y) * 0.5 + _coop_camera_offset_y
+	var camera_blend := 1.0 - exp(-COOP_CAMERA_FOLLOW_RATE * delta)
 	active_camera.global_position = Vector2(
-		(global_position.x + controlled_pet.global_position.x) * 0.5,
-		(global_position.y + controlled_pet.global_position.y) * 0.5 + _coop_camera_offset_y
+		lerpf(active_camera.global_position.x, target_x, camera_blend),
+		lerpf(active_camera.global_position.y, target_y, camera_blend)
 	)
+
+
+func _would_vertical_action_exceed_coop_gap(partner: Node2D, vertical_speed: float, delta: float) -> bool:
+	if not is_instance_valid(partner) or delta <= 0.0:
+		return false
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return false
+	var visible_height := get_viewport_rect().size.y / maxf(absf(camera.zoom.y), 0.001)
+	var max_gap := maxf(120.0, visible_height - COOP_VERTICAL_VIEW_MARGIN)
+	var partner_speed_y := (partner as CharacterBody2D).velocity.y if partner is CharacterBody2D else 0.0
+	var gap := global_position.y - partner.global_position.y
+	var next_gap := gap + (vertical_speed - partner_speed_y) * delta
+	return absf(next_gap) > max_gap and absf(next_gap) > absf(gap)
+
+
+func _would_jump_exceed_coop_gap(partner: Node2D, jump_velocity: float, gravity_value: float) -> bool:
+	if not is_instance_valid(partner):
+		return false
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return false
+	var visible_height := get_viewport_rect().size.y / maxf(absf(camera.zoom.y), 0.001)
+	var max_gap := maxf(120.0, visible_height - COOP_VERTICAL_VIEW_MARGIN)
+	var gap := global_position.y - partner.global_position.y
+	if gap >= 0.0:
+		return false # 向上跳会缩短或维持距离。
+	var jump_height := pow(absf(jump_velocity), 2.0) / (2.0 * maxf(gravity_value, 0.001))
+	return absf(gap) + jump_height > max_gap
 
 
 func _update_stamina(delta: float) -> void:

@@ -7,11 +7,8 @@ signal stamina_changed(current: int, maximum: int)
 signal notice_requested(message: String)
 signal died
 
-const ANIMATION_FRAME_COUNTS := [
-	{"idle": 4, "move": 7, "attack": 4, "skill": 4, "evolution": 4},
-	{"idle": 4, "move": 6, "attack": 4, "skill": 4, "evolution": 4},
-	{"idle": 4, "move": 7, "attack": 4, "skill": 4, "evolution": 4},
-]
+const PREBUILT_SPRITE_FRAMES := preload("res://scenes/pets/moss_player2_frames.tres")
+const COOP_VERTICAL_VIEW_MARGIN := 120.0
 const MAX_STAMINA := 100
 const STAMINA_REGEN_AMOUNT := 20
 const STAMINA_REGEN_INTERVAL := 10.0
@@ -74,7 +71,8 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.scale = Vector2(0.34, 0.34)
 	add_child(_sprite)
-	_sprite.sprite_frames = _make_sprite_frames()
+	_sprite.sprite_frames = PREBUILT_SPRITE_FRAMES
+	_animation_metrics = PREBUILT_SPRITE_FRAMES.get_meta("animation_metrics", {})
 	_play("idle", true)
 	_attack_area = Area2D.new()
 	_attack_area.name = "AttackArea"
@@ -142,8 +140,11 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		jumps_used = 0
 	if Input.is_action_just_pressed("p2_jump") and jumps_used < 2 and _action_lock <= 0.0:
-		velocity.y = JUMP_SPEED if jumps_used == 0 else DOUBLE_JUMP_SPEED
-		jumps_used += 1
+		var next_jump_speed := JUMP_SPEED if jumps_used == 0 else DOUBLE_JUMP_SPEED
+		var jump_would_split := is_instance_valid(player) and _would_jump_exceed_coop_gap(next_jump_speed)
+		if not jump_would_split:
+			velocity.y = next_jump_speed
+			jumps_used += 1
 	_update_attack_hit(delta)
 	move_and_slide()
 	_update_locomotion_animation(horizontal)
@@ -185,6 +186,21 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 	else:
 		velocity.y = 0.0
+
+
+func _would_jump_exceed_coop_gap(jump_velocity: float) -> bool:
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return false
+	var visible_height := get_viewport_rect().size.y / maxf(absf(camera.zoom.y), 0.001)
+	var max_gap := maxf(120.0, visible_height - COOP_VERTICAL_VIEW_MARGIN)
+	var gap := global_position.y - player.global_position.y
+	if gap >= 0.0:
+		return false
+	var jump_height := pow(absf(jump_velocity), 2.0) / (2.0 * GRAVITY)
+	return absf(gap) + jump_height > max_gap
+
+
 
 
 func _try_attack() -> void:
@@ -464,79 +480,3 @@ func _play(animation_name: String, restart := false) -> void:
 	if not metrics.is_empty():
 		_sprite.position.y = (float(metrics["height"]) * 0.5 - float(metrics["bottom_y"])) * _sprite.scale.y
 	_sprite.play(full_name)
-
-
-func _make_sprite_frames() -> SpriteFrames:
-	var frames := SpriteFrames.new()
-	frames.remove_animation("default")
-	for current_stage in range(1, 4):
-		for animation_name: String in ["idle", "move", "attack", "skill", "evolution"]:
-			var asset_name: String = animation_name
-			if animation_name == "move":
-				asset_name = "walk"
-			elif animation_name == "evolution":
-				asset_name = "evolve"
-			var image := Image.new()
-			var path := "res://assets/sprites/enemies/mossbud_stage%d_%s.png" % [current_stage, asset_name]
-			if image.load(path) != OK:
-				push_error("无法载入苔藓动画素材：" + path)
-				continue
-			var counts: Dictionary = ANIMATION_FRAME_COUNTS[current_stage - 1]
-			var fps := 5.0
-			var looping: bool = animation_name in ["idle", "move", "evolution"]
-			if animation_name == "move" or animation_name == "attack":
-				fps = 10.0
-			elif animation_name in ["skill", "evolution"]:
-				fps = 8.0
-			_add_image_animation(frames, "%s_%d" % [animation_name, current_stage], image, int(counts[animation_name]), fps, looping)
-	return frames
-
-
-func _add_image_animation(frames: SpriteFrames, animation_name: String, image: Image, frame_count: int, fps: float, looping: bool) -> void:
-	image.convert(Image.FORMAT_RGBA8)
-	var pixels := image.get_data()
-	var width := image.get_width()
-	var height := image.get_height()
-	var columns := PackedInt32Array()
-	columns.resize(width)
-	var left := width
-	var right := -1
-	var bottom := -1
-	for y in range(height):
-		for x in range(width):
-			if pixels[(y * width + x) * 4 + 3] > 2:
-				columns[x] += 1
-				left = mini(left, x)
-				right = maxi(right, x)
-				bottom = maxi(bottom, y)
-	if right < left:
-		return
-	var cuts := PackedInt32Array([left])
-	var pitch := float(right + 1 - left) / frame_count
-	for i in range(1, frame_count):
-		var target := roundi(left + pitch * i)
-		var radius := maxi(2, roundi(pitch * 0.22))
-		var lo := maxi(cuts[-1] + 1, target - radius)
-		var hi := mini(right, target + radius)
-		var best := target
-		var least := 2147483647
-		for x in range(lo, hi + 1):
-			if columns[x] < least:
-				least = columns[x]
-				best = x
-		cuts.append(best)
-	cuts.append(right + 1)
-	var max_frame_width := 1
-	for i in range(frame_count):
-		max_frame_width = maxi(max_frame_width, cuts[i + 1] - cuts[i])
-	frames.add_animation(animation_name)
-	frames.set_animation_speed(animation_name, fps)
-	frames.set_animation_loop(animation_name, looping)
-	_animation_metrics[animation_name] = {"height": height, "bottom_y": bottom}
-	for i in range(frame_count):
-		var frame_width := cuts[i + 1] - cuts[i]
-		var frame_image := Image.create(max_frame_width, height, false, Image.FORMAT_RGBA8)
-		frame_image.fill(Color.TRANSPARENT)
-		var dx := floori(float(max_frame_width - frame_width) * 0.5)
-		frame_image.blit_rect(image, Rect2i(cuts[i], 0, frame_width, height), Vector2i(dx, 0))
-		frames.add_frame(animation_name, ImageTexture.create_from_image(frame_image))
