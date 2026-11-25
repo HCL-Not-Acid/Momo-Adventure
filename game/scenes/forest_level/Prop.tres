@@ -1,3 +1,59 @@
 [gd_resource type="TileSet" format=3 uid="uid://767ki0awu0x1"]
 
+[ext_resource type="Texture2D" uid="uid://8deyun0d4t60" path="res://assets/backgrounds/stone01.png" id="1_w8eyr"]
+[ext_resource type="Texture2D" uid="uid://bvv4c74knvq3v" path="res://assets/backgrounds/stone03.png" id="2_677qh"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_677qh"]
+texture = ExtResource("1_w8eyr")
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bdn7g"]
+texture = ExtResource("2_677qh")
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+3:3/0 = 0
+4:3/0 = 0
+7:3/0 = 0
+8:3/0 = 0
+9:3/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+6:3/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+10:4/0 = 0
+11:4/0 = 0
+
 [resource]
+sources/1 = SubResource("TileSetAtlasSource_677qh")
+sources/2 = SubResource("TileSetAtlasSource_bdn7g")
