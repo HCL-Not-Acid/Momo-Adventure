@@ -14,6 +14,7 @@ const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
 const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
+const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
 
 var player: CharacterBody2D
 var pet_player: MossPlayer2
@@ -33,8 +34,7 @@ var enemy_label: Label
 var slime_label: Label
 var pet_exp_label: Label
 
-var restart_panel: PanelContainer
-var restart_button: Button
+var failure_screen: CanvasLayer
 
 var _player_level := 1
 var _player_xp := 0
@@ -392,24 +392,6 @@ func _build_hud() -> void:
 	game_hud.name = "StatusHUD"
 	canvas.add_child(game_hud)
 
-	restart_panel = PanelContainer.new()
-	restart_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	restart_panel.position = Vector2(-150.0, -44.0)
-	restart_panel.custom_minimum_size = Vector2(300.0, 88.0)
-	restart_panel.visible = false
-	canvas.add_child(restart_panel)
-
-	var restart_rows := VBoxContainer.new()
-	restart_panel.add_child(restart_rows)
-	var death_label := Label.new()
-	death_label.text = "队伍失败"
-	death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	restart_rows.add_child(death_label)
-	restart_button = Button.new()
-	restart_button.text = "重新开始测试"
-	restart_button.pressed.connect(_restart_test)
-	restart_rows.add_child(restart_button)
-
 
 func _on_player_health_changed(current: int, maximum: int) -> void:
 	if is_instance_valid(hp_label):
@@ -452,8 +434,13 @@ func _update_pet_hud() -> void:
 
 
 func _on_player_died() -> void:
-	restart_panel.visible = true
-	restart_button.grab_focus()
+	if is_instance_valid(failure_screen):
+		return
+	failure_screen = FAILURE_SCREEN_SCENE.instantiate() as CanvasLayer
+	failure_screen.restart_requested.connect(_restart_test)
+	failure_screen.home_requested.connect(_return_to_main_menu)
+	add_child(failure_screen)
+	get_tree().paused = true
 
 
 func _update_pet_exp_label() -> void:
@@ -527,4 +514,29 @@ func _debug_add_pet_exp() -> void:
 
 
 func _restart_test() -> void:
-	get_tree().reload_current_scene()
+	get_tree().paused = false
+	if is_instance_valid(failure_screen):
+		failure_screen.queue_free()
+	failure_screen = null
+	for child in get_children():
+		child.queue_free()
+	_ui_layer = null
+	_world_started = false
+	_random_enemy_serial = 0
+	_player_level = 1
+	_player_xp = 0
+	_player_xp_required = 0
+	player = null
+	pet_player = null
+	integration_camera = null
+	enemy = null
+	slime = null
+	pet_moss = null
+	drop_spawner = null
+	game_hud = null
+	call_deferred("_start_test")
+
+
+func _return_to_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_packed(MAIN_MENU_SCENE)
