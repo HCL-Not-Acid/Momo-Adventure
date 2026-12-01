@@ -1,10 +1,50 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cxwe01s4g5fkj"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_idle_spritesheet.png" id="idle"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_walk_spritesheet.png" id="walk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_attack_spritesheet.png" id="attack"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_hurt_spritesheet.png" id="hurt"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_death_spritesheet.png" id="death"]
+[ext_resource type="Texture2D" uid="uid://bt7y4orptty2p" path="res://assets/sprites/enemies/ice_stag_attack_spritesheet.png" id="attack"]
+[ext_resource type="Texture2D" uid="uid://dmxkmloa8x15j" path="res://assets/sprites/enemies/ice_stag_death_spritesheet.png" id="death"]
+[ext_resource type="Texture2D" uid="uid://c1diwc5bihq8e" path="res://assets/sprites/enemies/ice_stag_hurt_spritesheet.png" id="hurt"]
+[ext_resource type="Texture2D" uid="uid://dl1hqgv8mmwrt" path="res://assets/sprites/enemies/ice_stag_idle_spritesheet.png" id="idle"]
+[ext_resource type="Texture2D" uid="uid://boopfoqjj4tv4" path="res://assets/sprites/enemies/ice_stag_walk_spritesheet.png" id="walk"]
+
+[sub_resource type="AtlasTexture" id="at_attack_0"]
+atlas = ExtResource("attack")
+region = Rect2(0, 204, 550, 357)
+
+[sub_resource type="AtlasTexture" id="at_attack_1"]
+atlas = ExtResource("attack")
+region = Rect2(505, 208, 550, 357)
+
+[sub_resource type="AtlasTexture" id="at_attack_2"]
+atlas = ExtResource("attack")
+region = Rect2(1045, 210, 550, 357)
+
+[sub_resource type="AtlasTexture" id="at_attack_3"]
+atlas = ExtResource("attack")
+region = Rect2(1621, 178, 550, 357)
+
+[sub_resource type="AtlasTexture" id="at_death_0"]
+atlas = ExtResource("death")
+region = Rect2(16, 181, 505, 375)
+
+[sub_resource type="AtlasTexture" id="at_death_1"]
+atlas = ExtResource("death")
+region = Rect2(544, 214, 505, 375)
+
+[sub_resource type="AtlasTexture" id="at_death_2"]
+atlas = ExtResource("death")
+region = Rect2(1080, 196, 505, 375)
+
+[sub_resource type="AtlasTexture" id="at_death_3"]
+atlas = ExtResource("death")
+region = Rect2(1612, 220, 505, 375)
+
+[sub_resource type="AtlasTexture" id="at_hurt_0"]
+atlas = ExtResource("hurt")
+region = Rect2(66, 108, 715, 667)
+
+[sub_resource type="AtlasTexture" id="at_hurt_1"]
+atlas = ExtResource("hurt")
+region = Rect2(953, 108, 715, 667)
 
 [sub_resource type="AtlasTexture" id="at_idle_0"]
 atlas = ExtResource("idle")
@@ -45,46 +85,6 @@ region = Rect2(1450, 190, 321, 332)
 [sub_resource type="AtlasTexture" id="at_walk_5"]
 atlas = ExtResource("walk")
 region = Rect2(1804, 195, 321, 332)
-
-[sub_resource type="AtlasTexture" id="at_attack_0"]
-atlas = ExtResource("attack")
-region = Rect2(0, 204, 550, 357)
-
-[sub_resource type="AtlasTexture" id="at_attack_1"]
-atlas = ExtResource("attack")
-region = Rect2(505, 208, 550, 357)
-
-[sub_resource type="AtlasTexture" id="at_attack_2"]
-atlas = ExtResource("attack")
-region = Rect2(1045, 210, 550, 357)
-
-[sub_resource type="AtlasTexture" id="at_attack_3"]
-atlas = ExtResource("attack")
-region = Rect2(1621, 178, 550, 357)
-
-[sub_resource type="AtlasTexture" id="at_hurt_0"]
-atlas = ExtResource("hurt")
-region = Rect2(66, 108, 715, 667)
-
-[sub_resource type="AtlasTexture" id="at_hurt_1"]
-atlas = ExtResource("hurt")
-region = Rect2(953, 108, 715, 667)
-
-[sub_resource type="AtlasTexture" id="at_death_0"]
-atlas = ExtResource("death")
-region = Rect2(16, 181, 505, 375)
-
-[sub_resource type="AtlasTexture" id="at_death_1"]
-atlas = ExtResource("death")
-region = Rect2(544, 214, 505, 375)
-
-[sub_resource type="AtlasTexture" id="at_death_2"]
-atlas = ExtResource("death")
-region = Rect2(1080, 196, 505, 375)
-
-[sub_resource type="AtlasTexture" id="at_death_3"]
-atlas = ExtResource("death")
-region = Rect2(1612, 220, 505, 375)
 
 [resource]
 animations = [{

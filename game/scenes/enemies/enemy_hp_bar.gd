@@ -29,7 +29,8 @@ func _ready() -> void:
 	z_index = 20                        # 盖在敌人本体与攻击判定之上
 	var s := bar_width / float(BAR_TEX.get_width())
 	var bar_h := BAR_HEIGHT * s
-	position = Vector2(-bar_width * 0.5, head_top_y - head_gap - bar_h)
+	# 对齐到整数像素：避免血条在飞行敌人（空中 y 为小数）身上抖动闪烁
+	position = Vector2(roundf(-bar_width * 0.5), roundf(head_top_y - head_gap - bar_h))
 	scale = Vector2(s, s)
 	# 底轨：满血整图压暗（空槽），两端圆角边框任何血量下都完整
 	var track := Sprite2D.new()
@@ -50,6 +51,8 @@ func _ready() -> void:
 	_update_ratio(1.0)
 
 func _process(_delta: float) -> void:
+	# 血条是敌人的子节点，位置由局部坐标固定，始终跟随敌人在正上方。
+	# 不要再改 global_position：敌人的浮动会让父节点移动，强行吸附世界坐标会造成血条漂移。
 	# 血条不自己存血量，每帧读父节点（敌人脚本）的 hp / max_hp
 	var e := get_parent()
 	if e == null or not ("hp" in e) or not ("max_hp" in e):

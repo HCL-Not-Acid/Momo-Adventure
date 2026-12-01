@@ -1,14 +1,14 @@
 class_name FoxFireball
 extends Area2D
 ## 火狐的蓝色火球：直线匀速飞行，命中玩家扣一次血后消失；
-## 撞到地形/飞到寿命(2s)也消失。贴图取 fox_spirit_sheet.png
+## 撞到地形/飞到寿命(2s)也消失。贴图取 fox_spirit_sheet_transparent.png
 ## 攻击第 4 帧右侧的蓝色火焰（AtlasTexture region，不另切图片文件）。
 ## 碰撞约定（同孢子弹）：collision_mask=3（地形 layer 2 + 玩家 layer 1），
 ## 命中任意 body 后立刻消失；伤害结算只认 "players" 组。
 
-const SHEET := preload("res://assets/sprites/enemies/fox_spirit_sheet_clean.png")
-const FLAME_REGION := Rect2(989, 531, 90, 51)   # 攻击第 4 帧最右侧的主火焰团（单团，不含拖尾小簇）
-const FLAME_SCALE := 0.4                         # 90×51 → 约 36×20px
+const SHEET := preload("res://assets/sprites/enemies/fox_spirit_sheet_transparent.png")
+const FLAME_REGION := Rect2(1014, 514, 135, 81)  # 新图集攻击第 4 帧最右侧主火焰团（单团，不含拖尾小簇）
+const FLAME_SCALE := 0.30                        # 135×81 → 约 40×24px，与 0.30 的狐狸显示比例一致
 
 var damage: int = 10
 var speed: float = 220.0
