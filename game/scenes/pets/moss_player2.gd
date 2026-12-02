@@ -71,8 +71,8 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.scale = Vector2(0.34, 0.34)
 	add_child(_sprite)
-	_sprite.sprite_frames = PREBUILT_SPRITE_FRAMES
-	_animation_metrics = PREBUILT_SPRITE_FRAMES.get_meta("animation_metrics", {})
+	_sprite.sprite_frames = _get_sprite_frames()
+	_animation_metrics = _sprite.sprite_frames.get_meta("animation_metrics", {})
 	_play("idle", true)
 	_attack_area = Area2D.new()
 	_attack_area.name = "AttackArea"
@@ -480,3 +480,7 @@ func _play(animation_name: String, restart := false) -> void:
 	if not metrics.is_empty():
 		_sprite.position.y = (float(metrics["height"]) * 0.5 - float(metrics["bottom_y"])) * _sprite.scale.y
 	_sprite.play(full_name)
+
+
+func _get_sprite_frames() -> SpriteFrames:
+	return PREBUILT_SPRITE_FRAMES

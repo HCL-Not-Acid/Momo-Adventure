@@ -12,7 +12,7 @@ const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
 const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
-const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
+const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
@@ -425,7 +425,7 @@ func _spawn_random_enemy(x: float, ground_y: float, type_index: int) -> Node2D:
 	return enemy_node
 
 
-## 测试场景背景：bg_forest_day 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
+## 测试场景背景：Background_0 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
 func _build_background() -> void:
 	var parallax := ParallaxBackground.new()
 	parallax.name = "TestBackground"
@@ -444,8 +444,8 @@ func _build_background() -> void:
 	sprite.texture = BG_FOREST_DAY
 	sprite.centered = false
 	# 相机横向 scroll 最小为 0（limit_left=0），所以从 x=0 起铺；
-	# 纵向放到 -200，保证镜头跟到最高层/最低层时上下都不露空
-	sprite.position = Vector2(0.0, -200.0)
+	# Background_0 高416；放在 y=-16 时覆盖开局镜头（约 y=-8~352），也能铺到地面线 y=272 以下。
+	sprite.position = Vector2(0.0, -16.0)
 	layer.add_child(sprite)
 	# 横向平铺镜像，覆盖整张 6528 宽的地图
 	layer.motion_mirroring = Vector2(BG_FOREST_DAY.get_width(), 0.0)

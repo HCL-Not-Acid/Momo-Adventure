@@ -19,8 +19,6 @@ const STAMINA_REGEN_AMOUNT := 20
 const STAMINA_REGEN_INTERVAL := 10.0
 const SKILL_ONE_COST := 30
 const SKILL_TWO_COST := 40
-const SKILL_ONE_COOLDOWN := 5.0
-const SKILL_TWO_COOLDOWN := 8.0
 const COOP_CAMERA_FOLLOW_RATE := 2.5
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 
@@ -45,12 +43,15 @@ const COOP_VERTICAL_VIEW_MARGIN := 120.0
 const DASH_FRAME_BOOT_OFFSET: Array[float] = [66.0, 61.0, 60.0, 54.0]
 ## 玩家根节点到脚底的距离（碰撞体高 40，根节点居中）；略大一点让尘土贴地不悬空
 const FEET_OFFSET := 21.5
+## 新版旋风斩精灵表的8帧内容底边（播放顺序与 WhirlwindSprite 的 SpriteFrames 一致）。
+const CLEAN_WHIRLWIND_FRAME_BOTTOMS: Array[float] = [457.0, 460.0, 453.0, 461.0, 457.0, 446.0, 454.0, 448.0]
+const CLEAN_WHIRLWIND_FRAME_CANVAS_CENTER_Y := 260.0
+const CLEAN_WHIRLWIND_VISUAL_SCALE := 0.14
+const SKILL_ONE_RANGE := 90.0
 const DEATH_FRAME_BOTTOMS: Array[float] = [577.0, 577.0, 577.0, 577.0, 577.0, 578.0]
 const DEATH_FRAME_CONTENT_CENTERS_X: Array[float] = [180.5, 182.0, 181.5, 173.5, 184.0, 186.5]
 const DEATH_FRAME_CANVAS_CENTERS_X: Array[float] = [184.0, 170.5, 175.0, 170.0, 184.0, 194.0]
 const DEATH_VISUAL_SCALE := 0.14 # 放大死亡姿态；素材各帧的实际接地点统一在 y=577
-const WHIRLWIND_FRAME_BOTTOMS: Array[float] = [507.0, 510.0, 511.0, 511.0, 511.0, 511.0, 511.0, 511.0]
-const WHIRLWIND_VISUAL_SCALE := 0.19 # 8帧动作素材按实际人物高度缩放至接近待机大小
 const SWORD_SLASH_TEXTURE := preload("res://assets/sprites/player/sword_slash_effect.png")
 const UPGRADE_TEXTURE := preload("res://assets/sprites/player/upgrade.png")
 const UPGRADE_FRAME_RECTS: Array[Rect2] = [
@@ -62,6 +63,8 @@ const UPGRADE_FRAME_RECTS: Array[Rect2] = [
 const UPGRADE_FRAME_DURATION := 0.13
 
 @onready var body_visual: AnimatedSprite2D = $Sprite2D
+@onready var whirlwind_visual: AnimatedSprite2D = $WhirlwindSprite
+@onready var whirlwind_slash_visual: AnimatedSprite2D = $WhirlwindSpriteSlash
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_shape: CollisionShape2D = $AttackArea/CollisionShape2D
 @onready var climb_detector: Area2D = $ClimbDetector
@@ -76,8 +79,6 @@ var upgrade_frame_index := 0
 var health: int
 var stamina := MAX_STAMINA
 var stamina_regen_elapsed := 0.0
-var skill_one_cooldown_remaining := 0.0
-var skill_two_cooldown_remaining := 0.0
 var skill_one_active := false
 var coins := 0
 var xp := 0
@@ -106,6 +107,14 @@ func _ready() -> void:
 	health = max_health
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
 	body_visual.frame_changed.connect(_on_sprite_frame_changed)
+	whirlwind_visual.animation_finished.connect(_on_whirlwind_animation_finished)
+	whirlwind_visual.frame_changed.connect(_on_whirlwind_frame_changed)
+	whirlwind_visual.stop()
+	whirlwind_visual.frame = 0
+	whirlwind_visual.visible = false
+	whirlwind_slash_visual.stop()
+	whirlwind_slash_visual.frame = 0
+	whirlwind_slash_visual.visible = false
 	slash_visual = Sprite2D.new()
 	slash_visual.name = "SwordSlashEffect"
 	slash_visual.texture = SWORD_SLASH_TEXTURE
@@ -139,8 +148,6 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_upgrade_effect(delta)
 	_update_stamina(delta)
-	skill_one_cooldown_remaining = maxf(0.0, skill_one_cooldown_remaining - delta)
-	skill_two_cooldown_remaining = maxf(0.0, skill_two_cooldown_remaining - delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
@@ -289,27 +296,29 @@ func _set_stamina(value: int) -> void:
 func _try_use_skill_one() -> void:
 	if dead or skill_one_active or is_attacking or hurt_animation_remaining > 0.0 or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
 		return
-	if skill_one_cooldown_remaining > 0.0:
-		notice_requested.emit("旋风斩冷却中")
-		return
 	if stamina < SKILL_ONE_COST:
 		notice_requested.emit("精力不足")
 		return
 	_set_stamina(stamina - SKILL_ONE_COST)
-	skill_one_cooldown_remaining = SKILL_ONE_COOLDOWN
 	skill_one_active = true
 	velocity.x = 0.0
-	body_visual.flip_h = facing < 0
-	body_visual.scale = Vector2(WHIRLWIND_VISUAL_SCALE, WHIRLWIND_VISUAL_SCALE) * visual_scale_multiplier
-	body_visual.play("whirlwind")
-	_update_whirlwind_frame_position()
+	body_visual.visible = false
+	whirlwind_visual.visible = true
+	whirlwind_visual.flip_h = facing < 0
+	whirlwind_visual.frame = 0
+	whirlwind_visual.play("whirlwind")
+	_update_clean_whirlwind_frame_position()
+	whirlwind_slash_visual.visible = true
+	whirlwind_slash_visual.flip_h = facing < 0
+	whirlwind_slash_visual.frame = 0
+	whirlwind_slash_visual.play("whirlwindslash_01")
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
 			continue
 		var enemy := candidate as Node2D
 		if not enemy.has_method("take_damage") or _is_defeated(enemy):
 			continue
-		if global_position.distance_to(enemy.global_position) > 44.0 or _is_attack_blocked(enemy):
+		if global_position.distance_to(enemy.global_position) > SKILL_ONE_RANGE or _is_attack_blocked(enemy):
 			continue
 		if enemy.has_method("take_damage"):
 			enemy.call("take_damage", 8)
@@ -319,14 +328,10 @@ func _try_use_skill_one() -> void:
 func _try_use_skill_two() -> void:
 	if dead or skill_one_active or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
 		return
-	if skill_two_cooldown_remaining > 0.0:
-		notice_requested.emit("剑气冲击波冷却中")
-		return
 	if stamina < SKILL_TWO_COST:
 		notice_requested.emit("精力不足")
 		return
 	_set_stamina(stamina - SKILL_TWO_COST)
-	skill_two_cooldown_remaining = SKILL_TWO_COOLDOWN
 	var hit_ids: Dictionary = {}
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
@@ -474,10 +479,6 @@ func _on_sprite_animation_finished() -> void:
 	if body_visual.animation == "death":
 		death_animation_finished.emit()
 		return
-	if body_visual.animation == "whirlwind":
-		skill_one_active = false
-		_update_locomotion_animation(Input.get_axis("move_left", "move_right"))
-		return
 	if body_visual.animation == "attack":
 		if attacked_target_ids.is_empty():
 			empty_swing_lock_remaining = 0.15
@@ -488,8 +489,20 @@ func _on_sprite_animation_finished() -> void:
 func _on_sprite_frame_changed() -> void:
 	if body_visual.animation == "death":
 		_update_death_frame_position()
-	elif body_visual.animation == "whirlwind":
-		_update_whirlwind_frame_position()
+
+
+func _on_whirlwind_animation_finished() -> void:
+	if not skill_one_active:
+		return
+	skill_one_active = false
+	whirlwind_visual.visible = false
+	whirlwind_slash_visual.visible = false
+	body_visual.visible = true
+	_update_locomotion_animation(Input.get_axis("move_left", "move_right"))
+
+
+func _on_whirlwind_frame_changed() -> void:
+	_update_clean_whirlwind_frame_position()
 
 
 func _update_death_frame_position() -> void:
@@ -500,10 +513,22 @@ func _update_death_frame_position() -> void:
 	body_visual.position.y = FEET_OFFSET - (DEATH_FRAME_BOTTOMS[frame_index] - 362.0) * death_scale
 
 
-func _update_whirlwind_frame_position() -> void:
-	var frame_index := clampi(body_visual.frame, 0, WHIRLWIND_FRAME_BOTTOMS.size() - 1)
-	var spin_scale := WHIRLWIND_VISUAL_SCALE * visual_scale_multiplier
-	body_visual.position.y = FEET_OFFSET - (WHIRLWIND_FRAME_BOTTOMS[frame_index] - 367.5) * spin_scale
+func _update_clean_whirlwind_frame_position() -> void:
+	var frame_index := clampi(whirlwind_visual.frame, 0, CLEAN_WHIRLWIND_FRAME_BOTTOMS.size() - 1)
+	var spin_scale := CLEAN_WHIRLWIND_VISUAL_SCALE * visual_scale_multiplier
+	whirlwind_visual.scale = Vector2.ONE * spin_scale
+	whirlwind_visual.position.x = 0.0
+	whirlwind_visual.position.y = FEET_OFFSET - (CLEAN_WHIRLWIND_FRAME_BOTTOMS[frame_index] - CLEAN_WHIRLWIND_FRAME_CANVAS_CENTER_Y) * spin_scale
+
+
+func _stop_clean_whirlwind() -> void:
+	if is_instance_valid(whirlwind_visual):
+		whirlwind_visual.stop()
+		whirlwind_visual.visible = false
+	if is_instance_valid(whirlwind_slash_visual):
+		whirlwind_slash_visual.stop()
+		whirlwind_slash_visual.visible = false
+	body_visual.visible = true
 
 
 func _cancel_attack() -> void:
@@ -524,6 +549,7 @@ func take_damage(amount: int) -> bool:
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability
 	skill_one_active = false
+	_stop_clean_whirlwind()
 	_cancel_attack()
 	# 冲刺不提供无敌：受击立即打断冲刺（含硬直与排队），播放受伤动画
 	dash_remaining = 0.0
@@ -597,6 +623,12 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 				return false
 			var egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
 			if not bool(pet_manager.call("start_moss_hatching", egg_position)):
+				return false
+		"pet_firefox_egg":
+			if amount != 1 or not pet_manager.has_method("start_firefox_hatching"):
+				return false
+			var fox_egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
+			if not bool(pet_manager.call("start_firefox_hatching", fox_egg_position)):
 				return false
 		_:
 			return false
