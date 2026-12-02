@@ -1,86 +1,86 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://o1113cxtovdd"]
 
-[ext_resource type="Texture2D" uid="uid://bs0ada7atw8h2" path="res://assets/sprites/enemies/fox_spirit_sheet_clean.png" id="1_sheet"]
+[ext_resource type="Texture2D" uid="uid://bq2n5k2t2uxky" path="res://assets/sprites/enemies/fox_spirit_sheet_transparent.png" id="1_sheet"]
 
 [sub_resource type="AtlasTexture" id="at_attack_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(65, 486, 181, 115)
+region = Rect2(37, 462, 232, 153)
 
 [sub_resource type="AtlasTexture" id="at_attack_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(312, 486, 170, 114)
+region = Rect2(288, 465, 216, 149)
 
 [sub_resource type="AtlasTexture" id="at_attack_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(543, 490, 201, 110)
+region = Rect2(530, 468, 256, 149)
 
 [sub_resource type="AtlasTexture" id="at_attack_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(786, 489, 140, 113)
+region = Rect2(786, 468, 169, 150)
 
 [sub_resource type="AtlasTexture" id="at_death_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(91, 727, 171, 80)
+region = Rect2(36, 712, 246, 123)
 
 [sub_resource type="AtlasTexture" id="at_death_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(377, 694, 188, 114)
+region = Rect2(364, 668, 232, 169)
 
 [sub_resource type="AtlasTexture" id="at_death_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(670, 695, 181, 115)
+region = Rect2(679, 674, 225, 159)
 
 [sub_resource type="AtlasTexture" id="at_death_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(970, 701, 134, 110)
+region = Rect2(994, 683, 186, 156)
 
 [sub_resource type="AtlasTexture" id="at_hurt_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1230, 503, 182, 100)
+region = Rect2(1227, 466, 232, 153)
 
 [sub_resource type="AtlasTexture" id="at_hurt_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1468, 496, 174, 107)
-
-[sub_resource type="AtlasTexture" id="at_idle_0"]
-atlas = ExtResource("1_sheet")
-region = Rect2(38, 72, 152, 104)
+region = Rect2(1489, 466, 254, 154)
 
 [sub_resource type="AtlasTexture" id="at_idle_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(231, 71, 145, 105)
+region = Rect2(255, 23, 187, 149)
+
+[sub_resource type="AtlasTexture" id="at_idle_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(34, 25, 191, 147)
 
 [sub_resource type="AtlasTexture" id="at_idle_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(412, 69, 135, 107)
+region = Rect2(479, 23, 184, 149)
 
 [sub_resource type="AtlasTexture" id="at_idle_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(595, 70, 156, 106)
+region = Rect2(693, 24, 179, 150)
 
 [sub_resource type="AtlasTexture" id="at_walk_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(72, 272, 201, 109)
+region = Rect2(44, 235, 251, 152)
 
 [sub_resource type="AtlasTexture" id="at_walk_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(355, 271, 210, 108)
+region = Rect2(336, 240, 255, 146)
 
 [sub_resource type="AtlasTexture" id="at_walk_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(628, 272, 210, 108)
+region = Rect2(623, 238, 251, 151)
 
 [sub_resource type="AtlasTexture" id="at_walk_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(911, 269, 214, 111)
+region = Rect2(903, 240, 256, 149)
 
 [sub_resource type="AtlasTexture" id="at_walk_4"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1196, 268, 207, 112)
+region = Rect2(1186, 241, 254, 148)
 
 [sub_resource type="AtlasTexture" id="at_walk_5"]
 atlas = ExtResource("1_sheet")
-region = Rect2(1468, 270, 213, 109)
+region = Rect2(1473, 241, 262, 148)
 
 [resource]
 animations = [{
@@ -131,10 +131,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("at_idle_0")
+"texture": SubResource("at_idle_1")
 }, {
 "duration": 1.0,
-"texture": SubResource("at_idle_1")
+"texture": SubResource("at_idle_0")
 }, {
 "duration": 1.0,
 "texture": SubResource("at_idle_2")
