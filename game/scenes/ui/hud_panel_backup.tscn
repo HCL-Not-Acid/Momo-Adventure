@@ -1,0 +1,232 @@
+[gd_scene format=3 ]
+
+[ext_resource type="Script" path="res://scenes/ui/hud_panel_backup.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://blb4md0bxo250" path="res://assets/ui/hud_status_panel.png" id="2_panel"]
+[ext_resource type="Texture2D" uid="uid://dwj0vvwba72g" path="res://assets/ui/hud_portrait_frame.png" id="3_frame"]
+[ext_resource type="Texture2D" uid="uid://c00u3u3nvw4li" path="res://assets/ui/hud_portrait_player_1.png" id="4_player"]
+[ext_resource type="Texture2D" uid="uid://dpadupngapybh" path="res://assets/ui/hud_portrait_pet_moss.png" id="5_pet"]
+[ext_resource type="Texture2D" uid="uid://dxrrwjmqkhloq" path="res://assets/ui/hud_icon_health.png" id="6_health"]
+[ext_resource type="Texture2D" uid="uid://w778w875w16g" path="res://assets/ui/hud_icon_energy.png" id="7_energy"]
+[ext_resource type="Texture2D" uid="uid://dm6koap0ojmmj" path="res://assets/ui/hud_icon_exp.png" id="8_exp"]
+[ext_resource type="Texture2D" uid="uid://bmo3n33puna5m" path="res://assets/ui/hud_status_bar_slot.png" id="9_slot"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_track"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
+bg_color = Color(0.851, 0.294, 0.271, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy"]
+bg_color = Color(0.224, 0.553, 0.878, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp"]
+bg_color = Color(0.937, 0.769, 0.263, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="HUD" type="Control" unique_id=1126618954]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 108.0
+offset_bottom = -11.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="PlayerPanel" type="Node2D" parent="." unique_id=1153709655]
+position = Vector2(12, 12)
+scale = Vector2(0.5, 0.5)
+
+[node name="PanelSprite" type="Sprite2D" parent="PlayerPanel" unique_id=1977079416]
+texture_filter = 1
+position = Vector2(175, 60)
+scale = Vector2(0.16291253, 0.16889778)
+texture = ExtResource("2_panel")
+
+[node name="PortraitSprite" type="Sprite2D" parent="PlayerPanel" unique_id=228445258]
+texture_filter = 1
+position = Vector2(58, 60)
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("4_player")
+
+[node name="PortraitFrameSprite" type="Sprite2D" parent="PlayerPanel" unique_id=1257700147]
+z_index = 2
+texture_filter = 1
+position = Vector2(58, 60)
+scale = Vector2(0.0765, 0.0765)
+texture = ExtResource("3_frame")
+
+[node name="HealthIcon" type="Sprite2D" parent="PlayerPanel" unique_id=642721740]
+texture_filter = 1
+position = Vector2(118, 32)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("6_health")
+
+[node name="HealthSlot" type="Sprite2D" parent="PlayerPanel" unique_id=475491885]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 35)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+[node name="HealthBar" type="ProgressBar" parent="PlayerPanel" unique_id=178740151]
+offset_left = 142.0
+offset_top = 29.0
+offset_right = 318.0
+offset_bottom = 41.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_health")
+show_percentage = false
+
+[node name="EnergyIcon" type="Sprite2D" parent="PlayerPanel" unique_id=2085239533]
+texture_filter = 1
+position = Vector2(118, 60)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("7_energy")
+
+[node name="EnergySlot" type="Sprite2D" parent="PlayerPanel" unique_id=870433706]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 63)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+[node name="EnergyBar" type="ProgressBar" parent="PlayerPanel" unique_id=193779270]
+offset_left = 142.0
+offset_top = 58.0
+offset_right = 318.0
+offset_bottom = 69.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_energy")
+show_percentage = false
+
+[node name="ExpIcon" type="Sprite2D" parent="PlayerPanel" unique_id=1950614747]
+texture_filter = 1
+position = Vector2(118, 88)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("8_exp")
+
+[node name="ExpSlot" type="Sprite2D" parent="PlayerPanel" unique_id=403628131]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 91)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+[node name="ExpBar" type="ProgressBar" parent="PlayerPanel" unique_id=1673180628]
+offset_left = 142.0
+offset_top = 85.0
+offset_right = 318.0
+offset_bottom = 97.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_exp")
+show_percentage = false
+
+[node name="PetPanel" type="Node2D" parent="." unique_id=601624949]
+position = Vector2(12, 68)
+scale = Vector2(0.5, 0.5)
+
+[node name="PanelSprite" type="Sprite2D" parent="PetPanel" unique_id=341147305]
+texture_filter = 1
+position = Vector2(175, 60)
+scale = Vector2(0.163, 0.169)
+texture = ExtResource("2_panel")
+
+[node name="PortraitSprite" type="Sprite2D" parent="PetPanel" unique_id=1628380090]
+texture_filter = 1
+position = Vector2(58, 60)
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("5_pet")
+
+[node name="PortraitFrameSprite" type="Sprite2D" parent="PetPanel" unique_id=1262981026]
+z_index = 2
+texture_filter = 1
+position = Vector2(58, 60)
+scale = Vector2(0.0765, 0.0765)
+texture = ExtResource("3_frame")
+
+[node name="HealthIcon" type="Sprite2D" parent="PetPanel" unique_id=848790098]
+texture_filter = 1
+position = Vector2(118, 32)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("6_health")
+
+[node name="HealthBar" type="ProgressBar" parent="PetPanel" unique_id=95997713]
+offset_left = 142.0
+offset_top = 29.0
+offset_right = 318.0
+offset_bottom = 41.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_health")
+show_percentage = false
+
+[node name="HealthSlot" type="Sprite2D" parent="PetPanel" unique_id=501301787]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 35)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+[node name="EnergyIcon" type="Sprite2D" parent="PetPanel" unique_id=2095060643]
+texture_filter = 1
+position = Vector2(118, 60)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("7_energy")
+
+[node name="EnergyBar" type="ProgressBar" parent="PetPanel" unique_id=319430175]
+offset_left = 142.0
+offset_top = 57.0
+offset_right = 318.0
+offset_bottom = 69.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_energy")
+show_percentage = false
+
+[node name="EnergySlot" type="Sprite2D" parent="PetPanel" unique_id=314866460]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 63)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+[node name="ExpIcon" type="Sprite2D" parent="PetPanel" unique_id=1225248127]
+texture_filter = 1
+position = Vector2(118, 88)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("8_exp")
+
+[node name="ExpBar" type="ProgressBar" parent="PetPanel" unique_id=760065576]
+offset_left = 142.0
+offset_top = 85.0
+offset_right = 318.0
+offset_bottom = 97.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_exp")
+show_percentage = false
+
+[node name="ExpSlot" type="Sprite2D" parent="PetPanel" unique_id=703687166]
+z_index = 1
+texture_filter = 1
+position = Vector2(230, 91)
+scale = Vector2(0.085, 0.05)
+texture = ExtResource("9_slot")
+
+
