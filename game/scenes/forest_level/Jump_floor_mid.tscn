@@ -1,8 +1,0 @@
-[gd_scene format=3 uid="uid://dkvnnto03f27b"]
-
-[ext_resource type="Texture2D" uid="uid://cahhkk7etgl27" path="res://assets/backgrounds/floor_platform_mid.png" id="1_4ca2n"]
-
-[node name="JumpFloor" type="Sprite2D" unique_id=1500403113]
-position = Vector2(400, 112)
-scale = Vector2(0.11, 0.08)
-texture = ExtResource("1_4ca2n")

@@ -1,8 +1,0 @@
-[gd_scene format=3 uid="uid://ds8hf4vfd82wy"]
-
-[ext_resource type="Texture2D" uid="uid://d3gqt7xvd2df7" path="res://assets/backgrounds/floor_r_without_grass.png" id="1_xcdvn"]
-
-[node name="FloorUnder" type="Sprite2D" unique_id=1812286728]
-position = Vector2(208, 176)
-scale = Vector2(0.16, 0.08)
-texture = ExtResource("1_xcdvn")
