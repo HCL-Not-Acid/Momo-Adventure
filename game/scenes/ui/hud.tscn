@@ -1,52 +1,26 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://crsgruifda0km"]
 
-[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1"]
+[ext_resource type="Script" uid="uid://5qvuhel1ypf0" path="res://scenes/ui/hud.gd" id="1_script"]
 
-[node name="HUD" type="Control"]
+[node name="HUD" type="Control" unique_id=833331823]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 1.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("1")
+script = ExtResource("1_script")
 
-[node name="HealthLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 200.0
-offset_bottom = 36.0
-text = "生命值：120 / 120"
+[node name="PlayerPanel" type="Node2D" parent="." unique_id=1827940562]
+position = Vector2(12, 12)
+scale = Vector2(1, 1)
 
-[node name="StaminaLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 40.0
-offset_right = 200.0
-offset_bottom = 64.0
-text = "精力：100 / 100"
-
-[node name="ScoreLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 68.0
-offset_right = 200.0
-offset_bottom = 92.0
-text = "金币：0"
-
-[node name="XpLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 96.0
-offset_right = 200.0
-offset_bottom = 120.0
-text = "经验：0"
-
-[node name="PotionLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 124.0
-offset_right = 240.0
-offset_bottom = 148.0
-text = "血瓶：0"
-
-[node name="PetExpLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 152.0
-offset_right = 300.0
-offset_bottom = 176.0
-text = "灵宠经验：0 / 200"
+[node name="PetPanel" type="Node2D" parent="." unique_id=69001650]
+visible = false
+position = Vector2(12, 82)
+scale = Vector2(1, 1)

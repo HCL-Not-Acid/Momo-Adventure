@@ -2,6 +2,7 @@ extends Node2D
 ## 玩家灵宠管理：负责苔团蛋孵化、唯一玩家 2 伙伴与宠物经验。
 
 const MOSS_PET_SCENE := preload("res://scenes/pets/moss_pet.tscn")
+const FIREFOX_PET_SCENE := preload("res://scenes/pets/firefox_player2.tscn")
 const EGG_HATCH_SCENE := preload("res://scenes/pets/pet_egg_hatch.tscn")
 const HATCH_DURATION := 4.0
 const STAGE_EXP_REQUIRED: Array[int] = [200, 500]   # 阶段 1→2、阶段 2→3 所需经验
@@ -18,6 +19,7 @@ var _hatching := false
 var _hatch_elapsed := 0.0
 var _hatch_visual: Node2D
 var _hatch_position := Vector2.ZERO
+var _hatching_species := "moss"
 
 
 func _ready() -> void:
@@ -36,11 +38,24 @@ func _process(delta: float) -> void:
 
 
 func start_moss_hatching(egg_position: Vector2) -> bool:
+	return start_pet_hatching("moss", egg_position)
+
+
+func start_firefox_hatching(egg_position: Vector2) -> bool:
+	return start_pet_hatching("firefox", egg_position)
+
+
+func start_pet_hatching(species: String, egg_position: Vector2) -> bool:
 	if _hatching or is_instance_valid(active_pet):
 		return false
+	if species not in ["moss", "firefox"]:
+		return false
 	_hatching = true
+	_hatching_species = species
 	_hatch_elapsed = 0.0
 	_hatch_position = egg_position
+	# 当前通用孵化演出使用苔藓蛋图集。火狐蛋动画素材确认后可替换此视觉层；
+	# 火狐孵化逻辑仍按同一时长/位置执行，不依赖敌人侧节点实现。
 	_hatch_visual = EGG_HATCH_SCENE.instantiate() as Node2D
 	add_child(_hatch_visual)
 	_hatch_visual.global_position = _hatch_position
@@ -84,13 +99,13 @@ func _finish_hatching() -> void:
 		return
 	pet_exp = 0
 	pet_stage = 1
-	active_pet = MOSS_PET_SCENE.instantiate() as Node2D
+	active_pet = (FIREFOX_PET_SCENE if _hatching_species == "firefox" else MOSS_PET_SCENE).instantiate() as Node2D
 	active_pet.set("player", player)
 	add_child(active_pet)
 	active_pet.global_position = _hatch_position
 	pet_spawned.emit(active_pet)
 	_emit_pet_exp()
-	_notify("苔藓灵宠孵化完成")
+	_notify("火狐灵宠孵化完成" if _hatching_species == "firefox" else "苔藓灵宠孵化完成")
 
 
 func _check_stage_up() -> void:
