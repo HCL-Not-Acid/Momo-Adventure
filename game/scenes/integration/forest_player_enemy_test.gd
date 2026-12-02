@@ -2,13 +2,15 @@ extends Node2D
 ## 新建的整合验收场景：原样实例化森林关卡、正式玩家和孢子菇。
 ## 不修改主场景、关卡源文件或原有测试场景。
 
-const FOREST_SCENE := preload("res://scenes/forest_level/level_forest.tscn")
+const FOREST_SCENE := preload("res://scenes/forest_level/new_forest.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
 const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
+const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
+const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
 const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
@@ -156,7 +158,7 @@ func _start_test() -> void:
 	# 人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
 	integration_camera.limit_left = -500
 	integration_camera.limit_top = -900
-	integration_camera.limit_right = 6620
+	integration_camera.limit_right = 10000 # 新关卡宽 9600px，右边界放宽让玩家走到最右侧时相机仍能跟随
 	integration_camera.limit_bottom = 1300
 	player.add_child(integration_camera)
 	integration_camera.make_current()
@@ -188,6 +190,7 @@ func _start_test() -> void:
 	# 等关卡碰撞进入物理空间后再按地面段刷怪。
 	await get_tree().physics_frame
 	_spawn_random_enemies()
+	_spawn_ice_enemies()
 
 
 func _process(_delta: float) -> void:
@@ -277,6 +280,71 @@ func _spawn_random_enemies() -> void:
 				break
 			if not spawned:
 				break
+
+
+## 新增两种冰雪敌人：雪鸟（飞行）与霜角鹿（地面）。
+## 前方 x≈520/820 各固定放一只方便开局验收，其余在整张 9600px 地图上随机撒。
+func _spawn_ice_enemies() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var spots: Array[float] = []
+	# 靠前位置各放一只：先雪鸟、后霜角鹿
+	for front_x in [520.0, 820.0]:
+		var front_y := _probe_ground_y_for_ice(front_x)
+		if is_nan(front_y):
+			continue
+		_spawn_one_ice_enemy(front_x, front_y, front_x == 520.0)
+		spots.append(front_x)
+	# 其余 6 只随机分布在整张地图，两种类型交替，彼此至少隔 260px
+	for i in 6:
+		for _attempt in 30:
+			var x := rng.randf_range(1200.0, 9200.0)
+			var too_close := false
+			for sx in spots:
+				if absf(sx - x) < 260.0:
+					too_close = true
+					break
+			if too_close:
+				continue
+			var ground_y := _probe_ground_y_for_ice(x)
+			if is_nan(ground_y):
+				continue
+			_spawn_one_ice_enemy(x, ground_y, i % 2 == 0)
+			spots.append(x)
+			break
+
+
+## 长射线找地面：新关卡是 TileMapLayer，没有 Floors 分组，单独用射线取落点。
+func _probe_ground_y_for_ice(x: float) -> float:
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(
+		Vector2(x, -600.0), Vector2(x, 900.0), 3)
+	query.collide_with_areas = false
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return NAN
+	return float(hit["position"].y)
+
+
+func _spawn_one_ice_enemy(x: float, ground_y: float, is_owl: bool) -> void:
+	_random_enemy_serial += 1
+	var node: Node2D
+	if is_owl:
+		var owl := ICE_OWL_SCENE.instantiate() as Node2D
+		owl.name = "IceOwl_%02d" % _random_enemy_serial
+		# 飞行怪不参与地形碰撞，出生高度设在地面上空 80px 的盘旋层
+		owl.position = Vector2(x, ground_y - 80.0)
+		node = owl
+	else:
+		var stag := ICE_STAG_SCENE.instantiate() as Node2D
+		stag.name = "IceStag_%02d" % _random_enemy_serial
+		# 霜角鹿碰撞体 48x48，脚底 = 节点 y + 24
+		stag.position = Vector2(x, ground_y - 24.0)
+		node = stag
+	node.connect("drop_requested", drop_spawner.spawn)
+	add_child(node)
 
 
 func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
@@ -380,7 +448,7 @@ func _build_background() -> void:
 	sprite.position = Vector2(0.0, -200.0)
 	layer.add_child(sprite)
 	# 横向平铺镜像，覆盖整张 6528 宽的地图
-	layer.motion_mirroring = Vector2(float(BG_FOREST_DAY.get_width()), 0.0)
+	layer.motion_mirroring = Vector2(BG_FOREST_DAY.get_width(), 0.0)
 
 
 

@@ -37,21 +37,21 @@ const DROP_TABLE_ID := "drop_owl_ice_01"
 
 # --- 数值（需求表）---
 @export var max_hp: int = 45
-@export var touch_damage: int = 10          # 贴身接触伤害
-@export var dive_damage: int = 10           # 俯冲伤害
+@export var touch_damage: int = 5           # 贴身接触伤害
+@export var dive_damage: int = 5            # 俯冲伤害
 @export var windup_time: float = 0.3        # 前摇（收拢翅膀，可读招）
-@export var dive_time: float = 0.5          # 俯冲时长（放慢，给玩家躲避窗口）
+@export var dive_time: float = 0.65         # 俯冲时长（再放慢，给玩家躲避窗口）
 @export var rise_time: float = 1.0          # 低空连击结束后限速飞行回 80px 盘旋层（放慢、不滑行）
-@export var rise_speed: float = 100.0       # 拉升飞行速度（px/s）
+@export var rise_speed: float = 75.0        # 拉升飞行速度（整体减速，px/s）
 @export var hurt_stun: float = 0.3          # 受击硬直
-@export var detect_range: float = 400.0     # 仇恨范围（设定未给具体值，按同类小怪取 400）
+@export var detect_range: float = 260.0     # 仇恨范围（缩短：更靠近玩家才开始追击）
 @export var attack_range: float = 90.0      # 高空对位到玩家更近才俯冲攻击
 @export var hover_height: float = 80.0      # 玩家头顶 80px 盘旋层（拉升回位高度）
-@export var hover_speed: float = 130.0      # 水平对位/玩家跑太快时的飞行速度
+@export var hover_speed: float = 90.0       # 水平对位/玩家跑太快时的飞行速度（整体减速）
 @export var roam_time_min: float = 0.8      # 拉升后随机左右飞行时长下限
 @export var roam_time_max: float = 1.5      # 拉升后随机左右飞行时长上限
-@export var roam_speed_min: float = 70.0    # 游走速度随机范围
-@export var roam_speed_max: float = 130.0
+@export var roam_speed_min: float = 50.0    # 游走速度随机范围（整体减速）
+@export var roam_speed_max: float = 85.0
 
 ## 高空游走范围小（便于对位俯冲），低空连击时飞远一点、不要太贴着玩家；
 ## 玩家跑出对应范围时改用 walk 飞行动作追，不滑行/瞬移
@@ -226,7 +226,7 @@ func _physics_process(delta: float) -> void:
 		State.DEATH:
 			pass
 
-	# 贴身接触伤害：俯冲期间只认俯冲判定，避免 10+10 叠伤；玩家无敌帧防连扣
+	# 贴身接触伤害：俯冲期间只认俯冲判定，避免 5+5 叠伤；玩家无敌帧防连扣
 	if state != State.DIVE:
 		_check_touch_damage(p)
 
@@ -442,7 +442,7 @@ func _on_dive_body_entered(body: Node) -> void:
 func _set_dive_hitbox(on: bool) -> void:
 	dive_box.set_deferred("monitoring", on)
 
-## 贴身接触伤害（挨着就掉 10，玩家有无敌帧不会连扣）
+## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）
 func _check_touch_damage(p: Node2D) -> void:
 	if p == null or not p.has_method("take_damage"):
 		return
