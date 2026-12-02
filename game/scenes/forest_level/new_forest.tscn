@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://dmeucuwurcqad" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="6_ypumc"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="7_a3ogj"]
+[ext_resource type="PackedScene" uid="uid://ba6hxw3rfv1ah" path="res://scenes/forest_level/river.tscn" id="8_2v4xf"]
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="8_ypumc"]
 [ext_resource type="Texture2D" uid="uid://c6bu0mbbp2wbx" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="9_a3ogj"]
 [ext_resource type="Texture2D" uid="uid://byjcpakg38twa" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="9_mjtxo"]
@@ -122,9 +123,6 @@ func _apply_frame() -> void:
 			frame_size.y
 		)
 "
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
-size = Vector2(640, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2wmxj"]
 size = Vector2(128, 128)
@@ -445,19 +443,35 @@ script = SubResource("GDScript_go3ga")
 water_texture = ExtResource("6_go3ga")
 metadata/generated_by = "new_forest_single_layer_terrain"
 
-[node name="L01" type="Area2D" parent="LakeReserves" unique_id=719566515]
-position = Vector2(2528, 356)
-metadata/reserve_type = "lake"
-metadata/start_x = 6336
-metadata/end_x = 7584
-metadata/planned_lily_pad = true
-metadata/planned_mimosa = true
+[node name="L01" type="Node2D" parent="LakeReserves" unique_id=119000693]
+position = Vector2(2304, 0)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="LakeReserves/L01" unique_id=756483701]
-shape = SubResource("RectangleShape2D_444n0")
+[node name="River" parent="LakeReserves/L01" unique_id=1329001117 instance=ExtResource("8_2v4xf")]
+position = Vector2(-64, 368)
 
-[node name="L02" type="Area2D" parent="LakeReserves" unique_id=1012480366]
-position = Vector2(6656, 352)
+[node name="River2" parent="LakeReserves/L01" unique_id=2111500676 instance=ExtResource("8_2v4xf")]
+position = Vector2(32, 368)
+
+[node name="River3" parent="LakeReserves/L01" unique_id=1663420089 instance=ExtResource("8_2v4xf")]
+position = Vector2(128, 368)
+
+[node name="River4" parent="LakeReserves/L01" unique_id=1399912055 instance=ExtResource("8_2v4xf")]
+position = Vector2(208, 368)
+
+[node name="River5" parent="LakeReserves/L01" unique_id=1269957060 instance=ExtResource("8_2v4xf")]
+position = Vector2(288, 368)
+
+[node name="River6" parent="LakeReserves/L01" unique_id=655625497 instance=ExtResource("8_2v4xf")]
+position = Vector2(368, 368)
+rotation = 0.054568037
+
+[node name="River7" parent="LakeReserves/L01" unique_id=907735885 instance=ExtResource("8_2v4xf")]
+position = Vector2(448, 368)
+rotation = 0.054568037
+
+[node name="River8" parent="LakeReserves/L01" unique_id=881633536 instance=ExtResource("8_2v4xf")]
+position = Vector2(496, 368)
+rotation = 0.054568037
 
 [node name="Chests" type="Node2D" parent="." unique_id=1736914216]
 position = Vector2(0, -8)
