@@ -37,6 +37,15 @@ const SCALE_BY_ITEM := {
 const EGG_ATLAS := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
 const EGG_REGION := Rect2(71.0, 98.0, 115.0, 139.0)
 const EGG_SCALE := 0.22
+# --- 五彩瓶（宝箱奖励）---
+# 素材 potion-rainbow.png 是 512×256 连续帧图集：8 列 × 4 行、每帧 64×64、alpha 只有 0/255。
+# 地上拾取物循环播第 1 行 8 帧的闪光；缩放 0.4 → 显示约 26px，与经验瓶/血瓶同量级。
+# 显示方式与普通物品一致（居中 + 上下浮动），只是贴图换成逐帧切换的 AtlasTexture。
+const RAINBOW_ATLAS := preload("res://assets/sprites/enemies/potion-rainbow.png")
+const RAINBOW_FRAME := 64.0
+const RAINBOW_FRAME_COUNT := 8
+const RAINBOW_FPS := 8.0
+const RAINBOW_SCALE := 0.4
 const LIFETIME := 30.0
 const BLINK_LAST := 5.0
 const COLLECT_TIME := 0.18   # 拾取时的上浮淡出时间
@@ -50,9 +59,14 @@ var amount: int = 1
 var _picked := false          # 已拾取：挡住重复调用（同帧多次 / 多个玩家）
 var _float_tween: Tween
 var _blink_tween: Tween
+var _rainbow_tex: AtlasTexture  # 五彩瓶专用：null 表示该拾取物不是五彩瓶
+var _rainbow_time := 0.0
+var _rainbow_frame := 0
 
 func _ready() -> void:
 	add_to_group("pickups")
+	# 只有五彩瓶需要逐帧切帧；其他物品关掉 _process，避免每个掉落物空跑
+	set_process(_rainbow_tex != null)
 	# 纯物体：拾取交给玩家主动扫描 pickups 组，自己不需要检测别人；
 	# 仍保留 monitorable，玩家若想改用 Area2D 检测也接得上
 	monitoring = false
@@ -74,6 +88,15 @@ func setup(item: String, amt: int = 1) -> void:
 		egg_atlas.region = EGG_REGION
 		s.texture = egg_atlas
 		s.scale = Vector2(EGG_SCALE, EGG_SCALE)
+	elif item == "rainbow_potion":
+		# 取图集第 1 行第 0 帧，之后由 _process 循环切 8 帧（闪光动画）
+		var rainbow := AtlasTexture.new()
+		rainbow.atlas = RAINBOW_ATLAS
+		rainbow.region = Rect2(0.0, 0.0, RAINBOW_FRAME, RAINBOW_FRAME)
+		s.texture = rainbow
+		s.scale = Vector2(RAINBOW_SCALE, RAINBOW_SCALE)
+		_rainbow_tex = rainbow
+		set_process(true)
 	if SCALE_BY_ITEM.has(item):
 		s.scale = Vector2(SCALE_BY_ITEM[item], SCALE_BY_ITEM[item])
 	# 宠物蛋不浮动（_ready 时 item_id 尚未赋值会先启动浮动，这里补杀掉），
@@ -108,6 +131,7 @@ func try_pickup(player: Node) -> bool:
 
 ## 拾取反馈：停止浮动/闪烁，上浮淡出后销毁（效果统一走这里，调用方不用再 queue_free）
 func _play_collect() -> void:
+	set_process(false)   # 五彩瓶的帧动画随拾取停止
 	if _float_tween != null and _float_tween.is_valid():
 		_float_tween.kill()
 	if _blink_tween != null and _blink_tween.is_valid():
@@ -118,6 +142,20 @@ func _play_collect() -> void:
 	t.tween_property(sprite, "position:y", sprite.position.y - 10.0, COLLECT_TIME)
 	t.tween_property(sprite, "modulate:a", 0.0, COLLECT_TIME)
 	t.chain().tween_callback(queue_free)
+
+## 五彩瓶：按 RAINBOW_FPS 循环切换第 1 行 8 帧，瓶子里的彩虹与周围星光会闪动。
+## 每个拾取物持有自己的 AtlasTexture，改 region 不会互相影响；非五彩瓶实例已关 _process。
+func _process(delta: float) -> void:
+	if _rainbow_tex == null or _picked:
+		return
+	_rainbow_time += delta
+	if _rainbow_time < 1.0 / RAINBOW_FPS:
+		return
+	_rainbow_time = 0.0
+	_rainbow_frame = (_rainbow_frame + 1) % RAINBOW_FRAME_COUNT
+	_rainbow_tex.region = Rect2(_rainbow_frame * RAINBOW_FRAME, 0.0,
+		RAINBOW_FRAME, RAINBOW_FRAME)
+
 
 func _start_float() -> void:
 	# 掉落物在整数像素间做两段式浮动，不做亚像素插值。
