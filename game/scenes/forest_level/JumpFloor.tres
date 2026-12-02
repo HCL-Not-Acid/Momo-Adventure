@@ -2,6 +2,9 @@
 
 [ext_resource type="Texture2D" uid="uid://c322r2hvdocvi" path="res://assets/backgrounds/grass03.png" id="1_6o3at"]
 [ext_resource type="Texture2D" uid="uid://b63561nilo8kr" path="res://assets/backgrounds/grass02.png" id="2_1wofy"]
+[ext_resource type="Texture2D" uid="uid://8deyun0d4t60" path="res://assets/backgrounds/stone01.png" id="3_1w1j6"]
+[ext_resource type="Texture2D" uid="uid://vtvbia1ie8r" path="res://assets/backgrounds/bg022.png" id="4_tggtc"]
+[ext_resource type="Texture2D" uid="uid://obhdqftnyklo" path="res://assets/backgrounds/bg02.png" id="5_uyynp"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_njsey"]
 texture = ExtResource("1_6o3at")
@@ -66,6 +69,86 @@ texture = ExtResource("2_1wofy")
 26:27/0 = 0
 27:27/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6o2vv"]
+texture = ExtResource("3_1w1j6")
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_38mp4"]
+texture = ExtResource("4_tggtc")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+0:3/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+4:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fusj0"]
+texture = ExtResource("5_uyynp")
+3:4/0 = 0
+4:4/0 = 0
+5:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+3:5/0 = 0
+4:5/0 = 0
+5:5/0 = 0
+6:5/0 = 0
+7:5/0 = 0
+8:5/0 = 0
+9:5/0 = 0
+3:6/0 = 0
+4:6/0 = 0
+5:6/0 = 0
+6:6/0 = 0
+7:6/0 = 0
+8:6/0 = 0
+9:6/0 = 0
+3:7/0 = 0
+4:7/0 = 0
+5:7/0 = 0
+6:7/0 = 0
+7:7/0 = 0
+8:7/0 = 0
+9:7/0 = 0
+
 [resource]
 sources/0 = SubResource("TileSetAtlasSource_njsey")
 sources/1 = SubResource("TileSetAtlasSource_1w1j6")
+sources/2 = SubResource("TileSetAtlasSource_6o2vv")
+sources/3 = SubResource("TileSetAtlasSource_38mp4")
+sources/4 = SubResource("TileSetAtlasSource_fusj0")
