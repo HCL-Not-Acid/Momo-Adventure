@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://chxil0bl0k6wg"]
 
-[ext_resource type="PackedScene" uid="uid://ds8hf4vfd82wy" path="res://scenes/forest_level/Floor_under.tscn" id="1_53d3k"]
-[ext_resource type="Texture2D" uid="uid://dm62xfu15rwva" path="res://assets/backgrounds/boss战背景图.png" id="1_urt3d"]
+[ext_resource type="Texture2D" uid="uid://dtajnddrtye0j" path="res://assets/backgrounds/boss战背景图.png" id="1_urt3d"]
 [ext_resource type="Script" uid="uid://b7ehoujg41v8t" path="res://scenes/forest_level/win_door.gd" id="2_i22sw"]
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/boss_moss_guardian.tscn" id="3_t1jgf"]
+[ext_resource type="PackedScene" uid="uid://6p6m1vswt70c" path="res://scenes/enemies/boss_moss_guardian.tscn" id="3_t1jgf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
 size = Vector2(960, 16)
@@ -46,156 +45,6 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F01/StaticBody2D" unique_id=299935224]
 position = Vector2(320, 288)
 shape = SubResource("RectangleShape2D_7vhhs")
-
-[node name="FloorUnder" parent="Floors/F01" unique_id=1812286728 instance=ExtResource("1_53d3k")]
-position = Vector2(16, 288)
-
-[node name="FloorUnder21" parent="Floors/F01" unique_id=1378799485 instance=ExtResource("1_53d3k")]
-position = Vector2(-16, 288)
-
-[node name="FloorUnder23" parent="Floors/F01" unique_id=987045705 instance=ExtResource("1_53d3k")]
-position = Vector2(-48, 288)
-
-[node name="FloorUnder24" parent="Floors/F01" unique_id=1839491935 instance=ExtResource("1_53d3k")]
-position = Vector2(-80, 288)
-
-[node name="FloorUnder25" parent="Floors/F01" unique_id=421473117 instance=ExtResource("1_53d3k")]
-position = Vector2(-112, 288)
-
-[node name="FloorUnder26" parent="Floors/F01" unique_id=219486455 instance=ExtResource("1_53d3k")]
-position = Vector2(-144, 288)
-
-[node name="FloorUnder27" parent="Floors/F01" unique_id=540180598 instance=ExtResource("1_53d3k")]
-position = Vector2(-176, 288)
-
-[node name="FloorUnder28" parent="Floors/F01" unique_id=1080686180 instance=ExtResource("1_53d3k")]
-position = Vector2(-208, 288)
-
-[node name="FloorUnder39" parent="Floors/F01" unique_id=158456375 instance=ExtResource("1_53d3k")]
-position = Vector2(-240, 288)
-
-[node name="FloorUnder40" parent="Floors/F01" unique_id=58036221 instance=ExtResource("1_53d3k")]
-position = Vector2(-272, 288)
-
-[node name="FloorUnder41" parent="Floors/F01" unique_id=110374378 instance=ExtResource("1_53d3k")]
-position = Vector2(-304, 288)
-
-[node name="FloorUnder42" parent="Floors/F01" unique_id=191246292 instance=ExtResource("1_53d3k")]
-position = Vector2(-336, 288)
-
-[node name="FloorUnder43" parent="Floors/F01" unique_id=1536465523 instance=ExtResource("1_53d3k")]
-position = Vector2(-368, 288)
-
-[node name="FloorUnder44" parent="Floors/F01" unique_id=1369738365 instance=ExtResource("1_53d3k")]
-position = Vector2(-400, 288)
-
-[node name="FloorUnder2" parent="Floors/F01" unique_id=1425213323 instance=ExtResource("1_53d3k")]
-position = Vector2(48, 288)
-
-[node name="FloorUnder3" parent="Floors/F01" unique_id=1193844782 instance=ExtResource("1_53d3k")]
-position = Vector2(80, 288)
-
-[node name="FloorUnder4" parent="Floors/F01" unique_id=1547694275 instance=ExtResource("1_53d3k")]
-position = Vector2(112, 288)
-
-[node name="FloorUnder5" parent="Floors/F01" unique_id=1371378919 instance=ExtResource("1_53d3k")]
-position = Vector2(144, 288)
-
-[node name="FloorUnder6" parent="Floors/F01" unique_id=1948913193 instance=ExtResource("1_53d3k")]
-position = Vector2(176, 288)
-
-[node name="FloorUnder7" parent="Floors/F01" unique_id=470698486 instance=ExtResource("1_53d3k")]
-position = Vector2(208, 288)
-
-[node name="FloorUnder8" parent="Floors/F01" unique_id=1879539377 instance=ExtResource("1_53d3k")]
-position = Vector2(240, 288)
-
-[node name="FloorUnder9" parent="Floors/F01" unique_id=1435180005 instance=ExtResource("1_53d3k")]
-position = Vector2(272, 288)
-
-[node name="FloorUnder10" parent="Floors/F01" unique_id=2135454582 instance=ExtResource("1_53d3k")]
-position = Vector2(304, 288)
-
-[node name="FloorUnder11" parent="Floors/F01" unique_id=2136949608 instance=ExtResource("1_53d3k")]
-position = Vector2(336, 288)
-
-[node name="FloorUnder12" parent="Floors/F01" unique_id=2003221119 instance=ExtResource("1_53d3k")]
-position = Vector2(368, 288)
-
-[node name="FloorUnder13" parent="Floors/F01" unique_id=601283554 instance=ExtResource("1_53d3k")]
-position = Vector2(400, 288)
-
-[node name="FloorUnder14" parent="Floors/F01" unique_id=1382176187 instance=ExtResource("1_53d3k")]
-position = Vector2(432, 288)
-
-[node name="FloorUnder15" parent="Floors/F01" unique_id=560527488 instance=ExtResource("1_53d3k")]
-position = Vector2(464, 288)
-
-[node name="FloorUnder16" parent="Floors/F01" unique_id=647991438 instance=ExtResource("1_53d3k")]
-position = Vector2(496, 288)
-
-[node name="FloorUnder17" parent="Floors/F01" unique_id=1076606838 instance=ExtResource("1_53d3k")]
-position = Vector2(528, 288)
-
-[node name="FloorUnder18" parent="Floors/F01" unique_id=747770711 instance=ExtResource("1_53d3k")]
-position = Vector2(560, 288)
-
-[node name="FloorUnder19" parent="Floors/F01" unique_id=614775994 instance=ExtResource("1_53d3k")]
-position = Vector2(592, 288)
-
-[node name="FloorUnder20" parent="Floors/F01" unique_id=1151005033 instance=ExtResource("1_53d3k")]
-position = Vector2(624, 288)
-
-[node name="FloorUnder29" parent="Floors/F01" unique_id=1973966668 instance=ExtResource("1_53d3k")]
-position = Vector2(688, 288)
-
-[node name="FloorUnder30" parent="Floors/F01" unique_id=1740548713 instance=ExtResource("1_53d3k")]
-position = Vector2(720, 288)
-
-[node name="FloorUnder31" parent="Floors/F01" unique_id=1007864070 instance=ExtResource("1_53d3k")]
-position = Vector2(752, 288)
-
-[node name="FloorUnder32" parent="Floors/F01" unique_id=1480654996 instance=ExtResource("1_53d3k")]
-position = Vector2(784, 288)
-
-[node name="FloorUnder33" parent="Floors/F01" unique_id=922983172 instance=ExtResource("1_53d3k")]
-position = Vector2(816, 288)
-
-[node name="FloorUnder34" parent="Floors/F01" unique_id=123497047 instance=ExtResource("1_53d3k")]
-position = Vector2(848, 288)
-
-[node name="FloorUnder35" parent="Floors/F01" unique_id=340233151 instance=ExtResource("1_53d3k")]
-position = Vector2(880, 288)
-
-[node name="FloorUnder36" parent="Floors/F01" unique_id=1046023307 instance=ExtResource("1_53d3k")]
-position = Vector2(912, 288)
-
-[node name="FloorUnder37" parent="Floors/F01" unique_id=1888998928 instance=ExtResource("1_53d3k")]
-position = Vector2(944, 288)
-
-[node name="FloorUnder38" parent="Floors/F01" unique_id=1608760843 instance=ExtResource("1_53d3k")]
-position = Vector2(976, 288)
-
-[node name="FloorUnder45" parent="Floors/F01" unique_id=185516384 instance=ExtResource("1_53d3k")]
-position = Vector2(1008, 288)
-
-[node name="FloorUnder46" parent="Floors/F01" unique_id=1919382722 instance=ExtResource("1_53d3k")]
-position = Vector2(1040, 288)
-
-[node name="FloorUnder47" parent="Floors/F01" unique_id=1906206588 instance=ExtResource("1_53d3k")]
-position = Vector2(1072, 288)
-
-[node name="FloorUnder48" parent="Floors/F01" unique_id=1824296979 instance=ExtResource("1_53d3k")]
-position = Vector2(1104, 288)
-
-[node name="FloorUnder49" parent="Floors/F01" unique_id=2040941286 instance=ExtResource("1_53d3k")]
-position = Vector2(1136, 288)
-
-[node name="FloorUnder50" parent="Floors/F01" unique_id=2140064510 instance=ExtResource("1_53d3k")]
-position = Vector2(1168, 288)
-
-[node name="FloorUnder22" parent="Floors/F01" unique_id=1835025735 instance=ExtResource("1_53d3k")]
-position = Vector2(656, 288)
 
 [node name="W01" type="Node2D" parent="Floors" unique_id=2059088441]
 position = Vector2(832, 208)

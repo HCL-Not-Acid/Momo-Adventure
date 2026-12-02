@@ -22,10 +22,11 @@ const TEX_BY_ITEM := {
 	"health_potion": preload("res://assets/sprites/items/item_potion.png"),
 }
 # 各物品显示缩放（源图尺寸不一，统一显示到 ~16~20px）
+# 经验瓶与血瓶源图高同为 235px，统一缩放 0.11 → 显示高约 25.9px，两者尺寸一致。
 const SCALE_BY_ITEM := {
 	"coin": 0.12,
-	"xp_shard": 0.1,
-	"health_potion": 0.12,
+	"xp_shard": 0.11,
+	"health_potion": 0.11,
 }
 # --- 宠物蛋外观（唯一定义处）---
 # 掉落编号与物品编号统一为 pet_<物种>_egg 后，蛋的外观在这里只写一份，
@@ -119,9 +120,13 @@ func _play_collect() -> void:
 	t.chain().tween_callback(queue_free)
 
 func _start_float() -> void:
+	# 掉落物在整数像素间做两段式浮动，不做亚像素插值。
+	# 这样缩放后的贴图边缘不会每帧落在不同像素上，避免看起来像白边闪烁。
 	_float_tween = create_tween().set_loops()
-	_float_tween.tween_property(sprite, "position:y", -3.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_float_tween.tween_property(sprite, "position:y", 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_float_tween.tween_callback(func(): sprite.position.y = -2.0)
+	_float_tween.tween_interval(0.6)
+	_float_tween.tween_callback(func(): sprite.position.y = 0.0)
+	_float_tween.tween_interval(0.6)
 
 ## 寿命：用 Timer 子节点而不是 await 计时器，节点被提前拾取销毁时不会留下悬空回调
 func _start_lifetime() -> void:

@@ -14,8 +14,8 @@ const SCATTER := 12.0
 const PICKUP_LIFT := 2.0
 const ITEM_LIFT: Dictionary = {
 	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
-	"xp_shard": 4.0,        # 235px*0.10≈23.5px 高，半高 12 → 12-8=4
-	"health_potion": 6.0,   # 235px*0.12≈28px 高，半高 14 → 14-8=6
+	"xp_shard": 5.0,        # 235px*0.11≈25.9px 高，半高 13 → 13-8=5
+	"health_potion": 5.0,   # 235px*0.11≈25.9px 高，半高 13 → 13-8=5（与经验瓶同尺寸）
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---
@@ -74,10 +74,14 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_bo
 			"health_potion": potions += d["amount"]
 
 ## 掷掉落表：必掉项必出，概率项按概率出，数量取 min..max 随机整数。
+## 需求：所有敌人死亡都不掉落金币——coin 条目在掷表时统一跳过；
+## 宝箱(chest_normal)等非敌人来源自己生成金币、不走这里，不受影响。
 func _roll(table: DropTable) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for e in table.entries:
 		if e == null:
+			continue
+		if e.item_id == "coin":
 			continue
 		var hit: bool = e.guaranteed or randf() <= e.probability
 		if not hit:
