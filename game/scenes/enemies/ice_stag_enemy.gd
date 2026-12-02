@@ -14,7 +14,7 @@ extends CharacterBody2D
 ## 优先级：hurt 可打断前摇/冲锋（本次冲锋不放出）> death 屏蔽一切 > attack > walk > idle。
 ## 受击 0.3s 闪烁硬直（锤击 20 伤额外 +0.25s），单次攻击只结算一次；受击结束回 walk/idle。
 ## 死亡：关碰撞/判定，death 4 帧单次；0.15s 后发 drop_requested(drop_stag_ice_01) / died。
-## 群体：pack_delay 让同屏 2–3 只错峰 0.6–0.8s 出手，不同时贴脸。
+## 群体：pack_delay 让同屏 2–3 只错峰出手，不同时贴脸（集成场景设 0 / 0.2 / 0.4s）。
 
 signal drop_requested(drop_table_id: String, pos: Vector2, enemy_id: String, is_boss: bool)
 signal died(enemy_id: String, is_boss: bool)
@@ -24,8 +24,8 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 
 # --- 数值 ---
 @export var max_hp: int = 45
-@export var touch_damage: int = 10
-@export var charge_damage: int = 20
+@export var touch_damage: int = 5
+@export var charge_damage: int = 10
 @export var windup_time: float = 0.45        # 低头刨雪预警（前摇，缩短且身体微动）
 @export var charge_speed: float = 250.0      # 直线冲锋速度
 @export var charge_distance: float = 230.0   # 一次冲锋最多冲多远
@@ -47,16 +47,19 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
-const SPRITE_SINK := 4.0
+const SPRITE_SINK := 9.0   # 精灵整体下压：鹿脚在切图内离纹理底边还有约1.4px空隙，需比其它敌人多压5px才贴住可视草地上边缘
 const SPRITE_BASE_Y := FOOT_OFFSET - 26.0 + SPRITE_SINK   # 统一画布显示高52 → 精灵底边压脚底
-const DEATH_SINK := 4.0                                   # 死亡帧身体下沉，贴住可视草地上边缘
+const DEATH_SINK := 0.0                                   # 基准已整体下压贴地，死亡帧不再额外下沉（避免陷进草地）
 const CANVAS_DISPLAY_H := 52.0              # 各状态画布统一映射到 52px 高 → 鹿本体约 48px
 const FRAME_H := {
 	"idle": 486.0, "walk": 332.0, "attack": 357.0, "hurt": 667.0, "death": 375.0
 }
+# 攻击切图统一画布高 357，但鹿脚在帧 0/1/2 内偏高（实测脚底显示比 walk 高约 4px），
+# 这几帧额外下沉 4px 让脚底与行走齐平；帧 3（急停）切图脚底已对齐，不下沉。
+const ATTACK_FRAME_SINK := [4.0, 4.0, 4.0, 0.0]
 const EDGE_PROBE_X := 30.0
 const EDGE_PROBE_DOWN := 20.0
-const FLOOR_MASK := 3
+const FLOOR_MASK := 2 # 只打地形层：兼容 StaticBody2D 与 new_forest 的 TileMapLayer，避免误判断崖
 const PLATFORM_TOLERANCE := 16.0
 
 const ICE_SCENE := preload("res://scenes/combat/ice_stag_icefloor.tscn")
@@ -168,14 +171,21 @@ func _physics_process(delta: float) -> void:
 				_enter_walk()
 		State.WALK:
 			_state_timer += delta
-			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() \
+			# 目标丢失或已不在同一平台：退回待机，不在 WALK 原地踏步。
+			if not _chasing or p == null:
+				_enter_idle()
+			elif _cooldown_left <= 0.0 and is_on_floor() \
 					and absf(p.global_position.x - global_position.x) <= detect_range:
 				_enter_windup(p)
+			elif absf(velocity.x) <= 0.1 and _state_timer >= 0.2:
+				# 贴脸或前方受阻：冷却期改为待机，不原地踏步；冷却结束后仍会重新发起攻击。
+				_enter_idle()
 		State.WINDUP:
 			_state_timer += delta
 			# 低头刨雪：保持帧0但身体小幅起伏/摆动，不再一帧定死
+			# 微动基准要叠加帧0下沉量，保证刨雪脚底同样与行走齐平
 			sprite.position.x = sin(_state_timer * 20.0) * 0.6
-			sprite.position.y = SPRITE_BASE_Y + sin(_state_timer * 28.0) * 0.8
+			sprite.position.y = SPRITE_BASE_Y + float(ATTACK_FRAME_SINK[0]) + sin(_state_timer * 28.0) * 0.8
 			sprite.rotation_degrees = sin(_state_timer * 22.0) * 0.4
 			if _state_timer >= windup_time:
 				_start_charge()
@@ -201,7 +211,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# 贴身接触伤害：冲锋期间只认冲锋判定，避免 10 和 20 叠在一起
+	# 贴身接触伤害：冲锋期间只认冲锋判定，避免 5 和 10 叠在一起
 	if state != State.CHARGE:
 		_check_touch_damage(p)
 
@@ -209,11 +219,18 @@ func _physics_process(delta: float) -> void:
 		var moving := absf(velocity.x) > 0.1
 		_play("walk" if moving else "idle")
 	elif state == State.WALK:
-		_play("walk")
+		# 静止时播待机帧，只有真正在走才播 walk，避免原地踏步
+		_play("walk" if absf(velocity.x) > 0.1 else "idle")
 	if state != State.WINDUP:
 		_advance_anim(delta)
 
 # --- 状态切换 ---
+func _enter_idle() -> void:
+	state = State.IDLE
+	_state_timer = 0.0
+	velocity.x = 0.0
+	_play("idle")
+
 func _enter_walk() -> void:
 	state = State.WALK
 	_state_timer = 0.0
@@ -316,8 +333,8 @@ func _spawn_ice() -> void:
 	var ice := ICE_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ice)
-	# 冰面整体下移 4px：底边与可视草地上边缘贴合（判定碰撞顶=脚底-4，仍与玩家身体重叠）
-	ice.global_position = Vector2(global_position.x, _self_foot_y() + 4.0)
+	# 冰面下移 13px：顶边落在玩家/鹿走路脚踩线上，与脚底齐平、贴合地面（不再悬在脚边上方）
+	ice.global_position = Vector2(global_position.x, _self_foot_y() + 13.0)
 
 func _set_charge_hitbox(on: bool) -> void:
 	charge_box.set_deferred("monitoring", on)
@@ -344,9 +361,9 @@ func _has_floor_ahead(dir: float) -> bool:
 		Vector2(probe_x, foot - 2.0), Vector2(probe_x, foot + EDGE_PROBE_DOWN), FLOOR_MASK)
 	query.exclude = [get_rid()]
 	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	return hit.get("collider") is StaticBody2D
+	# new_forest 地面是 TileMapLayer，不再是 StaticBody2D；
+	# mask 已收窄到地形层，命中即视为有地面，避免误判断崖后原地不敢走。
+	return not hit.is_empty()
 
 func _update_chase_state(p: Node2D, d: float) -> void:
 	if p == null or d > aggro_range:
@@ -433,8 +450,13 @@ func _apply_frame() -> void:
 	sprite.offset = Vector2.ZERO
 	# 统一画布高度 → 底边始终压在脚底；SPRITE_SINK 贴住可视草地上边缘
 	sprite.position = Vector2.ZERO
-	# 死亡帧整体下沉贴地；每帧切 death 帧时也保持该偏移
-	sprite.position.y = SPRITE_BASE_Y + (DEATH_SINK if state == State.DEATH else 0.0)
+	# 死亡帧整体下沉贴地；攻击帧 0/1/2 额外下沉让脚底与行走齐平
+	var sink := 0.0
+	if state == State.DEATH:
+		sink = DEATH_SINK
+	elif _anim == "attack" and _anim_frame < ATTACK_FRAME_SINK.size():
+		sink = float(ATTACK_FRAME_SINK[_anim_frame])
+	sprite.position.y = SPRITE_BASE_Y + sink
 	sprite.rotation_degrees = 0.0
 
 func _advance_anim(delta: float) -> void:

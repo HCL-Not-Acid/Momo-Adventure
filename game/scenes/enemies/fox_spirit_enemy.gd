@@ -14,7 +14,7 @@ extends CharacterBody2D
 ##   生命归零进 DEATH(4 帧灵火飘散)：死亡期间不移动、不攻击、本体判定关闭，
 ##   0.15s 后原地掉落火狐灵宠蛋（蛋外观/拾取在 fox_egg.gd，本板块自管，不改他人文件）。
 ##
-## 帧全部取自 assets/sprites/enemies/fox_spirit_sheet_clean.png（去白边干净副本，
+## 帧全部取自 assets/sprites/enemies/fox_spirit_sheet_transparent.png（透明背景图集，
 ## AtlasTexture region 见 fox_spirit_frames.tres），不另切图片文件。
 ##
 ## 本体 collision_layer=0（同孢子菇：不进 layer 2，避免把玩家的攻击判成"被挡住"，
@@ -52,6 +52,11 @@ const BODY_HEIGHT := 32.0
 const FOOT_OFFSET := 16.0
 const SPRITE_SCALE := 0.30   # 待机帧高 104~107 → 显示约 31~32px（帧含头顶灵光，32 体看着合适）
 const SPRITE_SINK := 3.0     # 精灵下压量：贴住可视草地上边缘
+## attack 四帧（帧序 0→1→2→3）狐狸脚部落点在图集里的 x（逐帧测量值）；
+## 各帧 region 宽度不同，用它把脚底/身体重心锁在节点原点，攻击全程原地不挪步
+const ATTACK_BODY_CENTER_X: Array[float] = [130.0, 374.0, 641.0, 866.0]
+## 出手帧素材主火球中心换算到节点原点的位置（同一火焰轨迹，见 _fire_ball）
+const FIREBALL_SPAWN_OFFSET := Vector2(64.6, 0.0)
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1），结果再按 StaticBody2D 过滤
 const PLATFORM_TOLERANCE := 16.0   # 玩家脚底与火狐脚底高度差在此范围内算"同一平台"
 const EDGE_PROBE_X := 30.0
@@ -110,9 +115,9 @@ func _physics_process(delta: float) -> void:
 		d = global_position.distance_to(p.global_position)
 	_update_chase_state(p, d)
 
-	# 移动只在待机或火焰已离手后进行：攻击前摇（0~0.5s）站定不动，
-	# 不出现边滑动边播攻击前摇的情况；火焰发出即可继续走
-	var can_move := state == State.IDLE or (state == State.WINDUP and _fired)
+	# 攻击全程（含出手后）站定不动：既不边滑边播攻击动画，也不在出手后往后挪；
+	# 出手帧的 SpriteFrames 也不再画静止火球，画面里只有飞出去的那颗火球
+	var can_move := state == State.IDLE
 	if not can_move:
 		velocity.x = 0.0
 	elif _turn_timer > 0.0:
@@ -211,10 +216,11 @@ func _fire_ball() -> void:
 	var ball: Area2D = FIREBALL_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ball)
-	# 从手/掌心位置发出，与素材火焰线对齐：图集 y≈546（atk_1 蓝光 546 / atk_2 能量团 548 /
-	# atk_3 火焰起点 544），按缩放 0.30 换算到节点坐标 = 身前 23px、下方 2px，
-	# 保证火球和手在一条直线上
-	ball.global_position = global_position + Vector2(_facing * 23.0, 2.0)
+	# 火球出现在素材主火球原来的位置、沿同一条火焰轨迹飞出：
+	# 图集主火球中心 (1081.5, 554.5)，相对出手帧脚部落点 x=866、region 中心线 y=543 换算——
+	# x = (1081.5-866)*0.30 ≈ 64.6，y = (554.5-543)*0.30 - 3.5 ≈ 0（纹理中心显示在 -3.5），
+	# 即火球正好在原先静止火焰的高度出现，再水平飞向玩家（朝左时 x 取反）
+	ball.global_position = global_position + Vector2(_facing * FIREBALL_SPAWN_OFFSET.x, FIREBALL_SPAWN_OFFSET.y)
 	ball.setup(bullet_damage, bullet_speed, bullet_life, Vector2(_facing, 0.0))
 	print("[火狐 %s] 蓝色火球离手（伤害 %d，速度 %.0f，寿命 %.1fs）" % [name, bullet_damage, bullet_speed, bullet_life])
 
@@ -391,6 +397,13 @@ func _apply_frame() -> void:
 		return
 	var h := tex.region.size.y
 	sprite.offset = Vector2.ZERO
+	sprite.position.x = 0.0
+	if _anim == "attack" and _anim_frame < ATTACK_BODY_CENTER_X.size():
+		# 居中绘制时纹理中心落在节点原点；把狐狸身体中心对齐原点，
+		# 各帧 region 宽度不同也不会让身体左右跳（水平镜像时方向相反）
+		var body_in_region: float = ATTACK_BODY_CENTER_X[_anim_frame] - tex.region.position.x
+		var drift: float = (body_in_region - tex.region.size.x * 0.5) * sprite.scale.x
+		sprite.position.x = drift if sprite.flip_h else -drift
 	# SPRITE_SINK：碰撞顶面比可视草地上边缘高约 4px，精灵整体下压贴住草地
 	sprite.position.y = FOOT_OFFSET - h * 0.5 * sprite.scale.y + SPRITE_SINK
 
