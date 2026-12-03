@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cyw3k340u2are"]
 
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_ifmpw"]
+[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="1_ifmpw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wg01"]
 size = Vector2(400, 400)
