@@ -551,9 +551,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Player" type="Node2D" parent="." unique_id=504362267]
-position = Vector2(2048, 0)
+position = Vector2(9216, 0)
 
 [node name="Player" parent="Player" unique_id=124308698 instance=ExtResource("1_hfvmi")]
-position = Vector2(0, 304)
+position = Vector2(-160, 96)
 
 [node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1051589678]
