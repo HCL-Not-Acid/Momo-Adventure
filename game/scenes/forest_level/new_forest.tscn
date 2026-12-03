@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://ctrm51hjth8cu"]
 
 [ext_resource type="TileSet" uid="uid://dw574xwja0ie6" path="res://scenes/forest_level/prop.tres" id="1_1838e"]
-[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="1_hfvmi"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
 [ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
 [ext_resource type="TileSet" uid="uid://767ki0awu0x1" path="res://scenes/forest_level/bridge.tres" id="3_2wmxj"]
@@ -549,11 +548,3 @@ J 挥刃，K 疾冲，Q 召唤旅伴
 秘境处处藏着危机，多加小心！"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Player" type="Node2D" parent="." unique_id=504362267]
-position = Vector2(9216, 0)
-
-[node name="Player" parent="Player" unique_id=124308698 instance=ExtResource("1_hfvmi")]
-position = Vector2(-160, 96)
-
-[node name="Camera2D" type="Camera2D" parent="Player/Player" unique_id=1051589678]
