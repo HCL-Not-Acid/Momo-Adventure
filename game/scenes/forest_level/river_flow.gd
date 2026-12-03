@@ -3,7 +3,7 @@ extends Sprite2D
 ## river-sheet.png 是 2 列 x 8 行、每帧 96x48 的动画帧图集；
 ## 运行时逐帧切换 region_rect，让河水看起来在流动，不改动贴图资源本身。
 
-@export var fps: float = 8.0
+@export var fps: float = 2.0
 @export var frame_count: int = 8
 @export var column: int = 0
 @export var frame_size: Vector2 = Vector2(96.0, 48.0)
