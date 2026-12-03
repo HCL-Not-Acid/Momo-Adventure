@@ -1,12 +1,16 @@
 [gd_scene format=3 uid="uid://dhkp3vprp7m20"]
 
+[ext_resource type="Texture2D" uid="uid://cxeteb7rf2n1s" path="res://assets/ui/ui_panel_victory.png" id="1_oqug3"]
 [ext_resource type="Texture2D" uid="uid://bg0dl482mr6kt" path="res://assets/ui/ui_victory_badge.png" id="1_sno4g"]
 
 [node name="ResultsScreen" type="Node2D" unique_id=575076012]
 
+[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=946533931]
+position = Vector2(333.00003, 181.00002)
+scale = Vector2(0.33516058, 0.3041967)
+texture = ExtResource("1_oqug3")
+
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1177490250]
-position = Vector2(320, 96)
+position = Vector2(331, 100)
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("1_sno4g")
-
-[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=946533931]

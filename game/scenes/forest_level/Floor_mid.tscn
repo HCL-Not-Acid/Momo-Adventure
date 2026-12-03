@@ -1,8 +1,0 @@
-[gd_scene format=3 uid="uid://mfsq64p5xhra"]
-
-[ext_resource type="Texture2D" uid="uid://cahhkk7etgl27" path="res://assets/backgrounds/floor_platform_mid.png" id="1_s8i8l"]
-
-[node name="FloorMid" type="Sprite2D" unique_id=618204877]
-position = Vector2(107, 74)
-scale = Vector2(0.21, 0.16)
-texture = ExtResource("1_s8i8l")
