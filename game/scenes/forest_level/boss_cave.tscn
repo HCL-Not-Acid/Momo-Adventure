@@ -6,9 +6,6 @@
 [ext_resource type="Texture2D" uid="uid://cxrou2beququw" path="res://assets/backgrounds/level_gate.png" id="3_6eouu"]
 [ext_resource type="PackedScene" uid="uid://6p6m1vswt70c" path="res://scenes/enemies/boss_moss_guardian.tscn" id="3_t1jgf"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
-size = Vector2(960, 16)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_858gt"]
 size = Vector2(32, 256)
 
@@ -31,21 +28,11 @@ position = Vector2(32, 240)
 [node name="ParallaxLayer" type="ParallaxLayer" parent="ParallaxBackground" unique_id=789075717]
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/ParallaxLayer" unique_id=1265704299]
-position = Vector2(480.00003, 96)
-scale = Vector2(0.9, 0.9)
+position = Vector2(415.99997, 128)
+scale = Vector2(1.081579, 1.0961213)
 texture = ExtResource("1_urt3d")
 
 [node name="Floors" type="Node2D" parent="." unique_id=407300347]
-
-[node name="F01" type="Node2D" parent="Floors" unique_id=2131167969]
-position = Vector2(96, 0)
-
-[node name="StaticBody2D" type="StaticBody2D" parent="Floors/F01" unique_id=946685313]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Floors/F01/StaticBody2D" unique_id=299935224]
-position = Vector2(320, 288)
-shape = SubResource("RectangleShape2D_7vhhs")
 
 [node name="W01" type="Node2D" parent="Floors" unique_id=2059088441]
 position = Vector2(832, 208)
