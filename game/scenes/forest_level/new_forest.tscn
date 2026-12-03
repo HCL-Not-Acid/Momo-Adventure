@@ -7,7 +7,7 @@
 [ext_resource type="TileSet" uid="uid://lkywr8uhcmu1" path="res://scenes/forest_level/Floor.tres" id="4_ear4l"]
 [ext_resource type="TileSet" uid="uid://dwdqsbh1o3kxk" path="res://scenes/forest_level/JumpFloor.tres" id="5_t4t13"]
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="5_xua56"]
-[ext_resource type="Texture2D" uid="uid://dmeucuwurcqad" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
+[ext_resource type="Texture2D" uid="uid://diimh7ajgcuif" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
 [ext_resource type="PackedScene" uid="uid://dplelvmx4ksf6" path="res://scenes/forest_level/Trap.tscn" id="6_ypumc"]
 [ext_resource type="Script" uid="uid://bt6o8dqevc8sh" path="res://scenes/forest_level/boss_enter.gd" id="7_a3ogj"]
 [ext_resource type="PackedScene" uid="uid://ba6hxw3rfv1ah" path="res://scenes/forest_level/river.tscn" id="8_2v4xf"]

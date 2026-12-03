@@ -1,11 +1,11 @@
 [gd_resource type="TileSet" format=3 uid="uid://dw574xwja0ie6"]
 
-[ext_resource type="Texture2D" uid="uid://b0i57xqw8jjh8" path="res://assets/backgrounds/Background_1.png" id="1_n0qww"]
-[ext_resource type="Texture2D" uid="uid://jai0qn8u7vif" path="res://assets/backgrounds/bg04.png" id="2_ynh21"]
-[ext_resource type="Texture2D" uid="uid://btd83773bfmsw" path="res://assets/backgrounds/brush.png" id="3_1p5yq"]
-[ext_resource type="Texture2D" uid="uid://b43yecyfpniy0" path="res://assets/backgrounds/Grass_background_1.png" id="4_dycql"]
-[ext_resource type="Texture2D" uid="uid://ddwb2lnhco10y" path="res://assets/backgrounds/Grass_background_2.png" id="5_gbvuc"]
-[ext_resource type="Texture2D" uid="uid://b58giilvdqms2" path="res://assets/backgrounds/Salt.png" id="6_ynh21"]
+[ext_resource type="Texture2D" uid="uid://cf034jgfu6cs6" path="res://assets/backgrounds/Background_1.png" id="1_n0qww"]
+[ext_resource type="Texture2D" uid="uid://clbv3704rtl88" path="res://assets/backgrounds/bg04.png" id="2_ynh21"]
+[ext_resource type="Texture2D" uid="uid://u4u70jruhjmn" path="res://assets/backgrounds/brush.png" id="3_1p5yq"]
+[ext_resource type="Texture2D" uid="uid://btqomoxjfwj3m" path="res://assets/backgrounds/Grass_background_1.png" id="4_dycql"]
+[ext_resource type="Texture2D" uid="uid://bqtjmqdbx66hv" path="res://assets/backgrounds/Grass_background_2.png" id="5_gbvuc"]
+[ext_resource type="Texture2D" uid="uid://du6gujo3kttom" path="res://assets/backgrounds/Salt.png" id="6_ynh21"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_t6je7"]
 texture = ExtResource("1_n0qww")
