@@ -1,12 +1,12 @@
 extends Sprite2D
 ## river.tscn 水流动画。
-## river-sheet.png 是 2 列 x 8 行、每帧 96x48 的动画帧图集；
+## river-sheet02.png 是 2 列 x 8 行、每帧 110x55 的动画帧图集；
 ## 运行时逐帧切换 region_rect，让河水看起来在流动，不改动贴图资源本身。
 
 @export var fps: float = 2.0
 @export var frame_count: int = 8
 @export var column: int = 0
-@export var frame_size: Vector2 = Vector2(96.0, 48.0)
+@export var frame_size: Vector2 = Vector2(110.0, 55.0)
 
 var _frame: int = 0
 var _elapsed: float = 0.0
@@ -23,7 +23,7 @@ func _ready() -> void:
 		frame_count = clampi(
 			frame_count,
 			1,
-			maxi(1, int(texture.get_height() / frame_size.y))
+			maxi(1, int(ceil(float(texture.get_height()) / frame_size.y)))
 		)
 	_apply_frame()
 
