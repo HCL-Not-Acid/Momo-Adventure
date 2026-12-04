@@ -1,6 +1,7 @@
 [gd_scene format=4 uid="uid://ctrm51hjth8cu"]
 
 [ext_resource type="TileSet" uid="uid://dw574xwja0ie6" path="res://scenes/forest_level/prop.tres" id="1_1838e"]
+[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="1_hfvmi"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
 [ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
 [ext_resource type="TileSet" uid="uid://767ki0awu0x1" path="res://scenes/forest_level/bridge.tres" id="3_2wmxj"]
@@ -14,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://chxil0bl0k6wg" path="res://scenes/forest_level/boss_cave.tscn" id="8_ypumc"]
 [ext_resource type="Texture2D" uid="uid://c6bu0mbbp2wbx" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="9_a3ogj"]
 [ext_resource type="Texture2D" uid="uid://byjcpakg38twa" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="9_mjtxo"]
+[ext_resource type="Texture2D" uid="uid://culqul1exa51o" path="res://assets/backgrounds/ruins_stele.png" id="15_2v4xf"]
 
 [sub_resource type="GDScript" id="GDScript_go3ga"]
 script/source = "extends Node2D
@@ -127,7 +129,10 @@ size = Vector2(32, 896)
 size = Vector2(128, 128)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ypumc"]
-size = Vector2(96, 128)
+size = Vector2(112, 128)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r5boh"]
+size = Vector2(64, 64)
 
 [node name="NewForest" type="Node2D" unique_id=1087167295]
 
@@ -533,9 +538,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -51.0
+offset_left = -50.99999
 offset_top = -55.0
-offset_right = 51.0
+offset_right = 51.00001
 offset_bottom = 6.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -548,3 +553,20 @@ J 挥刃，K 疾冲，Q 召唤旅伴
 秘境处处藏着危机，多加小心！"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="S02" type="Area2D" parent="Signs" unique_id=1783546726]
+position = Vector2(4800, 228)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Signs/S02" unique_id=453475245]
+shape = SubResource("RectangleShape2D_r5boh")
+
+[node name="Sprite2D" type="Sprite2D" parent="Signs/S02" unique_id=1205338410]
+scale = Vector2(0.062759176, 0.05318979)
+texture = ExtResource("15_2v4xf")
+
+[node name="Node2D" type="Node2D" parent="." unique_id=1529137378]
+
+[node name="Player" parent="Node2D" unique_id=971601796 instance=ExtResource("1_hfvmi")]
+position = Vector2(48, 304)
+
+[node name="Camera2D" type="Camera2D" parent="Node2D/Player" unique_id=2003901572]

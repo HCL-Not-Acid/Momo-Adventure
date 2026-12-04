@@ -161,6 +161,9 @@ func _physics_process(delta: float) -> void:
 
 		# 本体中心必须落在梯子口 32px 段内（水平门控）
 		var over_gate: bool = _over_gate_x(link, prect)
+		# ★ 上/下攀爬统一使用同一水平范围：玩家中心与梯道中心对齐。
+		# 这与 _body_in_lane() 的攀爬触发门控一致：该位置不能向上爬，就不能向下爬。
+		var climb_aligned: bool = _center_aligned_x(link, prect)
 
 		# ★ 修正后的地面判定：脚部贴在跳台顶面附近，且身体头部在顶面之上
 		#   （排除身体仍嵌在跳台里的情况，站立时 gate 必须是实心的）
@@ -170,12 +173,12 @@ func _physics_process(delta: float) -> void:
 		# 上穿：正在向上爬 + 对准梯子口 + 脚部还在表面下方（尚未站到表面上）。
 		# ★ 用脚部(feet)判定并排除 on_top：脚一越过表面就立即停止上穿，gate 恢复
 		#   实心，玩家可直接站立；即使仍按着上键也不会把 gate 再次关掉导致掉落。
-		var pass_up: bool = climbing_up and over_gate and not on_top \
+		var pass_up: bool = climbing_up and over_gate and climb_aligned and not on_top \
 				and feet > floor_top - top_recover_margin
 
-		# 下穿：必须是【真正站在跳台上】+ 持续按住“下”才会触发。
-		# ★ 短按 down_held=false，不会误触发；站立且身体未越过表面时不误掉落。
-		var pass_down: bool = down_held and on_top
+		# 下穿：必须是【真正站在跳台上】+ 持续按住“下”+ 与上穿相同的水平对齐范围。
+		# ★ 短按 down_held=false，不会误触发；站在 gate 边缘但不对齐梯道时不会掉落。
+		var pass_down: bool = down_held and on_top and climb_aligned
 
 		# 穿越中延续（gate 已关闭时锁存，直到本次穿越结束）：
 		#   - 上穿：脚部还在表面下方、尚未站到表面上时延续；脚一越过表面就恢复，
@@ -197,14 +200,14 @@ func _physics_process(delta: float) -> void:
 		_apply_passage_layer(link, disable)
 
 		# 站在跳台梯子口按“下”：先恢复梯子检测区，让玩家能重新进入攀爬状态。
-		# 原逻辑到达顶端后一直隐藏检测区，按“下”只会打开 gate 使玩家原地掉落。
-		var wants_down_ladder: bool = down and on_top and _over_lane_x(link, prect)
+		# 只有玩家中心对齐梯道时才恢复，避免边缘位置直接掉落。
+		var wants_down_ladder: bool = down and on_top and climb_aligned
 
 		# 爬到顶端：gate 已恢复实心且玩家真正站稳在跳台上 -> 隐藏该梯子检测区，
 		# 让玩家的 ClimbDetector 失去重叠，自动退出攀爬并稳稳站上跳台。
 		# 玩家想按“下”回梯子时不隐藏，否则无法再次进入攀爬。
 		var landed: bool = auto_exit_climb_at_top and not disable and on_top \
-				and _over_lane_x(link, prect) and not wants_down_ladder
+				and climb_aligned and not wants_down_ladder
 		# 攀爬触发门控：本体与梯道接触，或正站在梯子口准备向下进入。
 		var gate: bool = _body_in_lane(link, prect) or wants_down_ladder
 		_set_link_areas_detectable(link, not landed and gate)
