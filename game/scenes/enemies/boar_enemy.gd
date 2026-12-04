@@ -369,7 +369,11 @@ func _frame_step(anim: String, idx: int, fps: float) -> float:
 		return 1.0 / fps
 	return d / fps
 
-## 前方 dir 方向一小段距离内是否还有地面（巡逻/冲锋不跳坑）
+## 前方 dir 方向一小段距离内是否还有地面（巡逻/冲锋不跳坑）。
+## 注意：new_forest 的主地面是 TileMapLayer，射线命中的 collider 是 TileMapLayer 节点
+## 而不是 StaticBody2D；若用 "is StaticBody2D" 判定，所有地面探测都返回 false——
+## 表现为巡逻原地折返、追击站住不动、冲锋起步即被"前方断崖"收住。
+## exclude 已排除自己；只排除角色（CharacterBody2D），TileMapLayer/StaticBody2D 都算地面。
 func _has_floor_ahead(dir: float) -> bool:
 	var space := get_world_2d().direct_space_state
 	var probe_x := global_position.x + dir * EDGE_PROBE_X
@@ -383,7 +387,7 @@ func _has_floor_ahead(dir: float) -> bool:
 	var hit := space.intersect_ray(query)
 	if hit.is_empty():
 		return false
-	return hit.get("collider") is StaticBody2D
+	return not (hit.get("collider") is CharacterBody2D)
 
 ## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
 func _update_chase_state(p: Node2D, d: float) -> void:
