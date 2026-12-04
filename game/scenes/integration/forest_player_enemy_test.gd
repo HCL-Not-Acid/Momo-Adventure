@@ -2,17 +2,21 @@ extends Node2D
 ## 新建的整合验收场景：原样实例化森林关卡、正式玩家和孢子菇。
 ## 不修改主场景、关卡源文件或原有测试场景。
 
-const FOREST_SCENE := preload("res://scenes/forest_level/level_forest.tscn")
+const FOREST_SCENE := preload("res://scenes/forest_level/new_forest.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
 const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
+const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
+const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
-const BG_FOREST_DAY := preload("res://assets/backgrounds/bg_forest_day.png")
+const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
+const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
+const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
 
 var player: CharacterBody2D
 var pet_player: MossPlayer2
@@ -21,6 +25,7 @@ var enemy: SporeEnemy
 var slime: SlimeEnemy
 var pet_moss: PetMossEnemy
 var drop_spawner: Node2D
+var game_hud: Control
 
 var hp_label: Label
 var player_stamina_label: Label
@@ -31,8 +36,7 @@ var enemy_label: Label
 var slime_label: Label
 var pet_exp_label: Label
 
-var restart_panel: PanelContainer
-var restart_button: Button
+var failure_screen: CanvasLayer
 
 var _player_level := 1
 var _player_xp := 0
@@ -135,8 +139,9 @@ func _start_test() -> void:
 	player.inventory_changed.connect(_on_player_inventory_changed)
 	player.level_changed.connect(_on_player_level_changed)
 	player.notice_requested.connect(_on_player_notice)
-	player.died.connect(_on_player_died)
+	player.death_animation_finished.connect(_on_player_died)
 	add_child(player)
+	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
 
@@ -153,7 +158,7 @@ func _start_test() -> void:
 	# 人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
 	integration_camera.limit_left = -500
 	integration_camera.limit_top = -900
-	integration_camera.limit_right = 6620
+	integration_camera.limit_right = 10000 # 新关卡宽 9600px，右边界放宽让玩家走到最右侧时相机仍能跟随
 	integration_camera.limit_bottom = 1300
 	player.add_child(integration_camera)
 	integration_camera.make_current()
@@ -185,6 +190,7 @@ func _start_test() -> void:
 	# 等关卡碰撞进入物理空间后再按地面段刷怪。
 	await get_tree().physics_frame
 	_spawn_random_enemies()
+	_spawn_ice_enemies()
 
 
 func _process(_delta: float) -> void:
@@ -276,6 +282,71 @@ func _spawn_random_enemies() -> void:
 				break
 
 
+## 新增两种冰雪敌人：雪鸟（飞行）与霜角鹿（地面）。
+## 前方 x≈520/820 各固定放一只方便开局验收，其余在整张 9600px 地图上随机撒。
+func _spawn_ice_enemies() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var spots: Array[float] = []
+	# 靠前位置各放一只：先雪鸟、后霜角鹿
+	for front_x in [520.0, 820.0]:
+		var front_y := _probe_ground_y_for_ice(front_x)
+		if is_nan(front_y):
+			continue
+		_spawn_one_ice_enemy(front_x, front_y, front_x == 520.0)
+		spots.append(front_x)
+	# 其余 6 只随机分布在整张地图，两种类型交替，彼此至少隔 260px
+	for i in 6:
+		for _attempt in 30:
+			var x := rng.randf_range(1200.0, 9200.0)
+			var too_close := false
+			for sx in spots:
+				if absf(sx - x) < 260.0:
+					too_close = true
+					break
+			if too_close:
+				continue
+			var ground_y := _probe_ground_y_for_ice(x)
+			if is_nan(ground_y):
+				continue
+			_spawn_one_ice_enemy(x, ground_y, i % 2 == 0)
+			spots.append(x)
+			break
+
+
+## 长射线找地面：新关卡是 TileMapLayer，没有 Floors 分组，单独用射线取落点。
+func _probe_ground_y_for_ice(x: float) -> float:
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(
+		Vector2(x, -600.0), Vector2(x, 900.0), 3)
+	query.collide_with_areas = false
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return NAN
+	return float(hit["position"].y)
+
+
+func _spawn_one_ice_enemy(x: float, ground_y: float, is_owl: bool) -> void:
+	_random_enemy_serial += 1
+	var node: Node2D
+	if is_owl:
+		var owl := ICE_OWL_SCENE.instantiate() as Node2D
+		owl.name = "IceOwl_%02d" % _random_enemy_serial
+		# 飞行怪不参与地形碰撞，出生高度设在地面上空 80px 的盘旋层
+		owl.position = Vector2(x, ground_y - 80.0)
+		node = owl
+	else:
+		var stag := ICE_STAG_SCENE.instantiate() as Node2D
+		stag.name = "IceStag_%02d" % _random_enemy_serial
+		# 霜角鹿碰撞体 48x48，脚底 = 节点 y + 24
+		stag.position = Vector2(x, ground_y - 24.0)
+		node = stag
+	node.connect("drop_requested", drop_spawner.spawn)
+	add_child(node)
+
+
 func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
 	for other in placed:
 		if absf(other.x - x) < RANDOM_ENEMY_MIN_GAP and absf(other.y - y) < 80.0:
@@ -354,7 +425,7 @@ func _spawn_random_enemy(x: float, ground_y: float, type_index: int) -> Node2D:
 	return enemy_node
 
 
-## 测试场景背景：bg_forest_day 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
+## 测试场景背景：Background_0 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
 func _build_background() -> void:
 	var parallax := ParallaxBackground.new()
 	parallax.name = "TestBackground"
@@ -373,11 +444,11 @@ func _build_background() -> void:
 	sprite.texture = BG_FOREST_DAY
 	sprite.centered = false
 	# 相机横向 scroll 最小为 0（limit_left=0），所以从 x=0 起铺；
-	# 纵向放到 -200，保证镜头跟到最高层/最低层时上下都不露空
-	sprite.position = Vector2(0.0, -200.0)
+	# Background_0 高416；放在 y=-16 时覆盖开局镜头（约 y=-8~352），也能铺到地面线 y=272 以下。
+	sprite.position = Vector2(0.0, -16.0)
 	layer.add_child(sprite)
 	# 横向平铺镜像，覆盖整张 6528 宽的地图
-	layer.motion_mirroring = Vector2(float(BG_FOREST_DAY.get_width()), 0.0)
+	layer.motion_mirroring = Vector2(BG_FOREST_DAY.get_width(), 0.0)
 
 
 
@@ -385,51 +456,9 @@ func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
 	canvas.name = "TestHUD"
 	add_child(canvas)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12.0, 12.0)
-	panel.custom_minimum_size = Vector2(360.0, 0.0)
-	canvas.add_child(panel)
-
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 3)
-	panel.add_child(rows)
-
-	hp_label = Label.new()
-	rows.add_child(hp_label)
-	player_stamina_label = Label.new()
-	rows.add_child(player_stamina_label)
-	pet_hp_label = Label.new()
-	rows.add_child(pet_hp_label)
-	pet_stamina_label = Label.new()
-	rows.add_child(pet_stamina_label)
-	var controls_label := Label.new()
-	controls_label.text = "玩家2：方向键移动/跳跃｜小键盘4拾取 5普攻 6技能"
-	controls_label.add_theme_font_size_override("font_size", 12)
-	rows.add_child(controls_label)
-	xp_label = Label.new()
-	rows.add_child(xp_label)
-	pet_exp_label = Label.new()
-	rows.add_child(pet_exp_label)
-
-
-	restart_panel = PanelContainer.new()
-	restart_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	restart_panel.position = Vector2(-150.0, -44.0)
-	restart_panel.custom_minimum_size = Vector2(300.0, 88.0)
-	restart_panel.visible = false
-	canvas.add_child(restart_panel)
-
-	var restart_rows := VBoxContainer.new()
-	restart_panel.add_child(restart_rows)
-	var death_label := Label.new()
-	death_label.text = "队伍失败"
-	death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	restart_rows.add_child(death_label)
-	restart_button = Button.new()
-	restart_button.text = "重新开始测试"
-	restart_button.pressed.connect(_restart_test)
-	restart_rows.add_child(restart_button)
+	game_hud = HUD_SCENE.instantiate() as Control
+	game_hud.name = "StatusHUD"
+	canvas.add_child(game_hud)
 
 
 func _on_player_health_changed(current: int, maximum: int) -> void:
@@ -473,8 +502,13 @@ func _update_pet_hud() -> void:
 
 
 func _on_player_died() -> void:
-	restart_panel.visible = true
-	restart_button.grab_focus()
+	if is_instance_valid(failure_screen):
+		return
+	failure_screen = FAILURE_SCREEN_SCENE.instantiate() as CanvasLayer
+	failure_screen.restart_requested.connect(_restart_test)
+	failure_screen.home_requested.connect(_return_to_main_menu)
+	add_child(failure_screen)
+	get_tree().paused = true
 
 
 func _update_pet_exp_label() -> void:
@@ -548,4 +582,29 @@ func _debug_add_pet_exp() -> void:
 
 
 func _restart_test() -> void:
-	get_tree().reload_current_scene()
+	get_tree().paused = false
+	if is_instance_valid(failure_screen):
+		failure_screen.queue_free()
+	failure_screen = null
+	for child in get_children():
+		child.queue_free()
+	_ui_layer = null
+	_world_started = false
+	_random_enemy_serial = 0
+	_player_level = 1
+	_player_xp = 0
+	_player_xp_required = 0
+	player = null
+	pet_player = null
+	integration_camera = null
+	enemy = null
+	slime = null
+	pet_moss = null
+	drop_spawner = null
+	game_hud = null
+	call_deferred("_start_test")
+
+
+func _return_to_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_packed(MAIN_MENU_SCENE)

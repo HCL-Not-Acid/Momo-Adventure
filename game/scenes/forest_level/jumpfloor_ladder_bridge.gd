@@ -10,8 +10,8 @@ class_name JumpFloorLadderBridge
 ##   只有当玩家本体处于梯子 Area2D 区域内、正在向上攀爬、且身体仍在跳台
 ##   表面下方时，桥接脚本才临时让该跳台可穿过；越过后立即恢复碰撞，
 ##   并短暂隐藏梯子检测区，使玩家自动退出攀爬并稳稳站到跳台上。
-##   其他任何时候（站在跳台上按“下”、在梯子旁停留、向下移动等），
-##   跳台碰撞体始终保持原状，玩家不能穿过 JumpFloors。
+##   其他任何时候（在梯子旁停留、向下移动等），跳台碰撞体始终保持原状；
+##   只有站在梯子口上按“下”才恢复梯子检测区并打开局部 gate，让玩家贴着梯子下降。
 ##
 ## 对照 level_forest.tscn 的 ladder_floor_bridge.gd，保留其核心机制：
 ##   1) 显式 link_overrides 优先，几何自动匹配兜底；
@@ -196,12 +196,17 @@ func _physics_process(delta: float) -> void:
 			_log("跳台 %s 碰撞 -> %s" % [String(link.name), "关闭" if disable else "恢复"])
 		_apply_passage_layer(link, disable)
 
+		# 站在跳台梯子口按“下”：先恢复梯子检测区，让玩家能重新进入攀爬状态。
+		# 原逻辑到达顶端后一直隐藏检测区，按“下”只会打开 gate 使玩家原地掉落。
+		var wants_down_ladder: bool = down and on_top and _over_lane_x(link, prect)
+
 		# 爬到顶端：gate 已恢复实心且玩家真正站稳在跳台上 -> 隐藏该梯子检测区，
-		# 让玩家的 ClimbDetector 失去重叠，自动退出攀爬并稳稳站上跳台
+		# 让玩家的 ClimbDetector 失去重叠，自动退出攀爬并稳稳站上跳台。
+		# 玩家想按“下”回梯子时不隐藏，否则无法再次进入攀爬。
 		var landed: bool = auto_exit_climb_at_top and not disable and on_top \
-				and _over_lane_x(link, prect)
-		# 攀爬触发门控：只有本体与梯道实际接触且中心对齐时检测区才可探测
-		var gate: bool = _body_in_lane(link, prect)
+				and _over_lane_x(link, prect) and not wants_down_ladder
+		# 攀爬触发门控：本体与梯道接触，或正站在梯子口准备向下进入。
+		var gate: bool = _body_in_lane(link, prect) or wants_down_ladder
 		_set_link_areas_detectable(link, not landed and gate)
 
 	_update_player_z(in_any_zone)

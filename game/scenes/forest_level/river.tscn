@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://ba6hxw3rfv1ah"]
+
+[ext_resource type="Texture2D" uid="uid://1v8d2cbgecdd" path="res://assets/backgrounds/river-sheet02.png" id="1_eoia0"]
+[ext_resource type="Script" uid="uid://boc4w4qpmb2bw" path="res://scenes/forest_level/river_flow.gd" id="2_river_flow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
+size = Vector2(80, 32)
+
+[node name="River" type="Node2D" unique_id=1329001117]
+
+[node name="Area2D" type="Area2D" parent="." unique_id=1238254509]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1966650391]
+shape = SubResource("RectangleShape2D_444n0")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1469258726]
+position = Vector2(1.7499989, 0)
+scale = Vector2(1.1318183, 1.1)
+texture = ExtResource("1_eoia0")
+region_enabled = true
+region_rect = Rect2(0, 0, 110, 55)
+script = ExtResource("2_river_flow")
