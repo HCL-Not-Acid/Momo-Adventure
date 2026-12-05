@@ -196,6 +196,8 @@ func _fire_gas() -> void:
 		_enter_idle()
 		return
 	var gas: Area2D = GAS_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入发射者，命中时由玩家侧结算（add_child 前写入）
+	gas.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(gas)
 	var dir_x := signf(_facing)

@@ -164,6 +164,8 @@ func _throw_ball(p: Node2D) -> void:
 	var flight := clampf(dist / flight_speed, 0.55, 1.1)
 	var arc := clampf(dist * 0.4, 60.0, 130.0)
 	var ball: Area2D = BALL_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入发射者，藤团落地时接力传给毒苔圈（add_child 前写入）
+	ball.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ball)
 	ball.setup(from, target, flight, arc)

@@ -214,6 +214,8 @@ func _fire_ball() -> void:
 	_fired = true
 	_cooldown_left = attack_cooldown
 	var ball: Area2D = FIREBALL_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入发射者，命中时由玩家侧结算（add_child 前写入）
+	ball.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ball)
 	# 火球出现在素材主火球原来的位置、沿同一条火焰轨迹飞出：

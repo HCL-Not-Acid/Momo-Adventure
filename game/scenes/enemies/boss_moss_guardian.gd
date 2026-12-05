@@ -399,6 +399,8 @@ func _physics_process(delta: float) -> void:
 			if st >= sweep_windup + 0.10 and not _sweep_hit_done:
 				_sweep_hit_done = true
 				var slash: Area2D = SLASH_SCENE.instantiate()
+				# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+				slash.set("damage_source", self)
 				var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 				parent.add_child(slash)
 				slash.setup(global_position, sweep_damage, _facing > 0)
@@ -545,6 +547,8 @@ func _run_telegraph() -> void:
 func _do_slam_impact() -> void:
 	_hide_warnings()
 	var blast: Area2D = BLAST_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+	blast.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(blast)
 	blast.setup(global_position + Vector2(0, FOOT_OFFSET), slam_damage, slam_radius,
@@ -621,6 +625,8 @@ func _spawn_spikes_seq(order: Array[float], plane: float) -> void:
 			print("[苔林遗迹守卫 %s] 地刺落点 x=%.0f 被障碍物占据，跳过" % [name, order[i]])
 			continue
 		var spikes: Area2D = SPIKES_SCENE.instantiate()
+		# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+		spikes.set("damage_source", self)
 		parent.add_child(spikes)
 		spikes.setup(Vector2(order[i], plane), spikes_damage, i % 3)
 

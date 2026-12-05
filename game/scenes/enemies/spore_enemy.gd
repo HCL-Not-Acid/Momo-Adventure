@@ -224,6 +224,8 @@ func _fire_bullet() -> void:
 		_enter_idle()
 		return
 	var bullet: Area2D = BULLET_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入发射者，命中时由玩家侧结算（add_child 前写入）
+	bullet.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(bullet)
 	# 从身体中部偏上发射（体型 64：脚底在节点 +32，这里取节点 -7 左右）
