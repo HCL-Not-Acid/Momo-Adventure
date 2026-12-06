@@ -42,6 +42,12 @@ const EDGE_PROBE_X := 30.0   # 探测点在前方多远（碰撞体半宽 24 + 6
 const EDGE_PROBE_DOWN := 20.0  # 从脚底上方 2px 往下探多深（别探太深，否则会打到下一层地面）
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形），结果再按 StaticBody2D 过滤
 const PLATFORM_TOLERANCE := 16.0  # 玩家脚底与蘑菇脚底高度差在这个范围内算"同一平台"
+# --- 防"左右横跳"（坡↔平地交界/玩家静止时）---
+const CHASE_KEEP_TOLERANCE := 34.0  # 已进入追击后的滞回范围：比进入阈值宽，避免上下坡高度变化时反复切巡逻/追击
+const FACE_DEADZONE := 8.0          # 玩家与自身 x 差小于这个值时保持原朝向，杜绝 dx≈0 抖动导致每帧翻面
+const EDGE_CONFIRM_FRAMES := 3      # 连续几帧"前方无地面"才折返：瓦片接缝/坡脚凸角的单帧误报不算
+const WALL_CONFIRM_FRAMES := 10     # 单纯撞墙（有地面）要连续这么多帧才折返，避免坡脚磕一下就掉头
+const CHASE_CONFIRM_FRAMES := 8     # 巡逻↔追击切换也需连续确认，避免坡上脚底高度渐变时来回切模式
 # 本体碰撞尺寸（对应 spore_enemy.tscn 的 CollisionShape2D：48x48）
 # 脚底规则和玩家保持一致：碰撞体居中放在节点原点，脚底 = 节点 y + 半高
 #   （玩家是 18x40 居中 → 脚底 = 节点 y+20；蘑菇 48x48 居中 → 脚底 = 节点 y+24）
@@ -49,6 +55,10 @@ const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0   # 脚底相对节点原点的偏移（= BODY_HEIGHT / 2）
 const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
+# 子弹发射高度：美术帧里两只橙色眼睛在帧内 y≈65（帧高 85~96），按
+# sprite.position.y=FOOT_OFFSET−h/2*0.43+SPRITE_SINK 换算到节点坐标约 +16（脚底 +24），
+# 即眼睛齐平；旧值 -7 在菌盖顶部，明显偏高。
+const BULLET_EYE_OFFSET := 16.0
 # 注意：本体 collision_layer 保持 0，不进 layer 2。
 #   1) 玩家的攻击遮挡射线用 collision_mask=2，蘑菇在 layer 2 会把对自己的攻击全判成"被挡住"；
 #   2) 孢子弹 collision_mask=3 含 layer 2，生成在蘑菇体内会立刻命中自己而消失。
@@ -78,6 +88,10 @@ var _patrol_dir: float = 1.0
 var _chasing: bool = false
 var _turn_timer: float = 0.0
 var _facing: float = 1.0   # 当前朝向（= 移动方向），子弹就往这边发射
+var _edge_confirm: int = 0   # 连续"前方无地面"帧数（单帧误报不折返）
+var _wall_confirm: int = 0   # 连续"撞墙但仍有地面"帧数
+var _chase_want: bool = false      # 当前判定的候选模式
+var _chase_confirm: int = 0        # 候选模式连续保持的帧数
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 
@@ -112,27 +126,35 @@ func _physics_process(delta: float) -> void:
 		d = global_position.distance_to(p.global_position)
 	_update_chase_state(p, d)
 
+	var moving := false  # 移动意图：走路动画按它判定，不依赖 move_and_slide 后可能被清零的 velocity.x
 	if _turn_timer > 0.0:
 		# 折返转身的停顿
 		_turn_timer -= delta
 		velocity.x = 0.0
 	elif _chasing:
-		# 追击：朝玩家靠近；平台边缘保护——前方没有地面就停在边上，不会跟着玩家掉下去
-		var want_dir := signf(p.global_position.x - global_position.x)
-		if want_dir != 0.0:
-			_facing = want_dir
+		# 追击：按"水平"距离判断是否到位（旧版用 3D 距离，玩家在上下层时永远停不下来，
+		# 会绕着玩家的 x 反复左右冲）。朝向加死区，dx≈0 的浮点抖动不再每帧翻面。
+		var dx := p.global_position.x - global_position.x
+		if absf(dx) > FACE_DEADZONE:
+			_facing = signf(dx)
 		sprite.flip_h = _facing < 0.0
-		if d > stop_distance and _has_floor_ahead(want_dir):
-			velocity.x = want_dir * move_speed
-		else:
-			velocity.x = 0.0
+		moving = absf(dx) > stop_distance and _has_floor_ahead(_facing)
+		velocity.x = _facing * move_speed if moving else 0.0
 	else:
-		# 巡逻：在自己平台上左右走，到边界或撞墙就折返，绝不越过平台边缘
-		if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
+		# 巡逻：连续多帧确认才折返。瓦片接缝细缝、坡脚凸角会让某 1 帧的探测/撞墙
+		# 短暂异常，单帧就掉头会造成"在交界处频繁左右转向"。
+		var no_floor := not _has_floor_ahead(_patrol_dir)
+		var wall_block := is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir
+		_edge_confirm = _edge_confirm + 1 if no_floor else 0
+		_wall_confirm = _wall_confirm + 1 if (wall_block and not no_floor) else 0
+		if _edge_confirm >= EDGE_CONFIRM_FRAMES or _wall_confirm >= WALL_CONFIRM_FRAMES:
 			_patrol_dir = -_patrol_dir
+			_edge_confirm = 0
+			_wall_confirm = 0
 			_turn_timer = patrol_pause
 			velocity.x = 0.0
 		else:
+			moving = true
 			velocity.x = _patrol_dir * patrol_speed
 		_facing = _patrol_dir
 		sprite.flip_h = _facing < 0.0
@@ -157,13 +179,21 @@ func _physics_process(delta: float) -> void:
 			pass
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 身体挡人：玩家撞上来会被挤回（不掉血），想过去只能跳
 	_block_player(p)
 
-	# 待机状态：走动播"摇摆"，站着播"待机"（脚底对齐由 _apply_frame 逐帧补 offset）
+	# 动画：走动时一律播 walk（7 帧循环），停下来才播 idle / 定格攻击姿态。
+	# 旧版只要进入 WINDUP/RECOVER 就一直定格攻击帧，导致"边走边滑"且几乎看不到走路帧。
 	if state == State.IDLE:
-		_play("walk" if absf(velocity.x) > 0.1 else "idle")
+		_play("walk" if moving else "idle")
+	elif state == State.WINDUP or state == State.RECOVER:
+		if moving:
+			_play("walk")
+		elif _anim != "attack":
+			# 从走路切回站定射击：恢复起手/发射姿态（后摇的 0.12s 切帧计时器照常生效）
+			_show_frame("attack", 0 if state == State.WINDUP else 1)
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §12.1 接口约定）
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -228,8 +258,9 @@ func _fire_bullet() -> void:
 	bullet.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(bullet)
-	# 从身体中部偏上发射（体型 64：脚底在节点 +32，这里取节点 -7 左右）
-	bullet.global_position = global_position + Vector2(0, -7.0)
+	# 从眼睛齐平处发射：节点局部 (0, +16) 对应美术帧里的橙色眼睛。
+	# 用 to_global 让发射点在坡上也随身体一起转，始终贴着眼睛。
+	bullet.global_position = to_global(Vector2(0.0, BULLET_EYE_OFFSET))
 	# 水平发射，不随玩家高度斜射。
 	# 方向 = 自己当前的朝向/移动方向（追击时朝玩家，巡逻时朝自己走的那边），
 	# 不再按玩家位置临时算，避免贴脸或转身瞬间出现反向发射。
@@ -334,35 +365,32 @@ func _advance_anim(delta: float) -> void:
 		_apply_frame()
 
 ## 前方 dir 方向一小段距离内是否还有地面（用于平台边缘保护）
+## 斜坡感知的前方地面探测（交给 EnemySlope 统一处理，避免把坡面误判成断崖）
 func _has_floor_ahead(dir: float) -> bool:
-	var space := get_world_2d().direct_space_state
-	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var foot := _self_foot_y()
-	var from := Vector2(probe_x, foot - 2.0)
-	var to := Vector2(probe_x, foot + EDGE_PROBE_DOWN)
-	var query := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	# 只认静态地形；别把玩家/其他角色当成地面
-	return hit.get("collider") is StaticBody2D
+	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 ## 是否进入"追击"：只有玩家站在同一平台上才追；玩家掉下去或在对面平台就回到巡逻
+## 坡↔平地交界处脚底高度会缓慢渐变，dy 在阈值附近抖动时会每帧切换模式 → 左右横跳。
+## 所以模式切换必须连续 CHASE_CONFIRM_FRAMES 帧成立才生效。
 func _update_chase_state(p: Node2D, d: float) -> void:
-	var was_chasing := _chasing
-	if p == null or d > aggro_range:
-		_chasing = false
-	else:
+	var want := false
+	if p != null and d <= aggro_range:
 		var dy := _foot_y(p) - _self_foot_y()  # 玩家脚底 相对 蘑菇脚底
 		if _chasing:
-			# 已经追着：玩家跳起来仍算在平台上，掉到更低处才放弃
-			_chasing = dy <= PLATFORM_TOLERANCE
+			# 已经追着：滞回范围比进入阈值宽，玩家跳起来/下坡仍保持追击
+			want = dy <= CHASE_KEEP_TOLERANCE
 		else:
 			# 玩家跳到同一平台（脚底高度差不多）才开始追
-			_chasing = absf(dy) <= PLATFORM_TOLERANCE
-	# 行为切换打日志，方便用 godot-mcp 的 get_debug_output 监测
-	if _chasing != was_chasing:
+			want = absf(dy) <= PLATFORM_TOLERANCE
+	if want != _chase_want:
+		_chase_want = want
+		_chase_confirm = 0
+	else:
+		_chase_confirm += 1
+	if _chase_confirm >= CHASE_CONFIRM_FRAMES and _chasing != want:
+		var was_chasing := _chasing
+		_chasing = want
+		# 行为切换打日志，方便用 godot-mcp 的 get_debug_output 监测
 		print("[孢子菇 %s] %s -> %s（玩家脚底 %.0f / 蘑菇脚底 %.0f）" % [
 			name,
 			"追击" if was_chasing else "巡逻",
@@ -418,8 +446,13 @@ func get_behavior_name() -> String:
 	return "追击" if _chasing else "巡逻"
 
 func _nearest_player() -> Node2D:
-	# 正式 player 没有 group，按节点名查找；测试场景里给 player 加了 "players" group 作为兜底
+	# 组里除了正式 player 还有 2P/灵宠（moss_player2 也 add_to_group("players")）。
+	# 若按"最近距离"选，目标会在玩家和灵宠之间来回切 → 追击方向反复横跳。
+	# 固定优先正式玩家（节点名 Player），测试场景没有它时才退化为取最近节点。
 	var players := get_tree().get_nodes_in_group("players")
+	for n in players:
+		if n is Node2D and n.name == "Player":
+			return n
 	if players.is_empty():
 		var p := get_tree().root.find_child("Player", true, false)
 		if p is Node2D:

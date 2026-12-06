@@ -164,6 +164,7 @@ func _physics_process(delta: float) -> void:
 				_enter_idle()
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 贴身接触伤害（滚动/返程期间只认碾压判定，避免 5 和 20 叠在一起）
 	if state != State.ROLL_ATK and state != State.RETURN:

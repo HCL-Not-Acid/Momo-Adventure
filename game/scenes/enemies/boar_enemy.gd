@@ -172,6 +172,7 @@ func _physics_process(delta: float) -> void:
 			pass
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 贴身接触伤害（冲锋期间只认冲锋判定，避免 10 和 20 叠在一起）
 	if state != State.CHARGE:
@@ -381,20 +382,9 @@ func _frame_step(anim: String, idx: int, fps: float) -> float:
 ## 而不是 StaticBody2D；若用 "is StaticBody2D" 判定，所有地面探测都返回 false——
 ## 表现为巡逻原地折返、追击站住不动、冲锋起步即被"前方断崖"收住。
 ## exclude 已排除自己；只排除角色（CharacterBody2D），TileMapLayer/StaticBody2D 都算地面。
+## 斜坡感知的前方地面探测（交给 EnemySlope 统一处理，避免把坡面误判成断崖）
 func _has_floor_ahead(dir: float) -> bool:
-	var space := get_world_2d().direct_space_state
-	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var foot := _self_foot_y()
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(probe_x, foot - 2.0),
-		Vector2(probe_x, foot + EDGE_PROBE_DOWN),
-		FLOOR_MASK
-	)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	return not (hit.get("collider") is CharacterBody2D)
+	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 ## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
 func _update_chase_state(p: Node2D, d: float) -> void:

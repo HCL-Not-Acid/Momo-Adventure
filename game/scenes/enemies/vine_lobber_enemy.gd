@@ -107,6 +107,7 @@ func _physics_process(delta: float) -> void:
 				_enter_idle()
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 身体挡人：玩家撞上来会被挤回（不掉血），想过去只能跳（同孢子菇）
 	_block_player(p)

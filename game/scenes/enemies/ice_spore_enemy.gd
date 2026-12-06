@@ -138,6 +138,7 @@ func _physics_process(delta: float) -> void:
 	sprite.position.x = 0.0
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 	_block_player(p)
 
 	if state == State.IDLE:
@@ -288,18 +289,9 @@ func _advance_anim(delta: float) -> void:
 			_anim_frame += 1
 		_apply_frame()
 
+## 斜坡感知的前方地面探测（交给 EnemySlope 统一处理，避免把坡面误判成断崖）
 func _has_floor_ahead(dir: float) -> bool:
-	var space := get_world_2d().direct_space_state
-	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var foot := _self_foot_y()
-	var from := Vector2(probe_x, foot - 2.0)
-	var to := Vector2(probe_x, foot + EDGE_PROBE_DOWN)
-	var query := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	return hit.get("collider") is StaticBody2D
+	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 func _update_chase_state(p: Node2D, d: float) -> void:
 	var was_chasing := _chasing

@@ -157,6 +157,7 @@ func _physics_process(delta: float) -> void:
 			pass
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 贴身接触伤害（玩家有无敌帧，不会连续扣血）
 	_check_touch_damage(p)
@@ -336,20 +337,9 @@ func _advance_anim(delta: float) -> void:
 		_apply_frame()
 
 ## 前方 dir 方向一小段距离内是否还有地面（巡逻不跳坑）
+## 斜坡感知的前方地面探测（交给 EnemySlope 统一处理，避免把坡面误判成断崖）
 func _has_floor_ahead(dir: float) -> bool:
-	var space := get_world_2d().direct_space_state
-	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var foot := _self_foot_y()
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(probe_x, foot - 2.0),
-		Vector2(probe_x, foot + EDGE_PROBE_DOWN),
-		FLOOR_MASK
-	)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	return hit.get("collider") is StaticBody2D
+	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 ## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
 func _update_chase_state(p: Node2D, d: float) -> void:
