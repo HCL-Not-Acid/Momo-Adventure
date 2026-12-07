@@ -14,6 +14,8 @@ const ZONE_SCALE := 0.22         # 228x115 -> 约 50x25px 的地面圈（缩小�
 @export var tick_interval: float = 0.5  # 伤害结算间隔
 @export var tick_damage: int = 10       # 每跳伤害（需求：玩家受到它的伤害 10）
 @export var radius: float = 20.0        # 伤害判定半径（随毒圈缩小同步收紧）
+# 刺猬时间反伤来源：由藤团(vine_ball)落地时从投手处接力传入；来源已销毁时传 null
+var damage_source: Node2D
 
 var _elapsed := 0.0
 var _tick_left := 0.0
@@ -52,8 +54,13 @@ func _physics_process(delta: float) -> void:
 		_expired = true
 		queue_free()
 
-## 圈内所有玩家各吃一跳（同一跳内不重复结算；玩家有无敌帧自己挡多余的跳）
+## 圈内所有玩家各吃一跳（同一跳内不重复结算；玩家有无敌帧/刺猬时间免伤反伤由玩家侧管）
 func _damage_players_in_zone() -> void:
 	for body in get_overlapping_bodies():
-		if body.is_in_group("players") and body.has_method("take_damage"):
-			body.take_damage(tick_damage)
+		if not body.is_in_group("players"):
+			continue
+		var source := damage_source if is_instance_valid(damage_source) else null
+		if body.has_method("receive_enemy_hit"):
+			body.call("receive_enemy_hit", tick_damage, source)
+		elif body.has_method("take_damage"):
+			body.call("take_damage", tick_damage)

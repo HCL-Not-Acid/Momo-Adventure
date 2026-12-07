@@ -18,15 +18,10 @@ signal item_picked(item_id: String, amount: int)
 
 const TEX_BY_ITEM := {
 	"coin": preload("res://assets/sprites/items/item_coin.png"),
-	"xp_shard": preload("res://assets/sprites/items/item_xp.png"),
-	"health_potion": preload("res://assets/sprites/items/item_potion.png"),
 }
 # 各物品显示缩放（源图尺寸不一，统一显示到 ~16~20px）
-# 经验瓶与血瓶源图高同为 235px，统一缩放 0.11 → 显示高约 25.9px，两者尺寸一致。
 const SCALE_BY_ITEM := {
 	"coin": 0.12,
-	"xp_shard": 0.11,
-	"health_potion": 0.11,
 }
 # --- 宠物蛋外观（唯一定义处）---
 # 掉落编号与物品编号统一为 pet_<物种>_egg 后，蛋的外观在这里只写一份，
@@ -37,15 +32,26 @@ const SCALE_BY_ITEM := {
 const EGG_ATLAS := preload("res://assets/sprites/enemies/pet_moss_egg__spritesheet.png")
 const EGG_REGION := Rect2(71.0, 98.0, 115.0, 139.0)
 const EGG_SCALE := 0.22
-# --- 五彩瓶（宝箱奖励）---
-# 素材 potion-rainbow.png 是 512×256 连续帧图集：8 列 × 4 行、每帧 64×64、alpha 只有 0/255。
-# 地上拾取物循环播第 1 行 8 帧的闪光；缩放 0.4 → 显示约 26px，与经验瓶/血瓶同量级。
-# 显示方式与普通物品一致（居中 + 上下浮动），只是贴图换成逐帧切换的 AtlasTexture。
-const RAINBOW_ATLAS := preload("res://assets/sprites/enemies/potion-rainbow.png")
-const RAINBOW_FRAME := 64.0
-const RAINBOW_FRAME_COUNT := 8
-const RAINBOW_FPS := 8.0
-const RAINBOW_SCALE := 0.4
+# --- 连续帧物品（血瓶 / 经验瓶 / 五彩瓶）---
+# potion-crimson / potion-azure / potion-rainbow 同为 512×256 图集：
+# 8 列 × 4 行、每帧 64×64、alpha 只有 0/255；循环播第 1 行 8 帧的星光闪动。
+# 血瓶、经验瓶 scale 0.52：帧内瓶身高 50px → 显示 26px，与旧贴图(235px @0.11 ≈ 25.9px)一样大；
+# grounded=true 表示落地后静止贴地：不做上下浮动，贴地补偿由生成方 ITEM_LIFT（半高-8）负责。
+# 五彩瓶保持原样（居中 + 上下浮动）。
+const FRAME_ANIMS: Dictionary = {
+	"health_potion": {
+		"atlas": preload("res://assets/sprites/enemies/potion-crimson.png"),
+		"frame": 64.0, "count": 8, "fps": 8.0, "scale": 0.52, "grounded": true,
+	},
+	"xp_shard": {
+		"atlas": preload("res://assets/sprites/enemies/potion-azure.png"),
+		"frame": 64.0, "count": 8, "fps": 8.0, "scale": 0.52, "grounded": true,
+	},
+	"rainbow_potion": {
+		"atlas": preload("res://assets/sprites/enemies/potion-rainbow.png"),
+		"frame": 64.0, "count": 8, "fps": 8.0, "scale": 0.4, "grounded": false,
+	},
+}
 const LIFETIME := 30.0
 const BLINK_LAST := 5.0
 const COLLECT_TIME := 0.18   # 拾取时的上浮淡出时间
@@ -59,14 +65,16 @@ var amount: int = 1
 var _picked := false          # 已拾取：挡住重复调用（同帧多次 / 多个玩家）
 var _float_tween: Tween
 var _blink_tween: Tween
-var _rainbow_tex: AtlasTexture  # 五彩瓶专用：null 表示该拾取物不是五彩瓶
-var _rainbow_time := 0.0
-var _rainbow_frame := 0
+var _anim_tex: AtlasTexture      # 连续帧物品专用：null 表示该拾取物用静态贴图
+var _anim_cfg: Dictionary
+var _anim_frame_size := 64.0
+var _anim_time := 0.0
+var _anim_frame := 0
 
 func _ready() -> void:
 	add_to_group("pickups")
-	# 只有五彩瓶需要逐帧切帧；其他物品关掉 _process，避免每个掉落物空跑
-	set_process(_rainbow_tex != null)
+	# 只有连续帧物品需要逐帧切图；其他物品关掉 _process，避免每个掉落物空跑
+	set_process(_anim_tex != null)
 	# 纯物体：拾取交给玩家主动扫描 pickups 组，自己不需要检测别人；
 	# 仍保留 monitorable，玩家若想改用 Area2D 检测也接得上
 	monitoring = false
@@ -80,7 +88,26 @@ func setup(item: String, amt: int = 1) -> void:
 	amount = amt
 	# 注意：setup 可能在节点挂树前被调用，@onready 的 sprite 尚为 null，故用 $Sprite 直接取
 	var s := $Sprite as Sprite2D
-	if TEX_BY_ITEM.has(item):
+	if FRAME_ANIMS.has(item):
+		# 取图集第 1 行第 0 帧，之后由 _process 按 fps 循环切帧（星光闪动）
+		var cfg: Dictionary = FRAME_ANIMS[item]
+		_anim_cfg = cfg
+		_anim_frame_size = float(cfg["frame"])
+		var animated := AtlasTexture.new()
+		animated.atlas = cfg["atlas"] as Texture2D
+		animated.region = Rect2(0.0, 0.0, _anim_frame_size, _anim_frame_size)
+		s.texture = animated
+		var sc := float(cfg["scale"])
+		s.scale = Vector2(sc, sc)
+		_anim_tex = animated
+		set_process(true)
+		if cfg.get("grounded", false):
+			# 静止贴地：杀掉上下浮动（浮动 tween 会覆盖 sprite.position.y），
+			# 保持居中；贴地上抬由生成方的 ITEM_LIFT（显示半高-8）负责
+			if _float_tween != null and _float_tween.is_valid():
+				_float_tween.kill()
+			s.position.y = 0.0
+	elif TEX_BY_ITEM.has(item):
 		s.texture = TEX_BY_ITEM[item]
 	elif item == "pet_moss_egg":
 		var egg_atlas := AtlasTexture.new()
@@ -88,15 +115,6 @@ func setup(item: String, amt: int = 1) -> void:
 		egg_atlas.region = EGG_REGION
 		s.texture = egg_atlas
 		s.scale = Vector2(EGG_SCALE, EGG_SCALE)
-	elif item == "rainbow_potion":
-		# 取图集第 1 行第 0 帧，之后由 _process 循环切 8 帧（闪光动画）
-		var rainbow := AtlasTexture.new()
-		rainbow.atlas = RAINBOW_ATLAS
-		rainbow.region = Rect2(0.0, 0.0, RAINBOW_FRAME, RAINBOW_FRAME)
-		s.texture = rainbow
-		s.scale = Vector2(RAINBOW_SCALE, RAINBOW_SCALE)
-		_rainbow_tex = rainbow
-		set_process(true)
 	if SCALE_BY_ITEM.has(item):
 		s.scale = Vector2(SCALE_BY_ITEM[item], SCALE_BY_ITEM[item])
 	# 宠物蛋不浮动（_ready 时 item_id 尚未赋值会先启动浮动，这里补杀掉），
@@ -131,7 +149,7 @@ func try_pickup(player: Node) -> bool:
 
 ## 拾取反馈：停止浮动/闪烁，上浮淡出后销毁（效果统一走这里，调用方不用再 queue_free）
 func _play_collect() -> void:
-	set_process(false)   # 五彩瓶的帧动画随拾取停止
+	set_process(false)   # 连续帧物品的帧动画随拾取停止
 	if _float_tween != null and _float_tween.is_valid():
 		_float_tween.kill()
 	if _blink_tween != null and _blink_tween.is_valid():
@@ -143,18 +161,18 @@ func _play_collect() -> void:
 	t.tween_property(sprite, "modulate:a", 0.0, COLLECT_TIME)
 	t.chain().tween_callback(queue_free)
 
-## 五彩瓶：按 RAINBOW_FPS 循环切换第 1 行 8 帧，瓶子里的彩虹与周围星光会闪动。
-## 每个拾取物持有自己的 AtlasTexture，改 region 不会互相影响；非五彩瓶实例已关 _process。
+## 连续帧物品（血瓶 / 五彩瓶）：按配置 fps 循环切换第 1 行各帧，星光闪动。
+## 每个拾取物持有自己的 AtlasTexture，改 region 不会互相影响；静态贴图实例已关 _process。
 func _process(delta: float) -> void:
-	if _rainbow_tex == null or _picked:
+	if _anim_tex == null or _picked:
 		return
-	_rainbow_time += delta
-	if _rainbow_time < 1.0 / RAINBOW_FPS:
+	_anim_time += delta
+	if _anim_time < 1.0 / float(_anim_cfg["fps"]):
 		return
-	_rainbow_time = 0.0
-	_rainbow_frame = (_rainbow_frame + 1) % RAINBOW_FRAME_COUNT
-	_rainbow_tex.region = Rect2(_rainbow_frame * RAINBOW_FRAME, 0.0,
-		RAINBOW_FRAME, RAINBOW_FRAME)
+	_anim_time = 0.0
+	_anim_frame = (_anim_frame + 1) % int(_anim_cfg["count"])
+	_anim_tex.region = Rect2(_anim_frame * _anim_frame_size, 0.0,
+		_anim_frame_size, _anim_frame_size)
 
 
 func _start_float() -> void:

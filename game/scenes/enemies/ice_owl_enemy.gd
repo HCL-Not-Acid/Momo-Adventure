@@ -430,12 +430,15 @@ func _face_player(p: Node2D) -> void:
 func _on_dive_body_entered(body: Node) -> void:
 	if not _alive or state != State.DIVE or _dive_hit_done:
 		return
-	if not body.has_method("take_damage"):
+	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
 	_dive_hit_done = true
 	_set_dive_hitbox(false)
-	# 玩家当前实现是 take_damage(amount) 单参数
-	body.take_damage(dive_damage)
+	# 兼容伤害入口：刺猬时间免伤+等额反伤由玩家侧结算，self=敌人根节点
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", dive_damage, self)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", dive_damage)
 	print("[雪鸮 %s] 俯冲命中，转低空近身游走" % name)
 	_enter_low_roam(_nearest_player())
 
@@ -444,7 +447,7 @@ func _set_dive_hitbox(on: bool) -> void:
 
 ## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）
 func _check_touch_damage(p: Node2D) -> void:
-	if p == null or not p.has_method("take_damage"):
+	if p == null or (not p.has_method("receive_enemy_hit") and not p.has_method("take_damage")):
 		return
 	var mine := Rect2(global_position.x - BODY_HALF_W, global_position.y - BODY_HALF_H,
 			BODY_HALF_W * 2.0, BODY_HALF_H * 2.0)
@@ -456,7 +459,10 @@ func _check_touch_damage(p: Node2D) -> void:
 	var overlap_y := mini(mine.end.y, pr.end.y) - maxf(mine.position.y, pr.position.y)
 	var overlap_x := mini(mine.end.x, pr.end.x) - maxf(mine.position.x, pr.position.x)
 	if overlap_y >= 14.0 and overlap_x >= 10.0:
-		p.take_damage(touch_damage)
+		if p.has_method("receive_enemy_hit"):
+			p.call("receive_enemy_hit", touch_damage, self)
+		elif p.has_method("take_damage"):
+			p.call("take_damage", touch_damage)
 
 # --- 工具 ---
 ## 玩家身体矩形（18×40 居中）；取不到按 18×40 兜底

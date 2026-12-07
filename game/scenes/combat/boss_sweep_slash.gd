@@ -4,6 +4,8 @@ extends Area2D
 
 var damage: int = 20
 var lifetime: float = 0.18
+# 刺猬时间反伤来源：Boss 根节点，横扫生成时写入；Boss 已销毁时命中传 null
+var damage_source: Node2D
 
 var _t := 0.0
 var _hit: Array = []
@@ -43,6 +45,12 @@ func _physics_process(delta: float) -> void:
 func _try_hit(body: Node2D) -> void:
 	if body in _hit:
 		return
-	if body.is_in_group("players") and body.has_method("take_damage"):
-		_hit.append(body)
-		body.take_damage(damage)
+	if not body.is_in_group("players"):
+		return
+	# 一次命中一个标记（_hit）；刺猬时间免伤也不重试
+	_hit.append(body)
+	var source := damage_source if is_instance_valid(damage_source) else null
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", damage, source)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", damage)
