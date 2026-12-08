@@ -11,6 +11,9 @@ var damage: int = 10
 var speed: float = 220.0
 var life: float = 2.0
 var dir: Vector2 = Vector2.RIGHT
+# 刺猬时间反伤来源：发射者（冰雪孢子菇根节点），发射时写入；命中时传给玩家，
+# 来源已销毁时玩家侧按 null 处理（免伤但不反伤）
+var damage_source: Node2D
 
 
 func setup(dmg: int, spd: float, life_s: float, direction: Vector2) -> void:
@@ -35,7 +38,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	# 玩家脚本负责无敌帧，这里只通知伤害
-	if body.is_in_group("players") and body.has_method("take_damage"):
-		body.take_damage(damage)
+	# 命中玩家：优先 receive_enemy_hit（刺猬时间免伤+反伤），未接入时退回 take_damage；
+	# 玩家脚本负责无敌帧与反伤结算，这里只通知伤害与来源
+	if body.is_in_group("players"):
+		var source := damage_source if is_instance_valid(damage_source) else null
+		if body.has_method("receive_enemy_hit"):
+			body.call("receive_enemy_hit", damage, source)
+		elif body.has_method("take_damage"):
+			body.call("take_damage", damage)
 	queue_free()

@@ -28,6 +28,8 @@ var grow_time: float = 0.1     # 初生帧时长
 var life_time: float = 0.5     # 整体存活
 var variant: int = -1          # 石刺外形编号（-1 = 随机）
 var ground_sink: float = 4.0   # 贴地下沉：把刺底往地面下压几像素，视觉上根扎进地面（0 = 底边正好贴地面线上缘）
+# 刺猬时间反伤来源：Boss 根节点，逐根生成时写入；Boss 死亡销毁后命中传 null
+var damage_source: Node2D
 
 var _t := 0.0
 var _forecasting := true
@@ -99,6 +101,12 @@ func _physics_process(delta: float) -> void:
 func _try_hit(body: Node2D) -> void:
 	if body in _hit:
 		return
-	if body.is_in_group("players") and body.has_method("take_damage"):
-		_hit.append(body)
-		body.take_damage(damage)
+	if not body.is_in_group("players"):
+		return
+	# 一次命中一个标记（_hit）；刺猬时间免伤也不重试
+	_hit.append(body)
+	var source := damage_source if is_instance_valid(damage_source) else null
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", damage, source)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", damage)
