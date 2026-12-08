@@ -10,6 +10,8 @@ const BLAST_SCALE := 0.47                          # 与 Boss 本体一致
 var damage: int = 40
 var blast_time: float = 0.22       # 迸溅演出时长（与判定窗口一致）
 var radius: float = 100.0
+# 刺猬时间反伤来源：Boss 根节点，砸地生成时写入；Boss 已销毁时命中传 null
+var damage_source: Node2D
 
 var _t := 0.0
 var _hit: Array = []
@@ -72,10 +74,15 @@ func _physics_process(delta: float) -> void:
 func _try_hit(body: Node2D) -> void:
 	if body in _hit:
 		return
-	if body.is_in_group("players") and body.has_method("take_damage"):
-		_hit.append(body)
-		# 注：玩家当前实现是 take_damage(amount) 单参数，无敌帧由玩家侧管
-		body.take_damage(damage)
+	if not body.is_in_group("players"):
+		return
+	# 一次命中一个标记（_hit）；无敌帧/刺猬时间免伤+反伤由玩家侧管
+	_hit.append(body)
+	var source := damage_source if is_instance_valid(damage_source) else null
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", damage, source)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", damage)
 
 ## 迸溅演出：贴地冲击环向外扩散 + 中心火光（无预警圈）
 func _draw() -> void:

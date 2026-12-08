@@ -14,8 +14,9 @@ const SCATTER := 12.0
 const PICKUP_LIFT := 2.0
 const ITEM_LIFT: Dictionary = {
 	"coin": 2.0,            # 169px*0.12≈20px 高，半高 10 → 10-8=2，底边贴草地上边缘
-	"xp_shard": 5.0,        # 235px*0.11≈25.9px 高，半高 13 → 13-8=5
-	"health_potion": 5.0,   # 235px*0.11≈25.9px 高，半高 13 → 13-8=5（与经验瓶同尺寸）
+	"xp_shard": 8.64,       # 新连续帧贴图 potion-azure：64px帧*0.52≈33.3px 高，半高 16.6 → 16.6-8=8.6
+	"health_potion": 8.64,  # 新连续帧贴图 potion-crimson：同规格 8.64
+							# （两者帧内瓶身显示 26px 高，与旧贴图 25.9px 一致；落地静止不浮动）
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---

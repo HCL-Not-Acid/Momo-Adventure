@@ -21,6 +21,8 @@ var _start: Vector2 = Vector2.ZERO
 var _target: Vector2 = Vector2.ZERO
 var _flight_time: float = 0.8
 var _arc_height: float = 90.0
+# 刺猬时间反伤来源：投手根节点，藤团落地时接力传给毒苔圈
+var damage_source: Node2D
 
 var _t := 0.0
 var _landed := false
@@ -80,6 +82,8 @@ func _ground_below(from: Vector2, to: Vector2) -> Dictionary:
 func _land() -> void:
 	_landed = true
 	var zone: Area2D = ZONE_SCENE.instantiate()
+	# 刺猬时间反伤来源接力：投手 → 藤团 → 毒苔圈；投手已销毁则传 null
+	zone.damage_source = damage_source if is_instance_valid(damage_source) else null
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(zone)
 	zone.global_position = global_position

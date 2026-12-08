@@ -172,6 +172,7 @@ func _physics_process(delta: float) -> void:
 			pass
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 贴身接触伤害（冲锋期间只认冲锋判定，避免 10 和 20 叠在一起）
 	if state != State.CHARGE:
@@ -276,15 +277,19 @@ func _die() -> void:
 func _on_hit_body_entered(body: Node) -> void:
 	if not _alive or _charge_hit_done:
 		return
-	if not body.has_method("take_damage"):
+	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
 	_charge_hit_done = true
 	_set_hitbox(false)
-	body.take_damage(charge_damage)
+	# 兼容伤害入口：刺猬时间免伤+等额反伤由玩家侧结算，self=敌人根节点
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", charge_damage, self)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", charge_damage)
 
 ## 贴身接触伤害（挨着就掉 10，玩家有无敌帧不会连扣）
 func _check_touch_damage(p: Node2D) -> void:
-	if p == null or not p.has_method("take_damage"):
+	if p == null or (not p.has_method("receive_enemy_hit") and not p.has_method("take_damage")):
 		return
 	var mine := Rect2(
 		global_position.x - BODY_HALF_W,
@@ -294,7 +299,10 @@ func _check_touch_damage(p: Node2D) -> void:
 	)
 	if not _body_rect(p).intersects(mine):
 		return
-	p.take_damage(touch_damage)
+	if p.has_method("receive_enemy_hit"):
+		p.call("receive_enemy_hit", touch_damage, self)
+	elif p.has_method("take_damage"):
+		p.call("take_damage", touch_damage)
 
 # --- 工具 ---
 func _set_hitbox(on: bool) -> void:
@@ -369,21 +377,14 @@ func _frame_step(anim: String, idx: int, fps: float) -> float:
 		return 1.0 / fps
 	return d / fps
 
-## 前方 dir 方向一小段距离内是否还有地面（巡逻/冲锋不跳坑）
+## 前方 dir 方向一小段距离内是否还有地面（巡逻/冲锋不跳坑）。
+## 注意：new_forest 的主地面是 TileMapLayer，射线命中的 collider 是 TileMapLayer 节点
+## 而不是 StaticBody2D；若用 "is StaticBody2D" 判定，所有地面探测都返回 false——
+## 表现为巡逻原地折返、追击站住不动、冲锋起步即被"前方断崖"收住。
+## exclude 已排除自己；只排除角色（CharacterBody2D），TileMapLayer/StaticBody2D 都算地面。
+## 斜坡感知的前方地面探测（交给 EnemySlope 统一处理，避免把坡面误判成断崖）
 func _has_floor_ahead(dir: float) -> bool:
-	var space := get_world_2d().direct_space_state
-	var probe_x := global_position.x + dir * EDGE_PROBE_X
-	var foot := _self_foot_y()
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(probe_x, foot - 2.0),
-		Vector2(probe_x, foot + EDGE_PROBE_DOWN),
-		FLOOR_MASK
-	)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	return hit.get("collider") is StaticBody2D
+	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 ## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
 func _update_chase_state(p: Node2D, d: float) -> void:

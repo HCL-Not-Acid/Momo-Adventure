@@ -399,6 +399,8 @@ func _physics_process(delta: float) -> void:
 			if st >= sweep_windup + 0.10 and not _sweep_hit_done:
 				_sweep_hit_done = true
 				var slash: Area2D = SLASH_SCENE.instantiate()
+				# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+				slash.set("damage_source", self)
 				var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 				parent.add_child(slash)
 				slash.setup(global_position, sweep_damage, _facing > 0)
@@ -450,6 +452,7 @@ func _physics_process(delta: float) -> void:
 			if _state_timer >= 1.5:
 				_enter_think(observe_min)
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 func _chase_speed_now() -> float:
 	return chase_speed * (1.15 if phase == 2 else 1.0)
@@ -545,6 +548,8 @@ func _run_telegraph() -> void:
 func _do_slam_impact() -> void:
 	_hide_warnings()
 	var blast: Area2D = BLAST_SCENE.instantiate()
+	# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+	blast.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(blast)
 	blast.setup(global_position + Vector2(0, FOOT_OFFSET), slam_damage, slam_radius,
@@ -621,6 +626,8 @@ func _spawn_spikes_seq(order: Array[float], plane: float) -> void:
 			print("[苔林遗迹守卫 %s] 地刺落点 x=%.0f 被障碍物占据，跳过" % [name, order[i]])
 			continue
 		var spikes: Area2D = SPIKES_SCENE.instantiate()
+		# 刺猬时间反伤来源：写入 Boss（add_child 前写入），命中时由玩家侧结算
+		spikes.set("damage_source", self)
 		parent.add_child(spikes)
 		spikes.setup(Vector2(order[i], plane), spikes_damage, i % 3)
 
@@ -962,16 +969,10 @@ func _update_facing(p: Node2D) -> void:
 	sprite.flip_h = _facing < 0
 	_face_cd = 0.25
 
-## 前方脚下是否还有地面（防追击掉坑）：从脚底往下打短射线，只认静态地形
+## 前方脚下是否还有地面（防追击掉坑）：交给 EnemySlope，斜坡不再误判断崖
 func _ground_ahead(target_x: float) -> bool:
 	var dir: float = 1.0 if target_x > global_position.x else -1.0
-	var probe_x: float = global_position.x + dir * (BODY_HALF_W + 16.0)
-	var space := get_world_2d().direct_space_state
-	var from := Vector2(probe_x, global_position.y + FOOT_OFFSET - 10.0)
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 80.0), FLOOR_MASK)
-	query.exclude = [get_rid()]
-	var hit := space.intersect_ray(query)
-	return (not hit.is_empty()) and (hit.get("collider") is StaticBody2D)
+	return EnemySlope.has_floor_ahead(self, dir, BODY_HALF_W + 16.0, FOOT_OFFSET, FLOOR_MASK)
 
 ## 清弹幕：把场上所有敌方弹道清掉（毒圈等地面持续区不属于弹幕，保留）
 func _clear_bullets() -> void:
@@ -981,9 +982,11 @@ func _clear_bullets() -> void:
 func _nearest_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("players")
 	if players.is_empty():
-		# 兜底：正式 player 早期可能没进组
-		var found := get_tree().current_scene.find_child("Player", true, false)
-		return found as Node2D
+		# 兜底：正式 player 早期可能没进组；current_scene 可能为空（切场景间隙），空则不找
+		var cs := get_tree().current_scene
+		if cs != null:
+			return cs.find_child("Player", true, false) as Node2D
+		return null
 	var best: Node2D = null
 	var best_d := INF
 	for p in players:

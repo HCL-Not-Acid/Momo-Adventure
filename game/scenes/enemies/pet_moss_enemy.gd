@@ -164,6 +164,7 @@ func _physics_process(delta: float) -> void:
 				_enter_idle()
 
 	move_and_slide()
+	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 	# 贴身接触伤害（滚动/返程期间只认碾压判定，避免 5 和 20 叠在一起）
 	if state != State.ROLL_ATK and state != State.RETURN:
@@ -344,18 +345,21 @@ func _die() -> void:
 func _on_hit_body_entered(body: Node) -> void:
 	if not _alive or state != State.ROLL_ATK or _roll_hit_done:
 		return
-	if not body.has_method("take_damage"):
+	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
 	_roll_hit_done = true
 	_set_hitbox(false)
-	# 注：玩家当前实现是 take_damage(amount) 单参数，这里只传伤害
-	body.take_damage(roll_damage)
+	# 兼容伤害入口：刺猬时间免伤+等额反伤由玩家侧结算，self=敌人根节点
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", roll_damage, self)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", roll_damage)
 	# 撞中即滚回来：伤害结算完立刻掉头加长滚回来，滚完转向面对玩家等待，再接着滚
 	_enter_return()
 
 ## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）
 func _check_touch_damage(p: Node2D) -> void:
-	if p == null or not p.has_method("take_damage"):
+	if p == null or (not p.has_method("receive_enemy_hit") and not p.has_method("take_damage")):
 		return
 	var mine := Rect2(
 		global_position.x - BODY_HALF_W,
@@ -365,7 +369,10 @@ func _check_touch_damage(p: Node2D) -> void:
 	)
 	if not _body_rect(p).intersects(mine):
 		return
-	p.take_damage(touch_damage)
+	if p.has_method("receive_enemy_hit"):
+		p.call("receive_enemy_hit", touch_damage, self)
+	elif p.has_method("take_damage"):
+		p.call("take_damage", touch_damage)
 
 # --- 工具 ---
 func _set_hitbox(on: bool) -> void:
