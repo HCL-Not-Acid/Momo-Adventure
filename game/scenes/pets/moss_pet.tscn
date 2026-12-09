@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scenes/pets/moss_player2.gd" id="1_pet"]
+[ext_resource type="Script" path="res://scenes/pets/moss_companion.gd" id="1_pet"]
 
 [sub_resource type="RectangleShape2D" id="PetBodyShape"]
 size = Vector2(18, 20)
