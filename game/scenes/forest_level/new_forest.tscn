@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://c6bu0mbbp2wbx" path="res://assets/backgrounds/苔森童话空白木质告示牌.png" id="9_a3ogj"]
 [ext_resource type="Texture2D" uid="uid://byjcpakg38twa" path="res://assets/backgrounds/苔藓石砌的紫光秘境拱门.png" id="9_mjtxo"]
 [ext_resource type="Texture2D" uid="uid://culqul1exa51o" path="res://assets/backgrounds/ruins_stele.png" id="15_2v4xf"]
+[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="15_64673"]
 
 [sub_resource type="GDScript" id="GDScript_go3ga"]
 script/source = "extends Node2D
@@ -579,3 +580,10 @@ shape = SubResource("RectangleShape2D_r5boh")
 [node name="Sprite2D" type="Sprite2D" parent="Signs/S02" unique_id=1205338410]
 scale = Vector2(0.062759176, 0.05318979)
 texture = ExtResource("15_2v4xf")
+
+[node name="Node2D" type="Node2D" parent="." unique_id=1817999442]
+
+[node name="Player" parent="Node2D" unique_id=971601796 instance=ExtResource("15_64673")]
+position = Vector2(160, 288)
+
+[node name="Camera2D" type="Camera2D" parent="Node2D/Player" unique_id=1912491959]

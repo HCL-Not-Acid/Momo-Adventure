@@ -22,6 +22,13 @@ class_name JumpFloorLadderBridge
 ##   4) 中心对齐 gate + 到达顶端 landed 后隐藏检测区，自动退出攀爬；
 ##   5) 攀爬期间抬高玩家 z_index，离开后恢复。
 ##
+## 合作藤蔓通行（玩家2按住小键盘6伸藤，玩家1按W上爬）：
+##   - 地形侧只接收玩家发来的 vine_passage_requested / vine_passage_ended；
+##   - 按信号给出的平台和形状索引临时挖一个藤蔓口，并把该口切到
+##     vine_passage_layer（默认 128，即物理层8），只让发起请求的玩家1穿过；
+##   - 玩家1脚底越过台面，或中途松手且身体完全离开平台后，立即还原形状和碰撞；
+##   - 固定梯子的 64 层机制保持原样，藤蔓使用独立层避免串扰。
+##
 ## ★ 关键修复（避免之前的梯子判定 bug）：
 ##   玩家位置判定【只读取玩家本体 CollisionShape2D】——从 CharacterBody2D
 ##   根节点开始收集，遇到任何 Area2D（AttackArea 攻击框、ClimbDetector
@@ -67,8 +74,10 @@ const MAX_BUILD_TRIES: int = 120
 @export var gate_width: float = 32.0
 ## 运行期把链接到的跳台形状强制设为单向碰撞（局部通行模式下自动忽略）
 @export var force_one_way: bool = true
-## 通行专用碰撞层（需保证工程内无其他物体使用）
+## 固定梯子通行专用碰撞层（需保证工程内无其他物体使用）
 @export var passage_layer: int = 64
+## 合作藤蔓通行专用碰撞层（默认物理层8；需保证工程内无其他物体使用）
+@export var vine_passage_layer: int = 128
 
 ## 梯子分组名 -> 跳台名 的显式对应（按几何位置预先确定，优先于自动匹配）
 @export var link_overrides: Dictionary = {
@@ -107,6 +116,25 @@ class Link:
 	# 挖洞前的形状信息，退出时还原
 	var restore_info: Array[Dictionary] = []
 
+## 单次合作藤蔓通行的运行期状态。平台本体不动，只临时改它的形状并新增 gate。
+class VineGate:
+	var player: Node2D = null
+	var platform: Node = null
+	var shape: CollisionShape2D = null
+	var body: Node2D = null
+	var gate: StaticBody2D = null
+	var gate_shape: CollisionShape2D = null
+	var base_layer: int = 2
+	var gate_rect: Rect2 = Rect2()
+	var top_y: float = 0.0
+	var vine_x: float = 0.0
+	var ending: bool = false
+	var restore_info: Dictionary = {}
+	# 通行期间临时改过的碰撞掩码，结束时逐项还原
+	var saved_masks: Array[Dictionary] = []
+	# 与藤蔓口重叠的固定梯子 gate：临时并入藤蔓层，结束时恢复原层
+	var overlapped_fixed_gates: Array[Dictionary] = []
+
 var _links: Array[Link] = []
 var _player: Node2D = null
 var _player_shapes: Array[CollisionShape2D] = []
@@ -116,6 +144,9 @@ var _player_base_z: int = 0
 var _player_z_boosted: bool = false
 var _down_hold_time: float = 0.0
 var _node_added_connected: bool = false
+# 藤蔓信号监听：instance_id -> 位标志（1=requested，2=ended）
+var _vine_listener_ids: Dictionary = {}
+var _vine_gate: VineGate = null
 
 # ----------------------------------------------------------------------------
 # 生命周期
@@ -129,6 +160,10 @@ func _physics_process(delta: float) -> void:
 	if not _built:
 		_build_links()
 		return
+
+	# 藤蔓信号由玩家侧补发；玩家可能晚于本节点入树，所以每帧补连一次。
+	_connect_vine_signals()
+	_update_vine_passage()
 
 	var p: Node2D = _resolve_player()
 	if p == null:
@@ -445,6 +480,7 @@ func _restore_link_shapes(link: Link) -> void:
 
 
 func _exit_tree() -> void:
+	_end_vine_passage(true)
 	for link in _links:
 		_apply_passage_layer(link, false)
 		_restore_link_shapes(link)
@@ -818,6 +854,402 @@ func _down_pressed() -> bool:
 		if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
 			return true
 	return false
+
+
+# ----------------------------------------------------------------------------
+# 合作藤蔓：信号监听 / 临时通行
+# ----------------------------------------------------------------------------
+
+## 每帧补连玩家侧信号。玩家脚本声明这两个信号后即可接入，无需给平台加分组或标记。
+func _connect_vine_signals() -> void:
+	var candidates: Array[Node] = []
+	var root: Node = get_tree().current_scene
+	if root != null:
+		_collect_vine_signal_candidates(root, candidates, 0)
+	for n in get_tree().get_nodes_in_group(String(player_group)):
+		if not candidates.has(n):
+			candidates.append(n)
+	for n in candidates:
+		if not is_instance_valid(n) or n == self:
+			continue
+		var id: int = n.get_instance_id()
+		var flags: int = int(_vine_listener_ids.get(id, 0))
+		if n.has_signal(&"vine_passage_requested") and (flags & 1) == 0:
+			n.connect(&"vine_passage_requested", Callable(self, "_on_vine_passage_requested"))
+			flags |= 1
+		if n.has_signal(&"vine_passage_ended") and (flags & 2) == 0:
+			n.connect(&"vine_passage_ended", Callable(self, "_on_vine_passage_ended"))
+			flags |= 2
+		if flags != 0:
+			_vine_listener_ids[id] = flags
+
+
+func _collect_vine_signal_candidates(n: Node, out: Array[Node], depth: int) -> void:
+	if depth > 8:
+		return
+	for c in n.get_children():
+		if c.has_signal(&"vine_passage_requested") or c.has_signal(&"vine_passage_ended"):
+			out.append(c)
+		_collect_vine_signal_candidates(c, out, depth + 1)
+
+
+## 玩家1沿藤上爬、本次移动前发出。重复请求沿用当前通行状态。
+func _on_vine_passage_requested(player: Node2D, platform: Node, shape_index: int, \
+		vine_x: float, platform_top_y: float) -> void:
+	if not is_instance_valid(player) or platform == null:
+		return
+	if _vine_gate != null:
+		var vg: VineGate = _vine_gate
+		if is_instance_valid(vg.player) and vg.player == player \
+				and _same_vine_platform(platform, vg.platform) \
+				and _same_vine_shape(vg.shape, shape_index) \
+				and absf(vine_x - vg.vine_x) <= 4.0 \
+				and absf(platform_top_y - vg.top_y) <= 4.0:
+			return
+		_end_vine_passage(true)
+
+	var gate: VineGate = _begin_vine_passage(player, platform, shape_index, vine_x, platform_top_y)
+	if gate != null:
+		_vine_gate = gate
+	else:
+		_log("藤蔓通行未建立：平台 %s 形状 %d 无法临时挖口" % [String(platform.name), shape_index])
+
+
+## 玩家1登顶 / 离开藤蔓，或玩家2松开 6 时发出。
+func _on_vine_passage_ended(player: Node2D, platform: Node) -> void:
+	var vg: VineGate = _vine_gate
+	if vg == null:
+		return
+	var matches_player: bool = is_instance_valid(player) and player == vg.player
+	var matches_platform: bool = platform != null and _same_vine_platform(platform, vg.platform)
+	# 松手信号可能由玩家2节点发出，此时以平台身份识别同一次通行。
+	if matches_platform or (matches_player and platform == null):
+		vg.ending = true
+
+
+## 脚底越过台面即还原；中途结束时若身体仍在平台内，等自然下落完全离开再还原。
+func _update_vine_passage() -> void:
+	var vg: VineGate = _vine_gate
+	if vg == null:
+		return
+	if not is_instance_valid(vg.player) or not is_instance_valid(vg.shape) \
+			or not is_instance_valid(vg.gate):
+		_end_vine_passage(true)
+		return
+	var prect: Rect2 = _vine_player_rect(vg.player)
+	if prect.size.x <= 0.0:
+		return
+	var crossed_top: bool = prect.end.y <= vg.top_y + top_recover_margin
+	var still_inside: bool = vg.gate_rect.intersection(prect).get_area() > 1.0
+	if crossed_top and not still_inside:
+		_end_vine_passage(true)
+		return
+	if vg.ending and not still_inside:
+		_end_vine_passage(true)
+
+
+func _begin_vine_passage(player: Node2D, platform: Node, shape_index: int, \
+		vine_x: float, platform_top_y: float) -> VineGate:
+	var shape: CollisionShape2D = _resolve_vine_shape(platform, shape_index)
+	if shape == null or not is_instance_valid(shape) or not (shape.shape is RectangleShape2D):
+		return null
+	var body_node: Node2D = shape.get_parent() as Node2D
+	if body_node == null:
+		return null
+	var shape_rect: Rect2 = _shape_rect(shape)
+	if shape_rect.size.x <= 0.0 or shape_rect.size.y <= 0.0:
+		return null
+
+	var half_w: float = maxf(gate_width, 2.0) * 0.5
+	var world_a: float = clampf(vine_x - half_w, shape_rect.position.x, shape_rect.end.x)
+	var world_b: float = clampf(vine_x + half_w, shape_rect.position.x, shape_rect.end.x)
+	if world_b - world_a < 2.0:
+		return null
+
+	var base_layer: int = 2
+	if body_node is CollisionObject2D:
+		base_layer = (body_node as CollisionObject2D).collision_layer
+
+	var vg: VineGate = VineGate.new()
+	vg.player = player
+	vg.platform = platform
+	vg.shape = shape
+	vg.body = body_node
+	vg.base_layer = base_layer
+	vg.vine_x = vine_x
+	vg.top_y = platform_top_y
+	vg.gate_rect = Rect2(world_a, shape_rect.position.y, world_b - world_a, shape_rect.size.y)
+
+	# gate 先建好（此时与原平台同层），再把原形状在藤蔓 X 处挖空。
+	var gate_body: StaticBody2D = StaticBody2D.new()
+	gate_body.name = "VineGate_%s_%d" % [String(shape.name), player.get_instance_id()]
+	gate_body.collision_layer = base_layer
+	gate_body.collision_mask = 0
+	add_child(gate_body)
+	gate_body.global_position = Vector2.ZERO
+	var gate_shape: CollisionShape2D = CollisionShape2D.new()
+	var gate_resource: RectangleShape2D = RectangleShape2D.new()
+	gate_resource.size = vg.gate_rect.size
+	gate_shape.shape = gate_resource
+	gate_shape.one_way_collision = shape.one_way_collision
+	gate_shape.position = vg.gate_rect.position + vg.gate_rect.size * 0.5
+	gate_body.add_child(gate_shape)
+	vg.gate = gate_body
+	vg.gate_shape = gate_shape
+
+	if not _carve_vine_shape(vg, shape, body_node, world_a, world_b):
+		gate_body.queue_free()
+		return null
+
+	# 通行层：只有发起请求的玩家1清掉该层掩码，其他玩家/敌人保留该层掩码，
+	# 因此玩家1能穿过 gate，玩家2和敌人仍按原碰撞被挡住。
+	gate_body.collision_layer = vine_passage_layer
+	_switch_overlapped_fixed_gates(vg, true)
+	_apply_vine_masks(vg, true)
+	_log("藤蔓通行开启：%s 形状 %d -> 层 %d" % [String(platform.name), shape_index, vine_passage_layer])
+	return vg
+
+
+## 在当前形状上挖出藤蔓口；保留挖洞前的资源和位置，结束时原样还原。
+func _carve_vine_shape(vg: VineGate, shape: CollisionShape2D, body_node: Node2D, \
+		world_a: float, world_b: float) -> bool:
+	var orig: RectangleShape2D = shape.shape as RectangleShape2D
+	if orig == null:
+		return false
+	var local_a: float = body_node.to_local(Vector2(world_a, 0.0)).x
+	var local_b: float = body_node.to_local(Vector2(world_b, 0.0)).x
+	if local_b < local_a:
+		var tmp: float = local_a
+		local_a = local_b
+		local_b = tmp
+	var sx0: float = shape.position.x - orig.size.x * 0.5
+	var sx1: float = shape.position.x + orig.size.x * 0.5
+	local_a = maxf(local_a, sx0)
+	local_b = minf(local_b, sx1)
+	if local_b - local_a < 1.0:
+		return false
+
+	var pieces: Array[Vector2] = []
+	var cursor: float = sx0
+	if local_a > cursor + 0.5:
+		pieces.append(Vector2(cursor, local_a))
+	cursor = maxf(cursor, local_b)
+	if sx1 > cursor + 0.5:
+		pieces.append(Vector2(cursor, sx1))
+
+	var added: Array[CollisionShape2D] = []
+	vg.restore_info = {
+		"shape": shape,
+		"shape_res": shape.shape,
+		"pos": shape.position,
+		"disabled": shape.disabled,
+		"one_way": shape.one_way_collision,
+		"added": added,
+	}
+	if pieces.is_empty():
+		shape.disabled = true
+		return true
+	for i in pieces.size():
+		var p: Vector2 = pieces[i]
+		var current: CollisionShape2D
+		if i == 0:
+			current = shape
+		else:
+			current = CollisionShape2D.new()
+			current.shape = orig.duplicate()
+			current.position = shape.position
+			current.one_way_collision = shape.one_way_collision
+			body_node.add_child(current)
+			added.append(current)
+		var current_rect: RectangleShape2D = current.shape as RectangleShape2D
+		current_rect.size.x = p.y - p.x
+		current.position.x = (p.x + p.y) * 0.5
+	return true
+
+
+## 藤蔓口可能与固定梯子的 gate 重叠；这些 gate 也要临时切到藤蔓层，
+## 否则玩家1虽然穿过了新口，仍会被原来的固定 gate 挡住。
+func _switch_overlapped_fixed_gates(vg: VineGate, open: bool) -> void:
+	if not open:
+		for entry in vg.overlapped_fixed_gates:
+			var gate: StaticBody2D = entry.get("node") as StaticBody2D
+			if is_instance_valid(gate):
+				gate.collision_layer = int(entry.get("layer", gate.collision_layer))
+		vg.overlapped_fixed_gates.clear()
+		return
+
+	vg.overlapped_fixed_gates.clear()
+	for link in _links:
+		for gb in link.gate_bodies:
+			if not is_instance_valid(gb):
+				continue
+			var gate_rect: Rect2 = _node_floor_rect(gb)
+			if gate_rect.size.x <= 0.0 or gate_rect.size.y <= 0.0:
+				continue
+			if not gate_rect.intersects(vg.gate_rect):
+				continue
+			vg.overlapped_fixed_gates.append({"node": gb, "layer": gb.collision_layer})
+			gb.collision_layer = vine_passage_layer
+
+
+func _end_vine_passage(restore_masks: bool) -> void:
+	var vg: VineGate = _vine_gate
+	if vg == null:
+		return
+	_vine_gate = null
+	if is_instance_valid(vg.gate):
+		vg.gate.collision_layer = vg.base_layer
+	_switch_overlapped_fixed_gates(vg, false)
+	_restore_vine_shape(vg)
+	if restore_masks:
+		_apply_vine_masks(vg, false)
+	if is_instance_valid(vg.gate):
+		vg.gate.queue_free()
+
+
+func _restore_vine_shape(vg: VineGate) -> void:
+	var info: Dictionary = vg.restore_info
+	if info.is_empty():
+		return
+	var added_nodes: Array = info.get("added", []) as Array
+	for n in added_nodes:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	var shape: CollisionShape2D = info.get("shape") as CollisionShape2D
+	if is_instance_valid(shape):
+		shape.shape = info.get("shape_res") as Shape2D
+		shape.position = info.get("pos")
+		shape.disabled = bool(info.get("disabled", false))
+		shape.one_way_collision = bool(info.get("one_way", false))
+
+
+## 开：玩家1去掉 vine 层掩码，其余可能碰撞该平台的物理体加上该层掩码。
+## 关：逐项还原到请求前的掩码。
+func _apply_vine_masks(vg: VineGate, open: bool) -> void:
+	var bit: int = _layer_bit(vine_passage_layer)
+	if bit == 0:
+		return
+	if open:
+		vg.saved_masks.clear()
+		for body in _collect_vine_mask_targets(vg.player):
+			var original: int = body.collision_mask
+			vg.saved_masks.append({"node": body, "mask": original})
+			if body == vg.player:
+				body.collision_mask = original & ~bit
+			else:
+				body.collision_mask = original | bit
+	else:
+		for entry in vg.saved_masks:
+			var body: CollisionObject2D = entry.get("node") as CollisionObject2D
+			if is_instance_valid(body):
+				body.collision_mask = int(entry.get("mask", body.collision_mask))
+		vg.saved_masks.clear()
+
+
+func _collect_vine_mask_targets(player: Node2D) -> Array[CollisionObject2D]:
+	var out: Array[CollisionObject2D] = []
+	var seen: Dictionary = {}
+	_add_vine_mask_target(player, player, out, seen)
+	for n in get_tree().get_nodes_in_group(String(player_group)):
+		_add_vine_mask_target(n, player, out, seen)
+	for n in get_tree().get_nodes_in_group("enemies"):
+		_add_vine_mask_target(n, player, out, seen)
+	var root: Node = get_tree().current_scene
+	if root != null:
+		for n in root.find_children("*", "CharacterBody2D", true, false):
+			_add_vine_mask_target(n, player, out, seen)
+		for n in root.find_children("*", "RigidBody2D", true, false):
+			_add_vine_mask_target(n, player, out, seen)
+	return out
+
+
+func _add_vine_mask_target(n: Node, player: Node2D, out: Array[CollisionObject2D], \
+		seen: Dictionary) -> void:
+	if not is_instance_valid(n) or n is Area2D or not (n is CollisionObject2D):
+		return
+	var body: CollisionObject2D = n as CollisionObject2D
+	# 只处理会与地形层交互的物体，避免影响纯传感器。
+	if body != player and (body.collision_mask & 2) == 0:
+		return
+	var id: int = body.get_instance_id()
+	if seen.has(id):
+		return
+	seen[id] = true
+	out.append(body)
+
+
+func _layer_bit(layer: int) -> int:
+	if layer <= 0 or layer > 31:
+		return 0
+	return 1 << (layer - 1)
+
+
+func _resolve_vine_shape(platform: Node, shape_index: int) -> CollisionShape2D:
+	if platform == null:
+		return null
+	if platform is CollisionShape2D:
+		return platform as CollisionShape2D
+	if platform is CollisionObject2D:
+		var shapes: Array[CollisionShape2D] = []
+		for c in platform.get_children():
+			if c is CollisionShape2D:
+				shapes.append(c as CollisionShape2D)
+		if shape_index >= 0 and shape_index < shapes.size():
+			return shapes[shape_index]
+		if shape_index >= 0 and shape_index < platform.get_child_count():
+			var direct: Node = platform.get_child(shape_index)
+			if direct is CollisionShape2D:
+				return direct as CollisionShape2D
+		return null
+	if platform is Node2D:
+		for c in platform.get_children():
+			if c is CollisionObject2D:
+				var nested: CollisionShape2D = _resolve_vine_shape(c, shape_index)
+				if nested != null:
+					return nested
+	return null
+
+
+func _same_vine_platform(a: Node, b: Node) -> bool:
+	if a == null or b == null:
+		return false
+	if a == b:
+		return true
+	if a is CollisionShape2D and (a as CollisionShape2D).get_parent() == b:
+		return true
+	if b is CollisionShape2D and (b as CollisionShape2D).get_parent() == a:
+		return true
+	return false
+
+
+func _same_vine_shape(shape: CollisionShape2D, shape_index: int) -> bool:
+	if not is_instance_valid(shape) or shape_index < 0:
+		return false
+	var parent: Node = shape.get_parent()
+	if parent == null:
+		return false
+	var idx: int = 0
+	for c in parent.get_children():
+		if c is CollisionShape2D:
+			if c == shape:
+				return idx == shape_index
+			idx += 1
+	# 兼容直接用子节点下标作为 shape_index 的情况
+	return parent.get_child_count() > shape_index and parent.get_child(shape_index) == shape
+
+
+func _vine_player_rect(p: Node2D) -> Rect2:
+	var combined: Rect2 = Rect2()
+	var found: bool = false
+	for s in _collect_player_body_shapes(p):
+		if not is_instance_valid(s):
+			continue
+		var r: Rect2 = _shape_rect(s)
+		combined = r if not found else combined.merge(r)
+		found = true
+	if found:
+		return combined.grow(1.0)
+	return Rect2(p.global_position - player_body_size * 0.5, player_body_size)
 
 
 # ----------------------------------------------------------------------------
