@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/whirlwind_guard.tscn" id="6_guard"]
 [ext_resource type="SpriteFrames" path="res://scenes/player/rainbow_shield_frames.tres" id="7_shield"]
 [ext_resource type="Shader" path="res://scenes/player/rainbow_shield_transparency.gdshader" id="8_transparency"]
+[ext_resource type="PackedScene" path="res://scenes/ui/buff_intro_card.tscn" id="9_buff_intro"]
 
 [sub_resource type="ShaderMaterial" id="ShieldTransparencyMaterial"]
 resource_local_to_scene = true
@@ -159,4 +160,8 @@ scale = Vector2(1.1, 0.68)
 modulate = Color(1, 1, 1, 1)
 sprite_frames = ExtResource("7_shield")
 animation = &"rainbow_shield"
+
+[node name="BuffIntroCard" parent="." instance=ExtResource("9_buff_intro")]
+
+[connection signal="rainbow_effect_acquired" from="." to="BuffIntroCard" method="present_first_time" flags=1]
 

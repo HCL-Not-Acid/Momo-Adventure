@@ -135,11 +135,12 @@ func _physics_process(delta: float) -> void:
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
 		_sprite.flip_h = facing < 0
-	velocity.x = horizontal * MOVE_SPEED if _action_lock <= 0.0 else 0.0
+	var movement_locked := _is_movement_locked()
+	velocity.x = 0.0 if movement_locked else horizontal * MOVE_SPEED
 	_apply_gravity(delta)
 	if is_on_floor():
 		jumps_used = 0
-	if Input.is_action_just_pressed("p2_jump") and jumps_used < 2 and _action_lock <= 0.0:
+	if Input.is_action_just_pressed("p2_jump") and jumps_used < 2 and not movement_locked:
 		var next_jump_speed := JUMP_SPEED if jumps_used == 0 else DOUBLE_JUMP_SPEED
 		var jump_would_split := is_instance_valid(player) and _would_jump_exceed_coop_gap(next_jump_speed)
 		if not jump_would_split:
@@ -148,6 +149,10 @@ func _physics_process(delta: float) -> void:
 	_update_attack_hit(delta)
 	move_and_slide()
 	_update_locomotion_animation(horizontal)
+
+
+func _is_movement_locked() -> bool:
+	return _action_lock > 0.0
 
 
 func _input(event: InputEvent) -> void:

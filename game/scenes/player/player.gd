@@ -8,6 +8,10 @@ signal died
 signal death_animation_finished
 signal inventory_changed(coins: int, xp: int, potions_used: int)
 signal level_changed(level: int, xp: int, xp_required: int)
+signal rainbow_effect_acquired(effect: StringName)
+## 地形侧监听这两个信号，负责放行和在玩家离开碰撞体后恢复碰撞。
+signal vine_passage_requested(player: CharacterBody2D, platform: CollisionObject2D, shape_index: int, vine_x: float, platform_top_y: float)
+signal vine_passage_ended(player: CharacterBody2D, platform: CollisionObject2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
 const MAX_LEVEL := 5
@@ -23,6 +27,11 @@ const GUARD_DURATION := 20.0
 const RAINBOW_SHIELD_DURATION := 20.0
 const GIANT_SCALE := 2.0
 const GIANT_WAVE_SCENE := preload("res://scenes/player/giant_stomp_wave.tscn")
+const MossClimbVine := preload("res://scenes/pets/moss_climb_vine.gd")
+const VINE_ALIGN_SPEED := 72.0
+const VINE_PASSAGE_ALIGN_TOLERANCE := 6.0
+const VINE_PASSAGE_VERTICAL_MARGIN := 4.0
+const BODY_FEET_OFFSET := 20.0
 const SKILL_ONE_COST := 30
 const SKILL_TWO_COST := 40
 const COOP_CAMERA_FOLLOW_RATE := 2.5
@@ -38,8 +47,8 @@ const COOP_VERTICAL_VIEW_MARGIN := 120.0
 @export var visual_scale_multiplier := 1.0
 @export var attack_damage := 10
 @export var attack_interval := 0.35
-@export var dash_distance := 80.0
-@export var dash_duration := 0.25
+@export var dash_distance := 112.0
+@export var dash_duration := 0.35
 @export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
 
@@ -103,6 +112,8 @@ var level := 1
 var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
+var _climbing_vine: MossClimbVine
+var _vine_passage_platform: CollisionObject2D
 var attack_cooldown_remaining := 0.0
 var empty_swing_lock_remaining := 0.0
 var is_attacking := false
@@ -210,11 +221,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(controlled_pet) and not is_zero_approx(climb_axis):
 		if _would_vertical_action_exceed_coop_gap(controlled_pet, climb_axis * climb_speed, delta):
 			climb_axis = 0.0
-	var overlaps_ladder := climb_detector.has_overlapping_areas()
-	if not is_climbing_ladder and overlaps_ladder and not is_zero_approx(climb_axis):
-		is_climbing_ladder = true
-	if is_climbing_ladder and (not overlaps_ladder or not is_zero_approx(horizontal)):
-		is_climbing_ladder = false
+	_update_climb_state(controlled_pet, horizontal, climb_axis)
 	if dash_remaining > 0.0:
 		player_dash_step(delta, horizontal)
 	elif dash_end_lag_remaining > 0.0:
@@ -223,6 +230,12 @@ func _physics_process(delta: float) -> void:
 	elif is_climbing_ladder:
 		velocity.x = 0.0
 		velocity.y = climb_axis * climb_speed
+		if is_instance_valid(_climbing_vine):
+			var horizontal_gap := _climbing_vine.global_position.x - global_position.x
+			velocity.x = clampf(horizontal_gap / delta, -VINE_ALIGN_SPEED, VINE_ALIGN_SPEED)
+			if velocity.y < 0.0:
+				var top_y := _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET)
+				velocity.y = maxf(velocity.y, minf(0.0, (top_y - global_position.y) / delta))
 	else:
 		velocity.x = horizontal * move_speed
 		_apply_gravity(delta)
@@ -259,7 +272,14 @@ func _physics_process(delta: float) -> void:
 	elif _has_stood_on_floor and (not is_on_floor() or velocity.y < 0.0):
 		_stomp_armed = true
 	var falling_before_move := velocity.y > 0.0
+	_update_vine_passage(delta)
 	move_and_slide()
+	if is_climbing_ladder and is_instance_valid(_climbing_vine):
+		if _climbing_vine.reaches_platform() and global_position.y <= _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET) + 0.1:
+			is_climbing_ladder = false
+			_climbing_vine = null
+			velocity.y = 0.0
+			_end_vine_passage()
 	if is_on_floor():
 		if _stomp_armed and falling_before_move and giant_time_remaining > 0.0 and not is_climbing_ladder:
 			_spawn_giant_stomp()
@@ -267,6 +287,72 @@ func _physics_process(delta: float) -> void:
 		_has_stood_on_floor = true
 	_update_coop_camera(delta)
 	_update_locomotion_animation(horizontal)
+
+
+func _exit_tree() -> void:
+	_end_vine_passage()
+
+
+func _update_vine_passage(delta: float) -> void:
+	if not is_climbing_ladder or not is_instance_valid(_climbing_vine) or not _climbing_vine.reaches_platform():
+		_end_vine_passage()
+		return
+	var vine := _climbing_vine
+	var head_y := global_position.y - BODY_FEET_OFFSET
+	if is_instance_valid(_vine_passage_platform):
+		if _vine_passage_platform != vine.platform_body:
+			_end_vine_passage()
+		else:
+			if velocity.y > 0.0 and head_y > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
+				_end_vine_passage()
+			return
+
+	if velocity.y >= 0.0 or absf(global_position.x - vine.global_position.x) > VINE_PASSAGE_ALIGN_TOLERANCE:
+		return
+	if head_y + velocity.y * delta > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
+		return
+	if global_position.y + BODY_FEET_OFFSET <= vine.platform_top_y:
+		return
+
+	vine.lock_platform_contact()
+	_vine_passage_platform = vine.platform_body
+	vine_passage_requested.emit(self, vine.platform_body, vine.platform_shape_index,
+		vine.global_position.x, vine.platform_top_y)
+
+
+func _end_vine_passage() -> void:
+	var platform := _vine_passage_platform
+	_vine_passage_platform = null
+	if is_instance_valid(platform):
+		vine_passage_ended.emit(self, platform)
+
+
+func _update_climb_state(controlled_pet: Node2D, horizontal: float, climb_axis: float) -> void:
+	var available_vine: MossClimbVine
+	if is_instance_valid(controlled_pet) and controlled_pet.has_method("get_climb_vine"):
+		available_vine = controlled_pet.call("get_climb_vine") as MossClimbVine
+	var moving_sideways := not is_zero_approx(horizontal)
+	if is_instance_valid(_climbing_vine):
+		if is_climbing_ladder and available_vine == _climbing_vine and not moving_sideways \
+				and _climbing_vine.can_hold_at(global_position, BODY_FEET_OFFSET):
+			return
+		if is_climbing_ladder:
+			velocity.y = maxf(velocity.y, 0.0)
+		_climbing_vine = null
+		is_climbing_ladder = false
+
+	var overlaps_ladder := climb_detector.has_overlapping_areas()
+	if is_climbing_ladder:
+		is_climbing_ladder = overlaps_ladder and not moving_sideways
+		return
+	if moving_sideways or is_zero_approx(climb_axis):
+		return
+	if overlaps_ladder:
+		is_climbing_ladder = true
+	elif dash_remaining <= 0.0 and dash_end_lag_remaining <= 0.0 and not skill_one_active:
+		if is_instance_valid(available_vine) and available_vine.can_grab_at(global_position, BODY_FEET_OFFSET, climb_axis):
+			_climbing_vine = available_vine
+			is_climbing_ladder = true
 
 
 func _apply_gravity(delta: float) -> void:
@@ -298,6 +384,7 @@ func _activate_rainbow_effect(effect: StringName) -> void:
 	else:
 		hedgehog_time_remaining = HEDGEHOG_DURATION
 		notice_requested.emit("获得刺猬时间：20秒免伤与等额反伤；再次获得刷新时间")
+	rainbow_effect_acquired.emit(effect)
 
 
 func _update_shield_visual(delta: float) -> void:
@@ -676,6 +763,7 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
+		_end_vine_passage()
 		hedgehog_time_remaining = 0.0
 		giant_time_remaining = 0.0
 		guard_time_remaining = 0.0
