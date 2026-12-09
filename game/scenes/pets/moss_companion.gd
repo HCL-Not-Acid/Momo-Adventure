@@ -2,6 +2,7 @@ extends MossPlayer2
 ## 固定形象苔藓玩家2；旧父类保留给尚未调整的火狐使用。
 
 const ENEMY_FRAMES := preload("res://scenes/enemies/pet_moss_frames.tres")
+const MossClimbVine := preload("res://scenes/pets/moss_climb_vine.gd")
 const ROOT_TEXTURE := preload("res://assets/sprites/enemies/mossbud_root_bind_attack_01.png")
 const ROOT_CELLS: Array[Rect2] = [
 	Rect2(20, 260, 480, 230), Rect2(520, 260, 460, 230),
@@ -10,9 +11,12 @@ const ROOT_CELLS: Array[Rect2] = [
 const ROOT_BODY_CENTERS: Array[float] = [104.0, 111.0, 117.0, 117.0]
 const ROOT_VISUAL_SCALE := 0.1667
 const ROOT_FEET_Y := 207.0
+@onready var _climb_vine: MossClimbVine = $ClimbVine
+
 var growth_enabled := false
 var _hurt_remaining := 0.0
 var _attack_facing := 1
+var _holding_vine := false
 
 
 func _ready() -> void:
@@ -31,8 +35,29 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_hurt_remaining = maxf(0.0, _hurt_remaining - delta)
+	_holding_vine = not dead and is_on_floor() and _is_vine_key_held() \
+			and (_holding_vine or _action_lock <= 0.0)
 	super._physics_process(delta)
+	_holding_vine = _holding_vine and is_on_floor()
+	var excluded: Array[RID] = [get_rid()]
+	if is_instance_valid(player) and player is PhysicsBody2D:
+		excluded.append((player as PhysicsBody2D).get_rid())
+	_climb_vine.update_extension(delta, _holding_vine, collision_mask, excluded)
 	_align_sprite()
+
+
+func _is_vine_key_held() -> bool:
+	return Input.is_action_pressed("p2_skill") or Input.is_physical_key_pressed(KEY_KP_6)
+
+
+func _is_movement_locked() -> bool:
+	return _holding_vine or super._is_movement_locked()
+
+
+func get_climb_vine() -> MossClimbVine:
+	if not dead and _holding_vine and _is_vine_key_held() and _climb_vine.is_climbable():
+		return _climb_vine
+	return null
 
 
 func _get_sprite_frames() -> SpriteFrames:
@@ -80,7 +105,7 @@ func _align_sprite() -> void:
 
 
 func _try_attack() -> void:
-	if dead or _action_lock > 0.0 or _attack_cooldown > 0.0:
+	if dead or _is_movement_locked() or _attack_cooldown > 0.0:
 		return
 	_attack_facing = facing
 	_attack_cooldown = ATTACK_INTERVAL
@@ -111,6 +136,9 @@ func _update_attack_hit(delta: float) -> void:
 func _update_locomotion_animation(horizontal: float) -> void:
 	if dead or _hurt_remaining > 0.0 or _action_lock > 0.0:
 		return
+	if _holding_vine:
+		_play("idle")
+		return
 	super._update_locomotion_animation(horizontal)
 
 
@@ -137,8 +165,8 @@ func _on_defeated() -> void:
 
 
 func _try_skill() -> void:
-	if not dead:
-		notice_requested.emit("苔藓技能1尚未开放")
+	# 合作藤蔓使用物理帧中的持续按键检测。
+	pass
 
 
 func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vector2.ZERO) -> bool:

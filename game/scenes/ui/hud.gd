@@ -5,6 +5,13 @@ const HEALTH_FILL := preload("res://assets/ui/red bar.png")
 const ENERGY_FILL := preload("res://assets/ui/Blue bar.png")
 const EXP_FILL := preload("res://assets/ui/yellow bar.png")
 const ENERGY_SEGMENT_COUNT := 10
+const BUFF_ICON_GAP := 6.0
+const BUFF_TIMERS := {
+	&"hedgehog": &"hedgehog_time_remaining",
+	&"giant_stomp": &"giant_time_remaining",
+	&"whirlwind_guard": &"guard_time_remaining",
+	&"rainbow_shield": &"shield_time_remaining",
+}
 const HEALTH_IDLE_WAVE := 0.012
 const HEALTH_LIQUID_SHADER := """
 shader_type canvas_item;
@@ -27,18 +34,13 @@ void fragment() {
 @onready var player_panel: Node2D = $PlayerPanel
 @onready var pet_panel: Node2D = $PetPanel
 @onready var player_level_label: Label = $PlayerPanel/LevelLabel
-@onready var hedgehog_icon: TextureRect = $PlayerPanel/HedgehogBuff
-@onready var hedgehog_time_label: Label = $PlayerPanel/HedgehogBuff/TimeLabel
-var _hedgehog_display_seconds := -1
-@onready var giant_icon: TextureRect = $PlayerPanel/GiantStompBuff
-@onready var giant_time_label: Label = $PlayerPanel/GiantStompBuff/TimeLabel
-var _giant_display_seconds := -1
-@onready var guard_icon: TextureRect = $PlayerPanel/WhirlwindGuardBuff
-@onready var guard_time_label: Label = $PlayerPanel/WhirlwindGuardBuff/TimeLabel
-var _guard_display_seconds := -1
-@onready var shield_icon: TextureRect = $PlayerPanel/RainbowShieldBuff
-@onready var shield_time_label: Label = $PlayerPanel/RainbowShieldBuff/TimeLabel
-var _shield_display_seconds := -1
+@onready var _buff_icons: Dictionary = {
+	&"hedgehog": $PlayerPanel/HedgehogBuff,
+	&"giant_stomp": $PlayerPanel/GiantStompBuff,
+	&"whirlwind_guard": $PlayerPanel/WhirlwindGuardBuff,
+	&"rainbow_shield": $PlayerPanel/RainbowShieldBuff,
+}
+@onready var _buff_row_start: Vector2 = $PlayerPanel/HedgehogBuff.position
 
 var player_bars: Dictionary
 var pet_bars: Dictionary
@@ -46,6 +48,7 @@ var _player: Node
 var _pet_manager: Node
 var _health_fills: Array[Dictionary] = []
 var _wave_phase := 0.0
+var _active_buff_order: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -53,14 +56,12 @@ func _ready() -> void:
 	pet_bars = _create_status_panel(pet_panel)
 	_health_fills = [player_bars["health"], pet_bars["health"]]
 	pet_panel.hide()
+	_update_buff_status()
 	call_deferred("_bind_existing_player")
 
 
 func _process(delta: float) -> void:
-	_update_hedgehog_status()
-	_update_giant_status()
-	_update_guard_status()
-	_update_shield_status()
+	_update_buff_status()
 	_wave_phase += delta * 13.0
 	for health_data in _health_fills:
 		var bar: TextureRect = health_data["node"]
@@ -137,34 +138,49 @@ func _bind_existing_player() -> void:
 func bind_player(player: Node) -> void:
 	if not is_instance_valid(player) or _player == player:
 		return
+	if is_instance_valid(_player) and _player.is_connected("rainbow_effect_acquired", _on_rainbow_effect_acquired):
+		_player.disconnect("rainbow_effect_acquired", _on_rainbow_effect_acquired)
+	_active_buff_order.clear()
 	_player = player
 	_connect_if_available(player, "health_changed", _update_player_health)
 	_connect_if_available(player, "stamina_changed", _update_player_energy)
 	_connect_if_available(player, "inventory_changed", _on_inventory_changed)
 	_connect_if_available(player, "level_changed", _on_level_changed)
+	_connect_if_available(player, "rainbow_effect_acquired", _on_rainbow_effect_acquired)
 	_set_health_immediately(player_bars["health"], int(player.get("health")), int(player.get("max_health")))
 	_update_player_energy(float(player.get("stamina")), 100.0)
 	if player.has_method("get_level_info"):
 		var info: Dictionary = player.call("get_level_info")
 		_on_level_changed(int(info["level"]), int(info["xp"]), int(info["required"]))
 	_bind_pet_manager(player)
-	_update_hedgehog_status()
-	_update_giant_status()
-	_update_guard_status()
-	_update_shield_status()
+	_update_buff_status()
 
 
-func _update_hedgehog_status() -> void:
-	var remaining := 0.0
-	if is_instance_valid(_player) and not _player.is_queued_for_deletion():
-		remaining = float(_player.get("hedgehog_time_remaining"))
-	hedgehog_icon.visible = remaining > 0.0
-	var seconds := ceili(remaining)
-	if seconds == _hedgehog_display_seconds:
-		return
-	_hedgehog_display_seconds = seconds
-	hedgehog_time_label.text = "%ds" % seconds
-	hedgehog_icon.tooltip_text = "刺猬时间\n免疫伤害和受击打断；敌人攻击命中时，将本次伤害等额反弹给攻击者。\n沿用0.8秒受击保护间隔；无有效攻击来源时只免伤。\n剩余：%d秒；再次拾取刷新至20秒。" % seconds
+func _on_rainbow_effect_acquired(_effect: StringName) -> void:
+	_update_buff_status()
+
+
+func _update_buff_status() -> void:
+	var has_player := is_instance_valid(_player) and not _player.is_queued_for_deletion()
+	for effect: StringName in BUFF_TIMERS:
+		var icon: TextureRect = _buff_icons[effect]
+		var remaining := float(_player.get(BUFF_TIMERS[effect])) if has_player else 0.0
+		icon.visible = remaining > 0.0
+		if not icon.visible:
+			_active_buff_order.erase(effect)
+			continue
+		if not _active_buff_order.has(effect):
+			_active_buff_order.append(effect)
+		var time_label: Label = icon.get_node("TimeLabel")
+		var countdown := "%ds" % ceili(remaining)
+		if time_label.text != countdown:
+			time_label.text = countdown
+
+	var next_position := _buff_row_start
+	for effect in _active_buff_order:
+		var icon: TextureRect = _buff_icons[effect]
+		icon.position = next_position
+		next_position.x += icon.size.x + BUFF_ICON_GAP
 
 
 func _connect_if_available(target: Node, signal_name: StringName, callback: Callable) -> void:
@@ -172,48 +188,9 @@ func _connect_if_available(target: Node, signal_name: StringName, callback: Call
 		target.connect(signal_name, callback)
 
 
-func _update_giant_status() -> void:
-	var remaining := 0.0
-	if is_instance_valid(_player) and not _player.is_queued_for_deletion():
-		remaining = float(_player.get("giant_time_remaining"))
-	giant_icon.visible = remaining > 0.0
-	var seconds := ceili(remaining)
-	if seconds == _giant_display_seconds:
-		return
-	_giant_display_seconds = seconds
-	giant_time_label.text = "%ds" % seconds
-	giant_icon.tooltip_text = "巨人踩踏\n人物视觉放大2倍，移动动画每两帧一次及跳跃/跳下落地均产生冲击波。\n左右各100单位，同层地面敌人每波15伤害；站立不触发，不穿墙。\n剩余%d秒，再次获得刷新至20秒。" % seconds
-
-
 func _set_bar(bar: TextureProgressBar, current: float, maximum: float) -> void:
 	bar.max_value = maxf(1.0, maximum)
 	bar.value = clampf(current, 0.0, bar.max_value)
-
-
-func _update_guard_status() -> void:
-	var remaining := 0.0
-	if is_instance_valid(_player) and not _player.is_queued_for_deletion():
-		remaining = float(_player.get("guard_time_remaining"))
-	guard_icon.visible = remaining > 0.0
-	var seconds := ceili(remaining)
-	if seconds == _guard_display_seconds:
-		return
-	_guard_display_seconds = seconds
-	guard_time_label.text = "%ds" % seconds
-	guard_icon.tooltip_text = "旋风护卫\n两把光剑自动环绕，实际接触敌人造成6伤害；同一敌人每0.5秒最多一次。\n约1.2秒转一圈，不穿墙；剩余%d秒，再次获得刷新至20秒。" % seconds
-
-
-func _update_shield_status() -> void:
-	var remaining := 0.0
-	if is_instance_valid(_player) and not _player.is_queued_for_deletion():
-		remaining = float(_player.get("shield_time_remaining"))
-	shield_icon.visible = remaining > 0.0
-	var seconds := ceili(remaining)
-	if seconds == _shield_display_seconds:
-		return
-	_shield_display_seconds = seconds
-	shield_time_label.text = "%ds" % seconds
-	shield_icon.tooltip_text = "彩虹护盾\n免疫伤害和受击打断，不单独反伤。受到有效攻击时光晕变亮，最后3秒闪烁。\n与刺猬时间共存时仍等额反伤；剩余%d秒，再次获得刷新至20秒。" % seconds
 
 
 func _set_energy(bar: TextureProgressBar, current: float, maximum: float) -> void:
