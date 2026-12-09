@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/player/whirlwind_guard.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/whirlwind_guard_dagger.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="BladeShape"]
+size = Vector2(28, 8)
+
+[node name="WhirlwindGuard" type="Node2D"]
+visible = false
+position = Vector2(0, -8)
+script = ExtResource("1")
+
+[node name="SwordA" type="Area2D" parent="."]
+position = Vector2(60, 0)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="Sprite2D" type="Sprite2D" parent="SwordA"]
+texture_filter = 1
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SwordA"]
+shape = SubResource("BladeShape")
+
+[node name="SwordB" type="Area2D" parent="."]
+position = Vector2(-60, 0)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="Sprite2D" type="Sprite2D" parent="SwordB"]
+texture_filter = 1
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SwordB"]
+shape = SubResource("BladeShape")
