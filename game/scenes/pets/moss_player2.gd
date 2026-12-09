@@ -380,8 +380,12 @@ func take_damage(amount: int) -> bool:
 	_update_resource_bars()
 	if health <= 0:
 		dead = true
-		died.emit()
+		_on_defeated()
 	return true
+
+
+func _on_defeated() -> void:
+	died.emit()
 
 
 func heal(amount: int) -> int:

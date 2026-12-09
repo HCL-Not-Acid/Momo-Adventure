@@ -1,0 +1,54 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scenes/player/giant_stomp_wave.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/giant_stomp_wave.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="Frame0"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame1"]
+atlas = ExtResource("2")
+region = Rect2(192, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame2"]
+atlas = ExtResource("2")
+region = Rect2(384, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame3"]
+atlas = ExtResource("2")
+region = Rect2(576, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame4"]
+atlas = ExtResource("2")
+region = Rect2(768, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame5"]
+atlas = ExtResource("2")
+region = Rect2(960, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame6"]
+atlas = ExtResource("2")
+region = Rect2(1152, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Frame7"]
+atlas = ExtResource("2")
+region = Rect2(1344, 0, 192, 128)
+filter_clip = true
+
+[sub_resource type="SpriteFrames" id="Frames"]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Frame0")}, {"duration": 1.0, "texture": SubResource("Frame1")}, {"duration": 1.0, "texture": SubResource("Frame2")}, {"duration": 1.0, "texture": SubResource("Frame3")}, {"duration": 1.0, "texture": SubResource("Frame4")}, {"duration": 1.0, "texture": SubResource("Frame5")}, {"duration": 1.0, "texture": SubResource("Frame6")}, {"duration": 1.0, "texture": SubResource("Frame7")} ], "loop": false, "name": &"stomp", "speed": 20.0}]
+[node name="GiantStompWave" type="Node2D"]
+script = ExtResource("1")
+[node name="WaveSprite" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -36.36)
+scale = Vector2(1.13636, 1.13636)
+sprite_frames = SubResource("Frames")
+animation = &"stomp"
