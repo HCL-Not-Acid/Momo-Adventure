@@ -92,15 +92,20 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		State.IDLE:
-			if p != null and _cooldown_left <= 0.0:
+			# 玩家/灵宠不在同一平台：固定炮台保持待机，不锁定不投掷
+			if p != null and _cooldown_left <= 0.0 \
+					and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
 				var d := global_position.distance_to(p.global_position)
 				if d <= detect_range:
 					_enter_windup()
 		State.WINDUP:
 			_state_timer += delta
 			if _state_timer >= windup_time:
-				_throw_ball(p)
-				_enter_recover()
+				if p != null and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+					_throw_ball(p)
+					_enter_recover()
+				else:
+					_enter_idle()
 		State.RECOVER:
 			_state_timer += delta
 			if _state_timer >= recover_time:
@@ -153,7 +158,11 @@ func _throw_ball(p: Node2D) -> void:
 	_show_frame("attack", 2)
 	sprite.modulate = Color.WHITE
 	var foot := p.global_position + Vector2(0, _foot_offset_of(p))
-	var ground_y := _ground_y_at(foot.x, foot.y - 60.0, p)
+	# 新关卡地形是 TileMapLayer，collider 不再是 StaticBody2D；旧 _ground_y_at 会把
+	# 命中当无效返回 NAN，导致每次投掷都取消。统一走 EnemySlope 的地形探测。
+	var from_y := foot.y - 60.0
+	var ground_y := EnemySlope.ground_y(self, foot.x, from_y,
+			from_y + GROUND_PROBE_DOWN, FLOOR_MASK)
 	if is_nan(ground_y):
 		# 玩家站在坑/悬空处，下方没有可落地的地形：本次不投，直接进后摇（避免毒圈悬空）
 		print("[苔蔓投手 %s] 落点下方 800px 内没有地面，本次投掷取消" % name)
@@ -213,33 +222,6 @@ func _die() -> void:
 	queue_free()
 
 # --- 工具 ---
-## 在 x 处从上往下打射线找地面 y（找不到返回 NAN：坑里/悬空处不投掷）
-## 注意：地形 layer 2，玩家在 layer 1，mask=3 会把玩家自己也打中
-##（射线从玩家头顶上方掠过），所以必须把目标玩家的 RID 排除掉，
-## 遇到非地形碰撞体就把它加进排除列表继续往下打，直到打到 StaticBody2D。
-func _ground_y_at(x: float, from_y: float, target: Node2D = null) -> float:
-	var space := get_world_2d().direct_space_state
-	var exclude: Array[RID] = [get_rid()]
-	if target is CollisionObject2D:
-		exclude.append((target as CollisionObject2D).get_rid())
-	var from := Vector2(x, from_y)
-	var to := Vector2(x, from_y + GROUND_PROBE_DOWN)
-	for _i in 4:
-		var query := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
-		query.exclude = exclude
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			return NAN
-		var col = hit.get("collider")
-		if col is StaticBody2D:
-			return (hit["position"] as Vector2).y
-		# 打到玩家/敌人等非地形物体：跳过它继续往地面打
-		if col is CollisionObject2D:
-			exclude.append((col as CollisionObject2D).get_rid())
-		else:
-			return NAN
-	return NAN
-
 func _face_towards(x: float) -> void:
 	var dir := signf(x - global_position.x)
 	if dir != 0.0:

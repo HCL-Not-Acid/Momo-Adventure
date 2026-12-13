@@ -1,5 +1,5 @@
 extends Node2D
-## 新建的整合验收场景：原样实例化森林关卡、正式玩家和孢子菇。
+## 新建的整合验收场景：原样实例化森林关卡、正式玩家和各类敌人。
 ## 不修改主场景、关卡源文件或原有测试场景。
 
 const FOREST_SCENE := preload("res://scenes/forest_level/new_forest.tscn")
@@ -24,6 +24,8 @@ var integration_camera: Camera2D
 var enemy: SporeEnemy
 var slime: SlimeEnemy
 var pet_moss: PetMossEnemy
+var boar: BoarEnemy
+var vine: VineLobberEnemy
 var drop_spawner: Node2D
 var game_hud: Control
 
@@ -182,6 +184,24 @@ func _start_test() -> void:
 	pet_moss.drop_requested.connect(drop_spawner.spawn)
 	add_child(pet_moss)
 
+	# 野猪与藤蔓投手也在靠前位置各固定放一只，方便开局直接验收这两种敌人。
+	var boar_x := 1120.0
+	var boar_y := _probe_top_ground_y(boar_x)
+	if not is_nan(boar_y):
+		boar = BOAR_SCENE.instantiate() as BoarEnemy
+		boar.name = "BoarEnemy"
+		boar.position = Vector2(boar_x, boar_y - 24.0) # 野猪碰撞体 48x48，脚底 = 节点 y + 24
+		boar.drop_requested.connect(drop_spawner.spawn)
+		add_child(boar)
+	var vine_x := 2080.0
+	var vine_y := _probe_top_ground_y(vine_x)
+	if not is_nan(vine_y):
+		vine = VINE_SCENE.instantiate() as VineLobberEnemy
+		vine.name = "VineLobberEnemy"
+		vine.position = Vector2(vine_x, vine_y - 24.0) # 投手碰撞体 48x48，脚底 = 节点 y + 24
+		vine.drop_requested.connect(drop_spawner.spawn)
+		add_child(vine)
+
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
 	var level_info: Dictionary = player.call("get_level_info")
@@ -201,25 +221,41 @@ func _process(_delta: float) -> void:
 
 
 ## 在整张地图的地面段上随机撒怪，四种小怪按 i%4 轮换均匀分布。
+## 新关卡地面由 TileMapLayer（Sprite/Floor、Ground 等）生成，没有旧版的 Floors
+## 分组节点；改为等距竖直射线采样连续可站立地面段，再按段撒怪。
 func _spawn_random_enemies() -> void:
-	var floors := find_child("Floors", true, false)
-	if floors == null:
-		return
-	# 合并后关卡把地面段写成 Floors/F*、J* 分组（Node2D + StaticBody2D），
-	# 这里按碰撞形状几何收集每个分组的可站立矩形，跳过窄条和竖直墙柱。
-	var spans: Array[Rect2] = []
-	for child in floors.get_children():
-		var rect := _merged_shape_rect(child)
-		if rect.size.x < 120.0 or rect.size.y > 48.0:
-			continue
-		spans.append(rect)
-	if spans.is_empty():
+	const STEP := 80.0
+	const LEFT := 160.0
+	const RIGHT := 9440.0
+	var spans: Array[Dictionary] = []
+	var last_x := NAN
+	var last_y := NAN
+	var sample_x := LEFT
+	while sample_x <= RIGHT:
+		var y := _probe_top_ground_y(sample_x)
+		if not is_nan(y) and (is_nan(last_y) or absf(y - last_y) <= 48.0):
+			if spans.is_empty() or is_nan(last_x):
+				spans.append({"x0": sample_x, "x1": sample_x})
+			else:
+				var seg: Dictionary = spans[spans.size() - 1]
+				seg["x1"] = sample_x
+		elif not is_nan(y):
+			spans.append({"x0": sample_x, "x1": sample_x})
+		last_x = sample_x
+		last_y = y
+		sample_x += STEP
+	# 太短的段（窄平台、断崖边）不放怪
+	var segments: Array[Dictionary] = []
+	for seg in spans:
+		if float(seg["x1"]) - float(seg["x0"]) >= 120.0:
+			segments.append(seg)
+	if segments.is_empty():
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	# 随机打乱地面段顺序，避免每次测试的敌人分布完全相同。
 	var order: Array[int] = []
-	for i in spans.size():
+	for i in segments.size():
 		order.append(i)
 	for i in range(order.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -235,6 +271,10 @@ func _spawn_random_enemies() -> void:
 		placed.append(slime.global_position + Vector2(0.0, 16.0))
 	if is_instance_valid(pet_moss):
 		placed.append(pet_moss.global_position + Vector2(0.0, 16.0))
+	if is_instance_valid(boar):
+		placed.append(boar.global_position + Vector2(0.0, 24.0))
+	if is_instance_valid(vine):
+		placed.append(vine.global_position + Vector2(0.0, 24.0))
 	var spawn_x := player.global_position.x if is_instance_valid(player) else 0.0
 	# 遍历所有可站立地面段，优先让每段至少有一只；长地面段可再补一只，最多 24 只。
 	# 类型按孢子菇/史莱姆/野猪/投手轮换。苔藓敌人仅由 _start_test() 固定生成一次。
@@ -243,24 +283,28 @@ func _spawn_random_enemies() -> void:
 	for si in order:
 		if placed_count >= RANDOM_ENEMY_MAX_COUNT:
 			break
-		var span: Rect2 = spans[si]
+		var seg: Dictionary = segments[si]
+		var x0: float = float(seg["x0"]) + 40.0
+		var x1: float = float(seg["x1"]) - 40.0
+		if x1 <= x0:
+			continue
 		# 出生点所在地面留作安全区，其余地图区域都参与刷怪。
-		if span.position.x <= spawn_x and spawn_x <= span.end.x:
+		if x0 <= spawn_x and spawn_x <= x1:
 			continue
 		var segment_count := RANDOM_ENEMIES_PER_SEGMENT
-		if span.size.x >= 560.0:
+		if x1 - x0 >= 560.0:
 			segment_count += 1
 		for _slot in segment_count:
 			if placed_count >= RANDOM_ENEMY_MAX_COUNT:
 				break
 			var spawned := false
 			for _attempt in 40:
-				var x := rng.randf_range(span.position.x + 40.0, span.end.x - 40.0)
-				var ground_y := _probe_ground_y(x, span.position.y)
-				if is_nan(ground_y) or _has_enemy_near(placed, x, ground_y):
+				var px := rng.randf_range(x0, x1)
+				var ground_y := _probe_top_ground_y(px)
+				if is_nan(ground_y) or _has_enemy_near(placed, px, ground_y):
 					continue
 				_random_enemy_serial += 1
-				var node := _spawn_random_enemy(x, ground_y, type_cursor)
+				var node := _spawn_random_enemy(px, ground_y, type_cursor)
 				var landed := false
 				for _i in 12:
 					await get_tree().physics_frame
@@ -273,7 +317,7 @@ func _spawn_random_enemies() -> void:
 					if is_instance_valid(node):
 						node.queue_free()
 					continue
-				placed.append(Vector2(x, ground_y))
+				placed.append(Vector2(px, ground_y))
 				type_cursor += 1
 				placed_count += 1
 				spawned = true
@@ -290,7 +334,7 @@ func _spawn_ice_enemies() -> void:
 	var spots: Array[float] = []
 	# 靠前位置各放一只：先雪鸟、后霜角鹿
 	for front_x in [520.0, 820.0]:
-		var front_y := _probe_ground_y_for_ice(front_x)
+		var front_y := _probe_top_ground_y(front_x)
 		if is_nan(front_y):
 			continue
 		_spawn_one_ice_enemy(front_x, front_y, front_x == 520.0)
@@ -306,7 +350,7 @@ func _spawn_ice_enemies() -> void:
 					break
 			if too_close:
 				continue
-			var ground_y := _probe_ground_y_for_ice(x)
+			var ground_y := _probe_top_ground_y(x)
 			if is_nan(ground_y):
 				continue
 			_spawn_one_ice_enemy(x, ground_y, i % 2 == 0)
@@ -314,8 +358,8 @@ func _spawn_ice_enemies() -> void:
 			break
 
 
-## 长射线找地面：新关卡是 TileMapLayer，没有 Floors 分组，单独用射线取落点。
-func _probe_ground_y_for_ice(x: float) -> float:
+## 长射线找地面：新关卡地面是 TileMapLayer，没有 Floors 分组，刷怪和冰雪敌人共用此探针。
+func _probe_top_ground_y(x: float) -> float:
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(
 		Vector2(x, -600.0), Vector2(x, 900.0), 3)
@@ -353,46 +397,6 @@ func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
 			return true
 	return false
 
-
-## 合并一个地面分组下所有碰撞形状的全局矩形（无旋转假设，与关卡写法一致）。
-func _merged_shape_rect(group: Node) -> Rect2:
-	var combined := Rect2()
-	var found := false
-	for shape_node in group.find_children("*", "CollisionShape2D", true, false):
-		var cs := shape_node as CollisionShape2D
-		if cs == null or cs.shape == null:
-			continue
-		var size := Vector2.ZERO
-		if cs.shape is RectangleShape2D:
-			size = (cs.shape as RectangleShape2D).size
-		elif cs.shape is CapsuleShape2D:
-			var capsule := cs.shape as CapsuleShape2D
-			size = Vector2(capsule.radius * 2.0, capsule.height)
-		elif cs.shape is CircleShape2D:
-			var circle := cs.shape as CircleShape2D
-			size = Vector2.ONE * circle.radius * 2.0
-		if size == Vector2.ZERO:
-			continue
-		size *= cs.global_scale
-		var rect := Rect2(cs.global_position - size * 0.5, size)
-		combined = rect if not found else combined.merge(rect)
-		found = true
-	return combined
-
-
-## 从地面段表面向下打一条射线，返回真实碰撞面高度；没有地形时返回 NAN。
-## 射程放宽到 240：部分分组的外接矩形顶面高于实际站立面（组内含内嵌几何），短射线会探空。
-func _probe_ground_y(x: float, surface_y: float) -> float:
-	var space := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(x, surface_y - 16.0), Vector2(x, surface_y + 240.0), 3)
-	query.collide_with_areas = false
-	if is_instance_valid(player):
-		query.exclude = [player.get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return NAN
-	return float(hit["position"].y)
 
 
 ## 按类型撒怪：0 孢子菇 / 1 史莱姆 / 2 棘背野猪 / 3 苔蔓投手，脚底统一贴合真实地面。
@@ -600,6 +604,8 @@ func _restart_test() -> void:
 	enemy = null
 	slime = null
 	pet_moss = null
+	boar = null
+	vine = null
 	drop_spawner = null
 	game_hud = null
 	call_deferred("_start_test")

@@ -53,6 +53,8 @@ const EDGE_PROBE_X := 20.0
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形）
 const PLATFORM_TOLERANCE := 16.0
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起或站在斜坡上也要追
+const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
 
 enum State { IDLE, WINDUP, LEAP, RECOVER, HURT, DEATH }
 
@@ -129,7 +131,7 @@ func _physics_process(delta: float) -> void:
 			_turn_timer = patrol_pause
 			velocity.x = 0.0
 		else:
-			velocity.x = _patrol_dir * patrol_speed
+			velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
 		_facing = _patrol_dir
 
 	sprite.flip_h = _facing < 0.0
@@ -346,11 +348,15 @@ func _update_chase_state(p: Node2D, d: float) -> void:
 	if p == null or d > aggro_range:
 		_chasing = false
 		return
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+		_chasing = false
+		return
 	var dy := _foot_y(p) - _self_foot_y()
 	if _chasing:
-		_chasing = dy <= PLATFORM_TOLERANCE
+		_chasing = dy <= CHASE_KEEP_HEIGHT
 	else:
-		_chasing = absf(dy) <= PLATFORM_TOLERANCE
+		_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
 
 ## 自己的脚底世界 y
 func _self_foot_y() -> float:

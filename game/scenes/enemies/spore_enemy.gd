@@ -43,7 +43,9 @@ const EDGE_PROBE_DOWN := 20.0  # 从脚底上方 2px 往下探多深（别探太
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形），结果再按 StaticBody2D 过滤
 const PLATFORM_TOLERANCE := 16.0  # 玩家脚底与蘑菇脚底高度差在这个范围内算"同一平台"
 # --- 防"左右横跳"（坡↔平地交界/玩家静止时）---
-const CHASE_KEEP_TOLERANCE := 34.0  # 已进入追击后的滞回范围：比进入阈值宽，避免上下坡高度变化时反复切巡逻/追击
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起(约60px)或站在斜坡上时脚底高差也能追，不再要求脚底齐平
+const CHASE_KEEP_TOLERANCE := 200.0  # 已进入追击后的滞回范围：跳起/上坡瞬间不脱追
+const FLAT_SLOPE_ANGLE := 0.22       # 约 12.6° 以内视为平地：陡坡只走不打，缓坡/平地才开火
 const FACE_DEADZONE := 8.0          # 玩家与自身 x 差小于这个值时保持原朝向，杜绝 dx≈0 抖动导致每帧翻面
 const EDGE_CONFIRM_FRAMES := 3      # 连续几帧"前方无地面"才折返：瓦片接缝/坡脚凸角的单帧误报不算
 const WALL_CONFIRM_FRAMES := 10     # 单纯撞墙（有地面）要连续这么多帧才折返，避免坡脚磕一下就掉头
@@ -155,22 +157,27 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 		else:
 			moving = true
-			velocity.x = _patrol_dir * patrol_speed
+			velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
 		_facing = _patrol_dir
 		sprite.flip_h = _facing < 0.0
 
 	match state:
 		State.IDLE:
 			_state_timer += delta
-			if p != null:
+			# 斜坡上只移动不开火；下了坡、根节点转回水平才进入蓄力
+			if p != null and _chasing and _on_flat_ground():
 				var d2 := global_position.distance_to(p.global_position)
 				if d2 <= detect_range and _cooldown_left <= 0.0:
 					_enter_windup()
 		State.WINDUP:
 			_state_timer += delta
 			if _state_timer >= windup_time:
-				_fire_bullet()
-				_enter_recover()
+				if _chasing and _on_flat_ground():
+					_fire_bullet()
+					_enter_recover()
+				else:
+					# 蓄力途中走上斜坡：取消这次射击，等到了平地再重新起手
+					_enter_idle()
 		State.RECOVER:
 			_state_timer += delta
 			if _state_timer >= recover_time:
@@ -369,19 +376,24 @@ func _advance_anim(delta: float) -> void:
 func _has_floor_ahead(dir: float) -> bool:
 	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
-## 是否进入"追击"：只有玩家站在同一平台上才追；玩家掉下去或在对面平台就回到巡逻
+## 是否站在平地：根节点已由 EnemySlope.align 转到坡角，角度接近 0 且着地才算平地
+func _on_flat_ground() -> bool:
+	return is_on_floor() and absf(rotation) <= FLAT_SLOPE_ANGLE
+
+## 是否进入"追击"：玩家在仇恨范围内且高度差够得着就追；玩家掉到很远的下层才回巡逻
 ## 坡↔平地交界处脚底高度会缓慢渐变，dy 在阈值附近抖动时会每帧切换模式 → 左右横跳。
 ## 所以模式切换必须连续 CHASE_CONFIRM_FRAMES 帧成立才生效。
 func _update_chase_state(p: Node2D, d: float) -> void:
 	var want := false
-	if p != null and d <= aggro_range:
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if p != null and d <= aggro_range and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
 		var dy := _foot_y(p) - _self_foot_y()  # 玩家脚底 相对 蘑菇脚底
 		if _chasing:
 			# 已经追着：滞回范围比进入阈值宽，玩家跳起来/下坡仍保持追击
 			want = dy <= CHASE_KEEP_TOLERANCE
 		else:
-			# 玩家跳到同一平台（脚底高度差不多）才开始追
-			want = absf(dy) <= PLATFORM_TOLERANCE
+			# 玩家进入追击范围且高度差够得着就追（跳跃/斜坡不再被当成"不同平台"）
+			want = absf(dy) <= CHASE_HEIGHT_RANGE
 	if want != _chase_want:
 		_chase_want = want
 		_chase_confirm = 0

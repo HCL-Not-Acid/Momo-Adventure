@@ -312,7 +312,8 @@ func _physics_process(delta: float) -> void:
 			_play_anim("idle")
 			# 见到玩家之前（未进入警觉距离）只原地待机，不走来走去也不出招
 			if not _aggro:
-				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance:
+				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance \
+						and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0):
 					_aggro = true
 					print("[苔林遗迹守卫 %s] 撞见玩家，开始追击" % name)
 					_enter_chase()
