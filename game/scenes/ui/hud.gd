@@ -5,6 +5,13 @@ const HEALTH_FILL := preload("res://assets/ui/red bar.png")
 const ENERGY_FILL := preload("res://assets/ui/Blue bar.png")
 const EXP_FILL := preload("res://assets/ui/yellow bar.png")
 const ENERGY_SEGMENT_COUNT := 10
+const BUFF_ICON_GAP := 6.0
+const BUFF_TIMERS := {
+	&"hedgehog": &"hedgehog_time_remaining",
+	&"giant_stomp": &"giant_time_remaining",
+	&"whirlwind_guard": &"guard_time_remaining",
+	&"rainbow_shield": &"shield_time_remaining",
+}
 const HEALTH_IDLE_WAVE := 0.012
 const HEALTH_LIQUID_SHADER := """
 shader_type canvas_item;
@@ -26,6 +33,14 @@ void fragment() {
 
 @onready var player_panel: Node2D = $PlayerPanel
 @onready var pet_panel: Node2D = $PetPanel
+@onready var player_level_label: Label = $PlayerPanel/LevelLabel
+@onready var _buff_icons: Dictionary = {
+	&"hedgehog": $PlayerPanel/HedgehogBuff,
+	&"giant_stomp": $PlayerPanel/GiantStompBuff,
+	&"whirlwind_guard": $PlayerPanel/WhirlwindGuardBuff,
+	&"rainbow_shield": $PlayerPanel/RainbowShieldBuff,
+}
+@onready var _buff_row_start: Vector2 = $PlayerPanel/HedgehogBuff.position
 
 var player_bars: Dictionary
 var pet_bars: Dictionary
@@ -33,6 +48,7 @@ var _player: Node
 var _pet_manager: Node
 var _health_fills: Array[Dictionary] = []
 var _wave_phase := 0.0
+var _active_buff_order: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -40,10 +56,12 @@ func _ready() -> void:
 	pet_bars = _create_status_panel(pet_panel)
 	_health_fills = [player_bars["health"], pet_bars["health"]]
 	pet_panel.hide()
+	_update_buff_status()
 	call_deferred("_bind_existing_player")
 
 
 func _process(delta: float) -> void:
+	_update_buff_status()
 	_wave_phase += delta * 13.0
 	for health_data in _health_fills:
 		var bar: TextureRect = health_data["node"]
@@ -120,17 +138,49 @@ func _bind_existing_player() -> void:
 func bind_player(player: Node) -> void:
 	if not is_instance_valid(player) or _player == player:
 		return
+	if is_instance_valid(_player) and _player.is_connected("rainbow_effect_acquired", _on_rainbow_effect_acquired):
+		_player.disconnect("rainbow_effect_acquired", _on_rainbow_effect_acquired)
+	_active_buff_order.clear()
 	_player = player
 	_connect_if_available(player, "health_changed", _update_player_health)
 	_connect_if_available(player, "stamina_changed", _update_player_energy)
 	_connect_if_available(player, "inventory_changed", _on_inventory_changed)
 	_connect_if_available(player, "level_changed", _on_level_changed)
+	_connect_if_available(player, "rainbow_effect_acquired", _on_rainbow_effect_acquired)
 	_set_health_immediately(player_bars["health"], int(player.get("health")), int(player.get("max_health")))
 	_update_player_energy(float(player.get("stamina")), 100.0)
 	if player.has_method("get_level_info"):
 		var info: Dictionary = player.call("get_level_info")
 		_on_level_changed(int(info["level"]), int(info["xp"]), int(info["required"]))
 	_bind_pet_manager(player)
+	_update_buff_status()
+
+
+func _on_rainbow_effect_acquired(_effect: StringName) -> void:
+	_update_buff_status()
+
+
+func _update_buff_status() -> void:
+	var has_player := is_instance_valid(_player) and not _player.is_queued_for_deletion()
+	for effect: StringName in BUFF_TIMERS:
+		var icon: TextureRect = _buff_icons[effect]
+		var remaining := float(_player.get(BUFF_TIMERS[effect])) if has_player else 0.0
+		icon.visible = remaining > 0.0
+		if not icon.visible:
+			_active_buff_order.erase(effect)
+			continue
+		if not _active_buff_order.has(effect):
+			_active_buff_order.append(effect)
+		var time_label: Label = icon.get_node("TimeLabel")
+		var countdown := "%ds" % ceili(remaining)
+		if time_label.text != countdown:
+			time_label.text = countdown
+
+	var next_position := _buff_row_start
+	for effect in _active_buff_order:
+		var icon: TextureRect = _buff_icons[effect]
+		icon.position = next_position
+		next_position.x += icon.size.x + BUFF_ICON_GAP
 
 
 func _connect_if_available(target: Node, signal_name: StringName, callback: Callable) -> void:
@@ -165,7 +215,8 @@ func _on_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
 	_set_bar(player_bars["exp"], xp, required)
 
 
-func _on_level_changed(_level: int, xp: int, required: int) -> void:
+func _on_level_changed(level: int, xp: int, required: int) -> void:
+	player_level_label.text = "Lv.%d" % level
 	_set_bar(player_bars["exp"], xp, required if required > 0 else 1)
 
 

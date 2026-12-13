@@ -1,16 +1,17 @@
 [gd_scene format=3 uid="uid://crsgruifda0km"]
 
 [ext_resource type="Script" uid="uid://5qvuhel1ypf0" path="res://scenes/ui/hud.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://emts7t5nvn20" path="res://assets/sprites/player/hud_buff_hedgehog.png" id="2_hedgehog"]
+[ext_resource type="Texture2D" uid="uid://wgduolck4dcc" path="res://assets/sprites/player/hud_buff_giant_stomp.png" id="3_giant"]
+[ext_resource type="Texture2D" uid="uid://dmki36os751b8" path="res://assets/sprites/player/hud_buff_whirlwind_guard.png" id="4_guard"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/player/hud_buff_rainbow_shield.png" id="5_shield"]
 
 [node name="HUD" type="Control" unique_id=833331823]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 1.0
-offset_top = 1.0
-offset_right = 1.0
-offset_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -18,9 +19,116 @@ script = ExtResource("1_script")
 
 [node name="PlayerPanel" type="Node2D" parent="." unique_id=1827940562]
 position = Vector2(12, 12)
-scale = Vector2(1, 1)
+
+[node name="LevelLabel" type="Label" parent="PlayerPanel" unique_id=1305126627]
+z_index = 3
+offset_left = 64.0
+offset_top = 20.0
+offset_right = 112.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "Lv.1"
+
+[node name="HedgehogBuff" type="TextureRect" parent="PlayerPanel" unique_id=1187005627]
+z_index = 3
+texture_filter = 1
+offset_left = 5.0
+offset_top = 65.0
+offset_right = 23.0
+offset_bottom = 83.0
+mouse_filter = 2
+texture = ExtResource("2_hedgehog")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimeLabel" type="Label" parent="PlayerPanel/HedgehogBuff" unique_id=270845610]
+layout_mode = 0
+offset_top = 19.0
+offset_right = 18.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 6
+text = "20s"
+horizontal_alignment = 1
+
+[node name="GiantStompBuff" type="TextureRect" parent="PlayerPanel" unique_id=388583684]
+z_index = 3
+texture_filter = 1
+offset_left = 29.0
+offset_top = 65.0
+offset_right = 47.0
+offset_bottom = 83.0
+mouse_filter = 2
+texture = ExtResource("3_giant")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimeLabel" type="Label" parent="PlayerPanel/GiantStompBuff" unique_id=1532596673]
+layout_mode = 0
+offset_top = 19.0
+offset_right = 18.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 6
+text = "20s"
+horizontal_alignment = 1
+
+[node name="WhirlwindGuardBuff" type="TextureRect" parent="PlayerPanel" unique_id=980156831]
+visible = false
+z_index = 3
+texture_filter = 1
+offset_left = 53.0
+offset_top = 65.0
+offset_right = 71.0
+offset_bottom = 83.0
+mouse_filter = 2
+texture = ExtResource("4_guard")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimeLabel" type="Label" parent="PlayerPanel/WhirlwindGuardBuff" unique_id=1518428434]
+layout_mode = 0
+offset_top = 19.0
+offset_right = 18.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 6
+text = "20s"
+horizontal_alignment = 1
 
 [node name="PetPanel" type="Node2D" parent="." unique_id=69001650]
 visible = false
 position = Vector2(12, 82)
-scale = Vector2(1, 1)
+
+[node name="RainbowShieldBuff" type="TextureRect" parent="PlayerPanel"]
+visible = false
+z_index = 3
+texture_filter = 1
+offset_left = 77.0
+offset_top = 65.0
+offset_right = 95.0
+offset_bottom = 83.0
+mouse_filter = 2
+texture = ExtResource("5_shield")
+expand_mode = 1
+stretch_mode = 5
+[node name="TimeLabel" type="Label" parent="PlayerPanel/RainbowShieldBuff"]
+offset_top = 19.0
+offset_right = 18.0
+offset_bottom = 35.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 6
+text = "20s"
+horizontal_alignment = 1

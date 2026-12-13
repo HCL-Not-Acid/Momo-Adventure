@@ -8,6 +8,10 @@ signal died
 signal death_animation_finished
 signal inventory_changed(coins: int, xp: int, potions_used: int)
 signal level_changed(level: int, xp: int, xp_required: int)
+signal rainbow_effect_acquired(effect: StringName)
+## 地形侧监听这两个信号，负责放行和在玩家离开碰撞体后恢复碰撞。
+signal vine_passage_requested(player: CharacterBody2D, platform: CollisionObject2D, shape_index: int, vine_x: float, platform_top_y: float)
+signal vine_passage_ended(player: CharacterBody2D, platform: CollisionObject2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
 const MAX_LEVEL := 5
@@ -17,6 +21,17 @@ const MAX_HEALTH_PER_LEVEL := 15
 const MAX_STAMINA := 100
 const STAMINA_REGEN_AMOUNT := 20
 const STAMINA_REGEN_INTERVAL := 10.0
+const HEDGEHOG_DURATION := 20.0
+const GIANT_DURATION := 20.0
+const GUARD_DURATION := 20.0
+const RAINBOW_SHIELD_DURATION := 20.0
+const GIANT_SCALE := 2.0
+const GIANT_WAVE_SCENE := preload("res://scenes/player/giant_stomp_wave.tscn")
+const MossClimbVine := preload("res://scenes/pets/moss_climb_vine.gd")
+const VINE_ALIGN_SPEED := 72.0
+const VINE_PASSAGE_ALIGN_TOLERANCE := 6.0
+const VINE_PASSAGE_VERTICAL_MARGIN := 4.0
+const BODY_FEET_OFFSET := 20.0
 const SKILL_ONE_COST := 30
 const SKILL_TWO_COST := 40
 const COOP_CAMERA_FOLLOW_RATE := 2.5
@@ -32,8 +47,8 @@ const COOP_VERTICAL_VIEW_MARGIN := 120.0
 @export var visual_scale_multiplier := 1.0
 @export var attack_damage := 10
 @export var attack_interval := 0.35
-@export var dash_distance := 80.0
-@export var dash_duration := 0.25
+@export var dash_distance := 112.0
+@export var dash_duration := 0.35
 @export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
 
@@ -62,8 +77,11 @@ const UPGRADE_FRAME_RECTS: Array[Rect2] = [
 ]
 const UPGRADE_FRAME_DURATION := 0.13
 
-@onready var body_visual: AnimatedSprite2D = $Sprite2D
-@onready var whirlwind_visual: AnimatedSprite2D = $WhirlwindSprite
+@onready var giant_visual_root: Node2D = $GiantVisualRoot
+@onready var whirlwind_guard: Node2D = $WhirlwindGuard
+@onready var shield_visual: AnimatedSprite2D = $GiantVisualRoot/RainbowShieldAura
+@onready var body_visual: AnimatedSprite2D = $GiantVisualRoot/Sprite2D
+@onready var whirlwind_visual: AnimatedSprite2D = $GiantVisualRoot/WhirlwindSprite
 @onready var whirlwind_slash_visual: AnimatedSprite2D = $WhirlwindSpriteSlash
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_shape: CollisionShape2D = $AttackArea/CollisionShape2D
@@ -77,6 +95,13 @@ var upgrade_frame_timer := 0.0
 var upgrade_frame_index := 0
 
 var health: int
+var hedgehog_time_remaining := 0.0
+var giant_time_remaining := 0.0
+var guard_time_remaining := 0.0
+var shield_time_remaining := 0.0
+var _shield_flash_remaining := 0.0
+var _stomp_armed := false
+var _has_stood_on_floor := false
 var stamina := MAX_STAMINA
 var stamina_regen_elapsed := 0.0
 var skill_one_active := false
@@ -87,6 +112,8 @@ var level := 1
 var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
+var _climbing_vine: MossClimbVine
+var _vine_passage_platform: CollisionObject2D
 var attack_cooldown_remaining := 0.0
 var empty_swing_lock_remaining := 0.0
 var is_attacking := false
@@ -115,6 +142,12 @@ func _ready() -> void:
 	whirlwind_slash_visual.stop()
 	whirlwind_slash_visual.frame = 0
 	whirlwind_slash_visual.visible = false
+	shield_visual.stop()
+	shield_visual.visible = false
+	# 护罩留足所有动作的空间；测试场景的额外人物倍率也同步应用。
+	shield_visual.scale *= visual_scale_multiplier
+	shield_visual.position = Vector2(shield_visual.position.x * visual_scale_multiplier,
+		FEET_OFFSET + (shield_visual.position.y - FEET_OFFSET) * visual_scale_multiplier)
 	slash_visual = Sprite2D.new()
 	slash_visual.name = "SwordSlashEffect"
 	slash_visual.texture = SWORD_SLASH_TEXTURE
@@ -128,7 +161,7 @@ func _ready() -> void:
 	upgrade_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	upgrade_visual.visible = false
 	upgrade_visual.z_index = 2
-	add_child(upgrade_visual)
+	giant_visual_root.add_child(upgrade_visual)
 	for frame_rect in UPGRADE_FRAME_RECTS:
 		var atlas_frame := AtlasTexture.new()
 		atlas_frame.atlas = UPGRADE_TEXTURE
@@ -146,6 +179,14 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		velocity = Vector2.ZERO
 		return
+	hedgehog_time_remaining = maxf(0.0, hedgehog_time_remaining - delta)
+	giant_time_remaining = maxf(0.0, giant_time_remaining - delta)
+	guard_time_remaining = maxf(0.0, guard_time_remaining - delta)
+	shield_time_remaining = maxf(0.0, shield_time_remaining - delta)
+	_update_shield_visual(delta)
+	if guard_time_remaining <= 0.0:
+		whirlwind_guard.call("set_active", false)
+	_update_giant_visual()
 	_update_upgrade_effect(delta)
 	_update_stamina(delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
@@ -180,11 +221,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(controlled_pet) and not is_zero_approx(climb_axis):
 		if _would_vertical_action_exceed_coop_gap(controlled_pet, climb_axis * climb_speed, delta):
 			climb_axis = 0.0
-	var overlaps_ladder := climb_detector.has_overlapping_areas()
-	if not is_climbing_ladder and overlaps_ladder and not is_zero_approx(climb_axis):
-		is_climbing_ladder = true
-	if is_climbing_ladder and (not overlaps_ladder or not is_zero_approx(horizontal)):
-		is_climbing_ladder = false
+	_update_climb_state(controlled_pet, horizontal, climb_axis)
 	if dash_remaining > 0.0:
 		player_dash_step(delta, horizontal)
 	elif dash_end_lag_remaining > 0.0:
@@ -193,6 +230,12 @@ func _physics_process(delta: float) -> void:
 	elif is_climbing_ladder:
 		velocity.x = 0.0
 		velocity.y = climb_axis * climb_speed
+		if is_instance_valid(_climbing_vine):
+			var horizontal_gap := _climbing_vine.global_position.x - global_position.x
+			velocity.x = clampf(horizontal_gap / delta, -VINE_ALIGN_SPEED, VINE_ALIGN_SPEED)
+			if velocity.y < 0.0:
+				var top_y := _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET)
+				velocity.y = maxf(velocity.y, minf(0.0, (top_y - global_position.y) / delta))
 	else:
 		velocity.x = horizontal * move_speed
 		_apply_gravity(delta)
@@ -221,14 +264,150 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("attack"):
 		_try_start_attack(is_climbing_ladder)
 	_update_attack()
+	# 只有玩家确实站过地面、离开地面后才准备踩踏，出生落地不触发。
+	if is_on_floor():
+		_has_stood_on_floor = true
+	if is_climbing_ladder:
+		_stomp_armed = false
+	elif _has_stood_on_floor and (not is_on_floor() or velocity.y < 0.0):
+		_stomp_armed = true
+	var falling_before_move := velocity.y > 0.0
+	_update_vine_passage(delta)
 	move_and_slide()
+	if is_climbing_ladder and is_instance_valid(_climbing_vine):
+		if _climbing_vine.reaches_platform() and global_position.y <= _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET) + 0.1:
+			is_climbing_ladder = false
+			_climbing_vine = null
+			velocity.y = 0.0
+			_end_vine_passage()
+	if is_on_floor():
+		if _stomp_armed and falling_before_move and giant_time_remaining > 0.0 and not is_climbing_ladder:
+			_spawn_giant_stomp()
+		_stomp_armed = false
+		_has_stood_on_floor = true
 	_update_coop_camera(delta)
 	_update_locomotion_animation(horizontal)
+
+
+func _exit_tree() -> void:
+	_end_vine_passage()
+
+
+func _update_vine_passage(delta: float) -> void:
+	if not is_climbing_ladder or not is_instance_valid(_climbing_vine) or not _climbing_vine.reaches_platform():
+		_end_vine_passage()
+		return
+	var vine := _climbing_vine
+	var head_y := global_position.y - BODY_FEET_OFFSET
+	if is_instance_valid(_vine_passage_platform):
+		if _vine_passage_platform != vine.platform_body:
+			_end_vine_passage()
+		else:
+			if velocity.y > 0.0 and head_y > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
+				_end_vine_passage()
+			return
+
+	if velocity.y >= 0.0 or absf(global_position.x - vine.global_position.x) > VINE_PASSAGE_ALIGN_TOLERANCE:
+		return
+	if head_y + velocity.y * delta > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
+		return
+	if global_position.y + BODY_FEET_OFFSET <= vine.platform_top_y:
+		return
+
+	vine.lock_platform_contact()
+	_vine_passage_platform = vine.platform_body
+	vine_passage_requested.emit(self, vine.platform_body, vine.platform_shape_index,
+		vine.global_position.x, vine.platform_top_y)
+
+
+func _end_vine_passage() -> void:
+	var platform := _vine_passage_platform
+	_vine_passage_platform = null
+	if is_instance_valid(platform):
+		vine_passage_ended.emit(self, platform)
+
+
+func _update_climb_state(controlled_pet: Node2D, horizontal: float, climb_axis: float) -> void:
+	var available_vine: MossClimbVine
+	if is_instance_valid(controlled_pet) and controlled_pet.has_method("get_climb_vine"):
+		available_vine = controlled_pet.call("get_climb_vine") as MossClimbVine
+	var moving_sideways := not is_zero_approx(horizontal)
+	if is_instance_valid(_climbing_vine):
+		if is_climbing_ladder and available_vine == _climbing_vine and not moving_sideways \
+				and _climbing_vine.can_hold_at(global_position, BODY_FEET_OFFSET):
+			return
+		if is_climbing_ladder:
+			velocity.y = maxf(velocity.y, 0.0)
+		_climbing_vine = null
+		is_climbing_ladder = false
+
+	var overlaps_ladder := climb_detector.has_overlapping_areas()
+	if is_climbing_ladder:
+		is_climbing_ladder = overlaps_ladder and not moving_sideways
+		return
+	if moving_sideways or is_zero_approx(climb_axis):
+		return
+	if overlaps_ladder:
+		is_climbing_ladder = true
+	elif dash_remaining <= 0.0 and dash_end_lag_remaining <= 0.0 and not skill_one_active:
+		if is_instance_valid(available_vine) and available_vine.can_grab_at(global_position, BODY_FEET_OFFSET, climb_axis):
+			_climbing_vine = available_vine
+			is_climbing_ladder = true
 
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, max_fall_speed)
+
+
+func _update_giant_visual() -> void:
+	var factor := GIANT_SCALE if giant_time_remaining > 0.0 and not dead else 1.0
+	giant_visual_root.scale = Vector2.ONE * factor
+	giant_visual_root.position.y = FEET_OFFSET * (1.0 - factor)
+
+
+func _activate_rainbow_effect(effect: StringName) -> void:
+	if effect == &"rainbow_shield":
+		shield_time_remaining = RAINBOW_SHIELD_DURATION
+		if not shield_visual.is_playing():
+			shield_visual.play("rainbow_shield")
+		_update_shield_visual(0.0)
+		notice_requested.emit("获得彩虹护盾：20秒免伤与免受击打断；再次获得刷新时间")
+	elif effect == &"whirlwind_guard":
+		guard_time_remaining = GUARD_DURATION
+		whirlwind_guard.call("set_active", true)
+		notice_requested.emit("获得旋风护卫：20秒两把光剑自动环绕攻击，每次6伤害")
+	elif effect == &"giant_stomp":
+		giant_time_remaining = GIANT_DURATION
+		_update_giant_visual()
+		notice_requested.emit("获得巨人踩踏：20秒人物放大2倍，每走一步及跳跃/跳下落地均产生15伤害冲击波")
+	else:
+		hedgehog_time_remaining = HEDGEHOG_DURATION
+		notice_requested.emit("获得刺猬时间：20秒免伤与等额反伤；再次获得刷新时间")
+	rainbow_effect_acquired.emit(effect)
+
+
+func _update_shield_visual(delta: float) -> void:
+	_shield_flash_remaining = maxf(0.0, _shield_flash_remaining - delta)
+	if shield_time_remaining <= 0.0 or dead:
+		shield_visual.visible = false
+		shield_visual.stop()
+		_shield_flash_remaining = 0.0
+		return
+	shield_visual.visible = true
+	var opacity := 1.0
+	if shield_time_remaining <= 3.0:
+		opacity *= 0.55 + 0.45 * absf(sin(shield_time_remaining * 10.0))
+	(shield_visual.material as ShaderMaterial).set_shader_parameter("hit_flash", clampf(_shield_flash_remaining / 0.15, 0.0, 1.0))
+	shield_visual.modulate.a = opacity
+
+
+func _spawn_giant_stomp() -> void:
+	var wave := GIANT_WAVE_SCENE.instantiate() as Node2D
+	wave.set("terrain_mask", collision_mask)
+	wave.set("source_player", self)
+	get_parent().add_child(wave)
+	wave.global_position = global_position + Vector2(0.0, FEET_OFFSET)
 
 
 func _update_coop_camera(delta: float) -> void:
@@ -311,7 +490,7 @@ func _try_use_skill_one() -> void:
 	whirlwind_slash_visual.visible = true
 	whirlwind_slash_visual.flip_h = facing < 0
 	whirlwind_slash_visual.frame = 0
-	whirlwind_slash_visual.play("whirlwindslash_01")
+	whirlwind_slash_visual.play("spin-slash")
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
 			continue
@@ -321,7 +500,7 @@ func _try_use_skill_one() -> void:
 		if global_position.distance_to(enemy.global_position) > SKILL_ONE_RANGE or _is_attack_blocked(enemy):
 			continue
 		if enemy.has_method("take_damage"):
-			enemy.call("take_damage", 8)
+			enemy.call("take_damage", 20)
 			_apply_skill_knockback(enemy, 24.0)
 
 
@@ -489,6 +668,12 @@ func _on_sprite_animation_finished() -> void:
 func _on_sprite_frame_changed() -> void:
 	if body_visual.animation == "death":
 		_update_death_frame_position()
+	elif (body_visual.animation == "run" and giant_time_remaining > 0.0 and not dead
+			and is_on_floor() and not is_climbing_ladder and not is_zero_approx(velocity.x)
+			and dash_remaining <= 0.0 and dash_end_lag_remaining <= 0.0
+			and body_visual.frame % 2 == 0):
+		# 每两帧触发一次：四帧移动动画的第1、3帧（索引0、2）。
+		_spawn_giant_stomp()
 
 
 func _on_whirlwind_animation_finished() -> void:
@@ -544,8 +729,23 @@ func _update_attack_position() -> void:
 
 
 func take_damage(amount: int) -> bool:
-	if dead or hurt_invulnerability_remaining > 0.0:
+	# 兼容无来源伤害：刺猬时间/护盾免伤；只有刺猬时间且来源有效时反伤。
+	return receive_enemy_hit(amount)
+
+
+## 敌人近战传自身根节点，投射物/毒区传发射者。true表示命中已处理，含免伤反伤。
+func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
+	if dead or amount <= 0 or hurt_invulnerability_remaining > 0.0:
 		return false
+	if hedgehog_time_remaining > 0.0 or shield_time_remaining > 0.0:
+		# 沿用正常受击的0.8秒保护；先设置保护，防止反伤回调重复触发。
+		hurt_invulnerability_remaining = hurt_invulnerability
+		if shield_time_remaining > 0.0:
+			_shield_flash_remaining = 0.15
+			_update_shield_visual(0.0)
+		if hedgehog_time_remaining > 0.0 and is_instance_valid(source) and source != self and not source.is_queued_for_deletion() and source.has_method("take_damage"):
+			source.call("take_damage", amount, global_position, "reflect")
+		return true
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability
 	skill_one_active = false
@@ -563,6 +763,14 @@ func take_damage(amount: int) -> bool:
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
+		_end_vine_passage()
+		hedgehog_time_remaining = 0.0
+		giant_time_remaining = 0.0
+		guard_time_remaining = 0.0
+		shield_time_remaining = 0.0
+		_update_shield_visual(0.0)
+		whirlwind_guard.call("set_active", false)
+		_update_giant_visual()
 		velocity = Vector2.ZERO
 		body_visual.scale = Vector2(DEATH_VISUAL_SCALE, DEATH_VISUAL_SCALE) * visual_scale_multiplier
 		body_visual.position.y = FEET_OFFSET - (DEATH_FRAME_BOTTOMS[0] - 362.0) * DEATH_VISUAL_SCALE * visual_scale_multiplier
@@ -588,7 +796,9 @@ func _try_pickup_nearby() -> void:
 	var nearest: Node2D
 	var nearest_distance_squared := 32.0 * 32.0
 	for candidate in get_tree().get_nodes_in_group("pickups"):
-		if not candidate is Node2D:
+		if not candidate is Node2D or candidate.is_queued_for_deletion():
+			continue
+		if candidate.has_method("try_pickup") and bool(candidate.get("_picked")):
 			continue
 		var distance_squared := global_position.distance_squared_to(candidate.global_position)
 		if distance_squared <= nearest_distance_squared:
@@ -598,6 +808,10 @@ func _try_pickup_nearby() -> void:
 		return
 	var item_id := str(nearest.get("item_id"))
 	var amount := int(nearest.get("amount"))
+	# 彩虹瓶沿用组员的拾取反馈与单次领取保护，不直接销毁拾取物。
+	if item_id == "rainbow_potion" and nearest.has_method("try_pickup"):
+		nearest.call("try_pickup", self)
+		return
 	if receive_pickup(item_id, amount, nearest.global_position):
 		nearest.queue_free()
 		if item_id == "pet_moss_egg":
@@ -610,6 +824,9 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 	if dead or amount <= 0:
 		return false
 	match item_id:
+		"rainbow_potion":
+			var effects: Array[StringName] = [&"hedgehog", &"giant_stomp", &"whirlwind_guard", &"rainbow_shield"]
+			_activate_rainbow_effect(effects[randi_range(0, effects.size() - 1)])
 		"coin":
 			coins += amount
 		"xp_shard":
@@ -668,13 +885,15 @@ func _gain_player_exp(amount: int) -> void:
 	level_changed.emit(level, xp, _xp_required())
 
 
-## 升级：只提升攻击力与最大生命，不恢复当前生命
+## 升级：提升攻击力与最大生命，并恢复生命、精力各30点（不超过上限）。
 func _apply_level_up() -> void:
 	level += 1
 	max_health += MAX_HEALTH_PER_LEVEL
+	health = mini(max_health, health + 30)
+	_set_stamina(stamina + 30)
 	_start_upgrade_effect()
 	health_changed.emit(health, max_health)
-	notice_requested.emit("升级！Lv.%d：攻击 +%d，生命上限 +%d" % [level, ATTACK_PER_LEVEL, MAX_HEALTH_PER_LEVEL])
+	notice_requested.emit("升级！Lv.%d：攻击 +%d，生命上限 +%d，恢复生命和精力各30点（不超过上限）" % [level, ATTACK_PER_LEVEL, MAX_HEALTH_PER_LEVEL])
 
 
 func _start_upgrade_effect() -> void:

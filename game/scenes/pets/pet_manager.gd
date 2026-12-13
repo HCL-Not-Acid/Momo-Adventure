@@ -66,6 +66,8 @@ func start_pet_hatching(species: String, egg_position: Vector2) -> bool:
 func add_pet_exp(amount: int) -> void:
 	if amount <= 0 or not is_instance_valid(active_pet):
 		return
+	if _hatching_species == "moss":
+		return
 	if pet_stage >= 3:
 		return
 	pet_exp += amount
@@ -74,6 +76,9 @@ func add_pet_exp(amount: int) -> void:
 
 
 func get_exp_info() -> Dictionary:
+	# 保留旧 HUD 接口，固定形象苔藓的旧经验显示保持为空进度。
+	if _hatching_species == "moss":
+		return {"stage": 1, "exp": 0, "required": 200, "maxed": false}
 	var maxed := pet_stage >= 3
 	var required: int = 0 if maxed else STAGE_EXP_REQUIRED[pet_stage - 1]
 	return {"stage": pet_stage, "exp": pet_exp, "required": required, "maxed": maxed}
@@ -83,6 +88,8 @@ func get_status() -> String:
 	if _hatching:
 		return "苔团蛋孵化中"
 	if is_instance_valid(active_pet):
+		if _hatching_species == "moss":
+			return "苔藓玩家2出战中"
 		var info := get_exp_info()
 		if bool(info["maxed"]):
 			return "苔藓灵宠出战中（阶段 3·满级）"

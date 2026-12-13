@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scenes/pets/moss_player2.gd" id="1_pet"]
+[ext_resource type="Script" path="res://scenes/pets/moss_companion.gd" id="1_pet"]
+[ext_resource type="Script" path="res://scenes/pets/moss_climb_vine.gd" id="2_vine"]
 
 [sub_resource type="RectangleShape2D" id="PetBodyShape"]
 size = Vector2(18, 20)
@@ -13,3 +14,8 @@ script = ExtResource("1_pet")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -10)
 shape = SubResource("PetBodyShape")
+
+[node name="ClimbVine" type="Node2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -18)
+script = ExtResource("2_vine")
