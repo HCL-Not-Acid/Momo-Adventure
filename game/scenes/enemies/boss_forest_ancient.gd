@@ -5,16 +5,16 @@ extends CharacterBody2D
 ##   96×96，血 180（≤90 转二阶段，播 transform 4 帧 + 无敌 1.5s）；
 ##   追击 60，贴近 48px 停手出招；受击不打断招式、硬直 0.2s 后回观察窗。
 ## 一阶段三招（调试伤害）：
-##   P1 巨拳震地 root_slam   前摇 1.2s / 半径 120 / 砸后停 0.22s / 12
-##   P2 枝横扫   branch_sweep 蓄力 0.30s / 总时长 0.70s / 身前一片 / 10
-##   P3 孢子云吐息 spore_breath 前摇 0.7s / 吐息 0.5s / 后摇 0.4s / CD 1.5s / 10 每 0.25s
+##   P1 巨拳震地 root_slam   前摇 1.0s / 半径 150 / 砸后停 0.18s / 12
+##   P2 枝横扫   branch_sweep 蓄力 0.27s / 总时长 0.70s / 身前一片 / 10
+##   P3 风息吐息 spore_breath 前摇 0.6s / 吐息 0.5s / 后摇 0.3s / CD 1.0s / 10 每 0.25s + 击退
 ##   蓝菇枝条无美术 → 剑光代替（forest_branch_slash.tscn）；
-##   孢子云雾无美术 → _draw 程序生成（forest_spore_cloud.tscn）。
+##   风息吐息 → wind/air-burst 17 帧动画、单向朝玩家喷出、伤害+击退（forest_wind_breath.tscn）。
 ## 二阶段新增两招：
-##   P4 召唤林精 summon_sprite 前摇 0.8s / CD 6s / 场上最多 1 只，行为复用 forest_spore
-##   P5 落叶旋风 leaf_gale     前摇 0.6s / 半径 130 / 推开 60px / CD 5s / 纯位移无伤害
+##   P4 召唤林精 summon_sprite 前摇 0.6s / CD 4.5s / 场上最多 1 只，行为复用 forest_spore
+##   P5 落叶旋风 leaf_gale     前摇 0.6s / 半径 130 / 推开 60px / CD 3.5s / 纯位移无伤害
 ##   P6 强化吐息（扇形夹角加大、持续 0.7s）
-## 招式选择：距离带 + 独立冷却 + 权重随机 + 禁连续重复；近身连招后 3s 内锁吐息；
+## 招式选择：距离带 + 独立冷却 + 权重随机 + 禁连续重复；近身连招后 1.8s 内锁吐息；
 ##   落叶旋风后必接一次枝横扫（给玩家明确后摇窗口）；召唤后转中距离游走优先吐息。
 ## 对接（§8.1）：health_changed / boss_defeated；掉落 drop_requested / died。
 
@@ -28,7 +28,7 @@ const ENEMY_ID := "boss_forest_ancient"
 const DROP_TABLE_ID := "drop_boss_forest_ancient_01"
 const SLAM_SCENE := preload("res://scenes/combat/forest_slam_blast.tscn")
 const SWEEP_SCENE := preload("res://scenes/combat/forest_branch_slash.tscn")
-const BREATH_SCENE := preload("res://scenes/combat/forest_spore_cloud.tscn")
+const BREATH_SCENE := preload("res://scenes/combat/forest_wind_breath.tscn")
 const GALE_SCENE := preload("res://scenes/combat/forest_leaf_gale.tscn")
 const SPRITE_SCENE := preload("res://scenes/enemies/boss_forest_sprite.tscn")
 
@@ -37,6 +37,9 @@ const BODY_HALF_W := 48.0
 const BODY_HEIGHT := 96.0
 const FOOT_OFFSET := 48.0
 const FLOOR_MASK := 3
+# 仅视觉整体放大到 1.5 倍；碰撞体/受击框/招式半径/距离判定均不变。
+# 逐帧锚点按 anchor' = anchor + (48/base_scl)*(1/BOSS_SCALE - 1) 补偿，保证脚底仍落在节点 y+48。
+const BOSS_SCALE := 1.5
 
 # --- 逐帧缩放与脚底偏移（由 regions.json 自动生成，勿手改）---
 # 引擎绘制：脚底节点局部 y = offset.y + f_i；offset.y = anchor + offset_base_i
@@ -94,32 +97,32 @@ const PATTERN_ANIM := {
 
 # 招式数值
 @export var slam_damage: int = 12
-@export var slam_radius: float = 120.0
+@export var slam_radius: float = 150.0   # 攻击范围扩大（原 120）；视觉弹坑由 radius 推导同比放大
 @export var sweep_damage: int = 10
 @export var breath_damage: int = 10
-@export var breath_reach: float = 190.0
+@export var breath_reach: float = 240.0   # 攻击范围扩大（原 190）；视觉风带由 reach 推导同比放大
 @export var breath_half_angle: float = 0.42   # 一阶段半角
 @export var gale_radius: float = 130.0        # 落叶旋风半径
 @export var gale_push: float = 60.0           # 纯位移推开距离
 @export var gale_windup: float = 0.60
-@export var summon_windup: float = 0.80
+@export var summon_windup: float = 0.60       # 召唤前摇（原 0.8）
 
 # 节奏
-@export var slam_windup: float = 1.2          # 双拳蓄力上抬
-@export var slam_hold: float = 0.22           # 砸后停
-@export var sweep_windup: float = 0.30        # 侧身拧腰蓄力
+@export var slam_windup: float = 1.0          # 双拳蓄力上抬（原 1.2）
+@export var slam_hold: float = 0.18           # 砸后停（原 0.22）
+@export var sweep_windup: float = 0.27        # 侧身拧腰蓄力（原 0.30）
 @export var sweep_total: float = 0.70
-@export var breath_windup: float = 0.70
+@export var breath_windup: float = 0.60       # 吐息前摇（原 0.70）
 @export var breath_duration: float = 0.50
-@export var breath_recover: float = 0.40
+@export var breath_recover: float = 0.30      # 吐息后摇（原 0.40）
 @export var hurt_time: float = 0.20           # 受击硬直 0.2s
 @export var observe_min: float = 0.45
 @export var observe_max: float = 0.70
-@export var cd_melee: float = 1.5
-@export var cd_breath: float = 1.5
-@export var cd_summon: float = 6.0            # 召唤林精冷却
-@export var cd_gale: float = 5.0              # 落叶旋风冷却
-@export var melee_lock_breath: float = 3.0    # 近身连招后 3s 内锁远程吐息
+@export var cd_melee: float = 1.0             # 近身招间隔（原 1.5）
+@export var cd_breath: float = 1.0            # 吐息冷却（原 1.5）
+@export var cd_summon: float = 4.5            # 召唤林精冷却（原 6.0）
+@export var cd_gale: float = 3.5              # 落叶旋风冷却（原 5.0）
+@export var melee_lock_breath: float = 1.8    # 近身连招后锁远程吐息（原 3.0）
 
 # 二阶段
 @export var phase2_speedup: float = 0.85      # 前摇整体缩短约 15%
@@ -163,6 +166,9 @@ const DEATH_FRAME_TIME := 0.14
 
 var _hp_bar = null
 const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
+const HP_BAR_X := -72.5                 # 血条宽约 145px，中心对准节点 x=0（水平居中）
+const HP_BAR_GAP := 8.0                 # 血条底边与头顶的间距
+const HP_BAR_CONTENT_H := 24.0          # 血条控件内容高度（名字行 + 条体 + 余量）
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 
@@ -174,8 +180,9 @@ func _ready() -> void:
 	sprite.frame_changed.connect(_on_frame_changed)
 	_hp_bar = BOSS_BAR_SCRIPT.new()
 	_hp_bar.boss_name_text = "幽林古树灵"
-	_hp_bar.position = Vector2(-72.5, -95.0)
+	_hp_bar.position = Vector2(HP_BAR_X, -95.0)
 	add_child(_hp_bar)
+	_place_hp_bar()
 	_hp_bar.update_hp(hp, max_hp)
 	health_changed.connect(_hp_bar.update_hp)
 	for k in _cd:
@@ -376,8 +383,8 @@ func _breath_tick() -> void:
 		cloud.call("setup", global_position + Vector2(0, -26.0), breath_damage,
 				_facing > 0, dur, breath_reach, ang)
 		_add_world(cloud)
-		print("[幽林古树灵 %s] 孢子云吐息！扇形 %.0f°×2，射程 %.0f，持续 %.2fs" % [
-			name, rad_to_deg(ang), breath_reach, dur])
+		print("[幽林古树灵 %s] 风息吐息！单向朝玩家喷出，射程 %.0f，持续 %.2fs（伤害+击退）" % [
+			name, breath_reach, dur])
 	if _state_t >= dur:
 		_show_frame("spore_breath", 5)
 		_enter_recover("breath")
@@ -657,11 +664,27 @@ func _on_frame_changed() -> void:
 func _apply_frame_align(anim: String, frame: int) -> void:
 	if not SCALES.has(anim):
 		return
-	var scl: float = SCALES[anim]
+	var base_scl: float = SCALES[anim]
 	var arr: Array = OFFSETS[anim]
 	var fi := clampi(frame, 0, arr.size() - 1)
+	# 视觉放大 BOSS_SCALE 倍，同时补偿锚点使脚底保持在节点 y+FOOT_OFFSET（不悬空、不下陷）
+	var scl: float = base_scl * BOSS_SCALE
+	var anchor_adj := (FOOT_OFFSET / base_scl) * (1.0 / BOSS_SCALE - 1.0)
 	sprite.scale = Vector2(scl, scl)
-	sprite.offset.y = float(ANCHOR[anim]) + float(arr[fi])
+	sprite.offset.y = float(ANCHOR[anim]) + anchor_adj + float(arr[fi])
+	_place_hp_bar()
+
+## 血条始终悬在当前帧渲染头顶上方、水平居中，不随 1.5 倍放大而与本体重合。
+## BossHpBar 是 Control，position 即其左上角；内容从局部 y=-2 起、高度约 HP_BAR_CONTENT_H，
+## 故把控件底边（position.y + HP_BAR_CONTENT_H）对齐到「头顶点 - 间距」。
+func _place_hp_bar() -> void:
+	if _hp_bar == null:
+		return
+	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return
+	var head_top := sprite.scale.y * (-tex.get_size().y * 0.5 + sprite.offset.y)
+	_hp_bar.position = Vector2(HP_BAR_X, head_top - HP_BAR_GAP - HP_BAR_CONTENT_H)
 
 ## --- 工具 ---
 func _add_world(node: Node) -> void:
@@ -722,7 +745,7 @@ func get_behavior_name() -> String:
 		State.TELEGRAPH: return "前摇·" + _cur_pattern
 		State.SLAM: return "巨拳震地"
 		State.SWEEP: return "枝横扫"
-		State.BREATH: return "孢子云吐息"
+		State.BREATH: return "风息吐息"
 		State.SUMMON: return "召唤林精"
 		State.GALE: return "落叶旋风"
 		State.PHASE: return "二阶段转换"

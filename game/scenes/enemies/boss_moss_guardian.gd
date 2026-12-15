@@ -21,7 +21,8 @@ extends CharacterBody2D
 ## 时长：砸地身体下沉 0.15s（早于预警圈）→ 预警圈显示 1.4s 挥下前全程保持 → 挥下 0.12s；
 ##   横扫起手 0.30s（补偿无地面预警）→ 命中 0.40s → 收势至 0.77s；
 ##   REST 分级：砸地/前冲砸地 1.5~1.9 / 横扫 1.3~1.6 / 组合技 1.6~2.0（二阶段各 -0.2s）。
-## 预警圈（只砸地有）：alpha 0.35~0.75 正弦呼吸，周期 0.7s 渐快至 0.45s，禁止高频闪烁。
+## 预警圈：aoe-circle-warn 19 帧红色圆形预警动画（砸地单个 + P8 怒吼全场多个），
+##   播速按各自预警时长缩放，全程保持到挥下/地刺落下；判定数值不变。
 ## 不变项：招式判定、伤害、冷却、二阶段、死亡、受击规则全部保留（HURT 0.22s、
 ##   0.15s 结算一次、闪白 0.1s、无击退、二阶段 1.5s 无敌+清弹幕+CHASE +15%）。
 ## 对接（§8.1 李雨润）：血量变化 health_changed / 阶段变化 phase_changed / 已被击败 boss_defeated。
@@ -162,25 +163,21 @@ const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
 
 var _hp_bar = null                               # BossHpBar 实例（血条根 Control）
 
-# --- 出招预警圈（boss_warn_ground.png 扁椭圆，只有砸地有，横扫无地面预警）---
-# 预警画在地面上（低于本体绘制）；alpha 0.35~0.75 正弦呼吸，周期 0.7s 渐快至 0.45s（禁止高频闪烁）。
+# --- 出招预警圈（aoe-circle-warn 19 帧红色圆形预警动画，砸地单个 + P8 怒吼全场多个）---
+# 预警画在地面上（低于本体绘制）；动画自带「虚线圈逐格填充→闪一下→淡出」的倒计时过程，
+# 播速按预警可见时长缩放，使整个动画恰好在挥下前走完。
 # 以下全部 @export：可在 Godot Inspector 里按实例人工调整（选中 Boss 节点改数值即可）。
 @export_group("预警圈")
-@export var warn_texture: Texture2D = preload("res://assets/sprites/enemies/boss_warn_ground.png")
-@export_range(0.0, 2.0, 0.001) var warn_circle_scale := 0.508  # 横向缩放（同时决定宽度）：0.508 → 宽 260 = 砸地直径 2×半径 130
-@export_range(0.05, 2.0, 0.01) var warn_circle_squash := 1.0   # 纵向压扁系数：只作用于高度，<1 更扁平贴地（1.0 = 原始比例）
-@export_range(0.0, 64.0, 0.5) var warn_circle_sink := 16.0     # 垂直位置：中心 = 地面线 + 该值，越大越往下压
-@export_range(0.0, 1.0, 0.01) var warn_alpha_base := 0.55      # 呼吸中心透明度（0.35~0.75 → 0.55±0.20）
-@export_range(0.0, 0.5, 0.01) var warn_alpha_amp := 0.20       # 呼吸幅度（= 振荡半径）
-@export_range(0.1, 2.0, 0.05) var warn_breath_from := 0.7      # 呼吸起始周期（秒）
-@export_range(0.05, 2.0, 0.05) var warn_breath_to := 0.45      # 命中前的最终周期（秒，应 ≤ warn_breath_from）
+const WARN_FRAMES := preload("res://scenes/combat/aoe_circle_warn_frames.tres")
+const WARN_ANIM := &"warn"
+@export_range(0.0, 6.0, 0.01) var warn_circle_scale := 2.70   # 横向缩放：帧源 96 宽 × 2.70 ≈ 260 = 砸地直径 2×半径 130
+@export_range(0.05, 2.0, 0.01) var warn_circle_squash := 0.30 # 纵向压扁：只作用于高度，贴合地面扁椭圆
+@export_range(0.0, 64.0, 0.5) var warn_circle_sink := 8.0     # 垂直位置：中心 = 地面线 + 该值，越大越往下压
 
-var _warn_circle: Sprite2D = null
-var _warn_elapsed := 0.0          # 砸地预警已显示时长（控制呼吸渐快）
+var _warn_circle: AnimatedSprite2D = null
 var _warn_total := 1.4            # 砸地预警可见总时长（= 起势 windup_duration，挥下前全程保持）
-var _warn_phase := 0.0
 # P8 全场预警标记
-var _roar_marks: Array[Sprite2D] = []
+var _roar_marks: Array[AnimatedSprite2D] = []
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
@@ -205,28 +202,38 @@ func _ready() -> void:
 ## --- 出招预警圈 ---
 ## 画在地面上：节点插到子节点最前（先于本体 Sprite 绘制 → 在地面之上、Boss 本体之下）。
 func _build_warnings() -> void:
-	_warn_circle = _make_warning(warn_texture, warn_circle_scale, Vector2.ZERO)
+	_warn_circle = _make_warning(warn_circle_scale, Vector2.ZERO)
 
-func _make_warning(tex: Texture2D, scl: float, off: Vector2) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = tex
+func _make_warning(scl: float, off: Vector2) -> AnimatedSprite2D:
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = WARN_FRAMES
 	s.scale = Vector2(scl, scl * warn_circle_squash)   # 宽由横向缩放定，高再乘压扁系数
 	s.offset = off
-	s.modulate = Color(1, 1, 1, warn_alpha_base)
 	s.visible = false
 	add_child(s)
 	move_child(s, 0)     # 排在 Sprite 之前：盖住地面、不遮 Boss 本体
 	return s
 
+## 把预警动画播速调到在 dur 秒内正好走完（帧表 19 帧 / 15.38fps ≈ 1.235s）
+func _play_warn_anim(s: AnimatedSprite2D, dur: float, from: int = 0) -> void:
+	var frames_dur := float(WARN_FRAMES.get_frame_count(WARN_ANIM)) / WARN_FRAMES.get_animation_speed(WARN_ANIM)
+	s.speed_scale = frames_dur / maxf(dur, 0.01)
+	s.visible = true
+	s.play(WARN_ANIM)
+	s.frame = clampi(from, 0, WARN_FRAMES.get_frame_count(WARN_ANIM) - 1)
+
 func _show_warning_circle() -> void:
 	# 椭圆整体铺在地面草皮上，不悬在空中；挥下前全程保持
 	_warn_circle.position = Vector2(0, FOOT_OFFSET + warn_circle_sink)
-	_warn_elapsed = 0.0
-	_warn_phase = 0.0
-	_warn_circle.visible = true
+	_play_warn_anim(_warn_circle, _warn_total)
 
 func _hide_warnings() -> void:
 	_warn_circle.visible = false
+	_warn_circle.stop()
+	for m in _roar_marks:
+		if is_instance_valid(m):
+			m.visible = false
+			m.stop()
 
 ## --- 震屏（P8 怒吼用）：抖玩家相机 offset，结束归零 ---
 func _start_cam_shake(dur: float) -> void:
@@ -269,13 +276,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	# 砸地预警：呼吸周期 0.7s → 0.45s 渐快（倒计时感），alpha 0.35~0.75，禁止高频闪烁
-	if _warn_circle.visible:
-		_warn_elapsed += delta
-		var period := lerpf(warn_breath_from, warn_breath_to,
-				clampf(_warn_elapsed / _warn_total, 0.0, 1.0))
-		_warn_phase += TAU * delta / period
-		_warn_circle.modulate.a = warn_alpha_base + warn_alpha_amp * sin(_warn_phase)
+	# 砸地预警的倒计时由动画帧本身表现（虚线圈逐格填充→闪→淡出），无需再叠加 alpha 呼吸。
 	# 横扫命中后本体 3px 抖动
 	if _shake_t > 0.0:
 		_shake_t -= delta
@@ -535,8 +536,8 @@ func _run_telegraph() -> void:
 		"slam":
 			# 0.15s 下沉帧结束 → 预警圈出现（1.4s 挥下前全程保持）+ 起势高举
 			if _state_timer >= telegraph_slam_time:
+				_warn_total = windup_duration   # 先设时长，_show_warning_circle 据此定动画播速
 				_show_warning_circle()
-				_warn_total = windup_duration
 				state = State.WINDUP
 				_state_timer = 0.0
 				_show_attack_frame(0)
@@ -640,14 +641,14 @@ func _spawn_roar_marks() -> void:
 			continue
 		if _spike_blocked(global_position.x + 240.0 * i, global_position.y + FOOT_OFFSET):
 			continue     # 落点被障碍物占据：标记与地刺一并不出
-		var m := Sprite2D.new()
-		m.texture = warn_texture
+		var m := AnimatedSprite2D.new()
+		m.sprite_frames = WARN_FRAMES
 		m.scale = Vector2(0.3, 0.3 * warn_circle_squash)
-		m.modulate = Color(1, 1, 1, 0.8)
 		m.position = Vector2(240.0 * i, plane_y)
 		add_child(m)
 		move_child(m, 0)
 		_roar_marks.append(m)
+		_play_warn_anim(m, telegraph_roar_time)
 
 func _clear_roar_marks() -> void:
 	for m in _roar_marks:

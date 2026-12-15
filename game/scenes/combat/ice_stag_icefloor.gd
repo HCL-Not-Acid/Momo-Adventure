@@ -1,133 +1,62 @@
 extends Area2D
-## 霜角鹿冲锋留下的冰面：纯 Godot 内置节点，无外部贴图、无硬描边、无投影。
-## 锚点 = 底部中心：节点原点压在平台地面顶边上，视觉层只向上长 8px（横版侧视薄长条），
-## 上下边与地面平行；填充 #BFE3EE alpha 50%，下缘顶点色淡出到雪地色，
-## 仅上边缘一条 #EAF6FF 细高光；裂纹/碎冰片都收在长条内部。
-## 渲染层级：地面 z=0，冰面 z=1，玩家 z=2（进入时只上调、不降低玩家层级）。
-## 判定层：Area2D layer=2（地形）/ mask=1（只检测玩家身体），碰撞形状同样是贴地薄长条。
-## 生存 2s，最后 0.5s 整体渐隐后 queue_free；玩家踩上只触发一次减速（0.6 / 1.5s），
-## 不造成伤害；玩家脚本尚无 apply_slow 时退化为临时修改 move_speed，多块冰面不叠加。
+## 霜角鹿冲锋沿途留下的荆棘地刺（thorn-wall）：27 帧动画，从地面长出、短暂停留后缩回消失。
+## 视觉用 pvfx thorn-wall 的 sprite-sheet（褐枝+绿叶，刺尖朝上，底部贴地）；
+## 锚点 = 图片内 (64,60) 落在节点原点（地面脚踩线），刺向上长。
+## 命中玩家造成 5 伤害（走 receive_enemy_hit 以保留刺猬时间免伤/反伤），每块对同一玩家只结算一次；
+## 不再减速、不再修改玩家 move_speed。动画播完自动 queue_free。
 
-const WIDTH := 180.0
-const HEIGHT := 8.0                                        # 薄扁长条：8px
-const LIFETIME := 2.0
-const FADE_TIME := 0.5
-const SLOW_FACTOR := 0.6
-const SLOW_TIME := 1.5
-const ICE_FILL := Color(0.749, 0.890, 0.933, 0.50)          # #BFE3EE alpha 50%
-const SNOW_FADE := Color(0.957, 0.984, 1.0, 0.0)            # 下缘过渡到雪地色（透明）
-const HIGHLIGHT := Color(0.918, 0.965, 1.0, 0.80)           # #EAF6FF 上缘细高光
-const CRACK_COLOR := Color(1.0, 1.0, 1.0, 0.50)
+const FRAMES := preload("res://scenes/combat/thorn_wall_frames.tres")
+const DAMAGE := 5
+
+# 刺底锚点对齐地面：AnimatedSprite2D 默认 centered=true（图片中心在 offset）。
+# 帧 128×70 的 pivot=(64,60)，相对图片中心 (64,35) 为 (0,25)；要让 pivot 落在节点原点，
+# offset=(0,-25)。与 scale 无关，缩放后 pivot 仍在原点 = 地面顶边，不悬空。
+const SPRITE_OFFSET := Vector2(0.0, -25.0)
+const IMG_W := 128.0
+const IMG_H := 70.0
 
 var _triggered := false
 
+@onready var anim: AnimatedSprite2D = $AnimatedSprite2D
+@onready var hit_shape: CollisionShape2D = $CollisionShape2D
+
+## 由霜角鹿按跑过的距离调用：width = 这一小段地刺的显示宽度（不重叠、不超出跑过距离）。
+## 缩放后刺底锚点仍落在节点原点（offset 随 scale 一起缩放），节点原点由调用方贴到该处地面。
+func setup(width: float) -> void:
+	var scl := width / IMG_W
+	anim.scale = Vector2(scl, scl)
+	var display_h := IMG_H * scl
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(width * 0.9, display_h * 0.85)
+	hit_shape.shape = rect
+	hit_shape.position = Vector2(0.0, -display_h * 0.42)
+
 func _ready() -> void:
 	z_index = 1
+	monitoring = true
+	monitorable = false
 	body_entered.connect(_on_body_entered)
-	_build_visual()
-	# 2s 寿命：最后 0.5s 整体渐隐（Area2D 继承 CanvasItem，modulate 会传到子节点）
-	var tw := create_tween()
-	tw.tween_interval(LIFETIME - FADE_TIME)
-	tw.tween_property(self, "modulate:a", 0.0, FADE_TIME)
-	tw.tween_callback(queue_free)
-
-## 视觉层：底边 y=0 对齐节点原点（地面顶边），整体向上 8px；无外描边/投影
-func _build_visual() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var visual := Node2D.new()
-	visual.name = "IceVisual"
-	add_child(visual)
-
-	# 上下边完全水平，与地面走向平行；只有左右端略微不规则
-	var x0 := -WIDTH * 0.5 + rng.randf_range(0.0, 3.0)
-	var x1 := WIDTH * 0.5 - rng.randf_range(0.0, 3.0)
-	var pts := PackedVector2Array([
-		Vector2(x0, -HEIGHT), Vector2(x1, -HEIGHT),
-		Vector2(x1, 0.0), Vector2(x0, 0.0),
-	])
-	var surface := Polygon2D.new()
-	surface.name = "IceSurface"
-	surface.polygon = pts
-	surface.color = Color.WHITE
-	# 上缘浅蓝白半透，下缘顶点色淡出到雪色 → 没有硬边
-	surface.vertex_colors = PackedColorArray([
-		ICE_FILL, ICE_FILL, SNOW_FADE, SNOW_FADE,
-	])
-	visual.add_child(surface)
-
-	# 仅上边缘一条细白高光（比冰面略短，不做闭合描边）
-	var highlight := Line2D.new()
-	highlight.name = "IceHighlight"
-	highlight.points = PackedVector2Array([
-		Vector2(x0 + 3.0, -HEIGHT + 0.5), Vector2(x1 - 3.0, -HEIGHT + 0.5),
-	])
-	highlight.width = 1.0
-	highlight.default_color = HIGHLIGHT
-	visual.add_child(highlight)
-
-	# 2~3 条随机短裂纹，严格收在长条内部
-	for _i in rng.randi_range(2, 3):
-		var crack := Line2D.new()
-		crack.name = "IceCrack"
-		var cx := rng.randf_range(x0 + 10.0, x1 - 10.0)
-		var cy := rng.randf_range(-HEIGHT + 2.5, -2.0)
-		crack.points = PackedVector2Array([
-			Vector2(cx - 6.0, cy - 0.5),
-			Vector2(cx, cy + 0.8),
-			Vector2(cx + 7.0, cy - 0.5),
-		])
-		crack.width = 0.8
-		crack.default_color = CRACK_COLOR
-		visual.add_child(crack)
-
-	# 1~2 片碎冰，小三角同样收在长条内部
-	for _i in rng.randi_range(1, 2):
-		var shard := Polygon2D.new()
-		shard.name = "IceShard"
-		var sx := rng.randf_range(x0 + 14.0, x1 - 14.0)
-		var sy := rng.randf_range(-HEIGHT + 3.0, -3.0)
-		shard.polygon = PackedVector2Array([
-			Vector2(sx - 3.0, sy + 1.5),
-			Vector2(sx + 2.0, sy - 1.5),
-			Vector2(sx + 4.0, sy + 1.5),
-		])
-		shard.color = Color(ICE_FILL.r, ICE_FILL.g, ICE_FILL.b, 0.6)
-		visual.add_child(shard)
+	anim.sprite_frames = FRAMES
+	anim.offset = SPRITE_OFFSET
+	anim.play("thorn")
+	# 动画结束即释放（末帧本身已缩回消失）；兜底定时器防止动画信号丢失
+	anim.animation_finished.connect(queue_free)
+	var guard := get_tree().create_timer(2.4)
+	guard.timeout.connect(queue_free)
 
 func _on_body_entered(body: Node) -> void:
-	# 每块冰面对同一玩家只触发一次，离开不解除；冰面本身不造成伤害
+	# 每块地刺对同一玩家只结算一次伤害；离开不解除
 	if _triggered or not body.is_in_group("players"):
 		return
 	_triggered = true
-	# 层级保证：地面0 / 冰面1 / 玩家2，脚踩冰面不穿模、不悬浮
-	if body is Node2D and (body as Node2D).z_index < 2:
-		(body as Node2D).z_index = 2
-	if body.has_method("apply_slow"):
-		body.call("apply_slow", SLOW_FACTOR, SLOW_TIME)
-	else:
-		var base: Variant = body.get_meta("ice_slow_base", body.get("move_speed"))
-		if base == null:
-			return
-		body.set_meta("ice_slow_base", base)
-		body.set("move_speed", float(base) * SLOW_FACTOR)
-	body.set_meta("ice_slow_until", Time.get_ticks_msec() + int(SLOW_TIME * 1000.0))
-	var t := get_tree().create_timer(SLOW_TIME)
-	t.timeout.connect(func(): _restore_speed(body))
+	var source := self
+	if body.has_method("receive_enemy_hit"):
+		body.call("receive_enemy_hit", DAMAGE, source)
+	elif body.has_method("take_damage"):
+		body.call("take_damage", DAMAGE)
+	print("[霜角鹿地刺] 命中玩家（%d 伤，无减速）" % DAMAGE)
 
-func _restore_speed(body: Node) -> void:
-	if not is_instance_valid(body) or not body.has_meta("ice_slow_base"):
-		return
-	# 中途又踩到别的冰面则本次不恢复，由最后一次的计时器恢复
-	if Time.get_ticks_msec() < int(body.get_meta("ice_slow_until", 0)):
-		return
-	var base: Variant = body.get_meta("ice_slow_base")
-	if body.get("move_speed") != null:
-		body.set("move_speed", float(base))
-	body.remove_meta("ice_slow_base")
-	body.remove_meta("ice_slow_until")
-
-## 供测试 HUD 显示当前是否有人踩在冰面上
+## 供测试 HUD/验证显示当前是否有玩家踩在地刺范围里
 func has_player() -> bool:
 	for b in get_overlapping_bodies():
 		if b.is_in_group("players"):

@@ -1,8 +1,14 @@
 extends Area2D
-## 幽林古树灵·巨拳震地：双拳砸地那一瞬，以 Boss 脚下为中心向外炸开的一圈落叶碎土。
-## 复用 boss_slam_blast 的判定范式（一次性范围伤害），但按森林主题重画演出：
-##   不画火焰、不画冰霜，只用褐绿落叶 + 岩灰碎土色的贴地扩散环。
-## 贴图不新增：落叶碎土完全用 _draw 程序绘制。
+## 幽林古树灵·巨拳震地：双拳砸地那瞬，以 Boss 脚下为中心向外炸开的一圈冲击。
+## 判定范式不变（一次性范围伤害）；视觉换成 crater-impact 17 帧动画（棕色弹坑+尘土碎块），
+## 宽度按 radius 缩放到与原特效一样宽，纵向压扁贴地；动画在 blast_time 内播完。
+
+const FRAMES := preload("res://scenes/combat/crater_impact_frames.tres")
+const ANIM := &"crater"
+const CRATER_VISIBLE_W := 86.0           # 弹坑帧最大可见宽度（约 x=5..91），用于按 radius 缩放宽度
+const CRATER_GROUND_FROM_CENTER := 8.0   # 坑心(y≈40)相对纹理中心(y=32)的偏移：坑心贴地、下缘沉入地面
+const FLATTEN := 0.6                     # 纵向压扁系数（贴地）
+const CRATER_ENLARGE := 1.25             # 视觉再放大系数（判定半径不变）
 
 var damage: int = 12
 var radius: float = 120.0
@@ -13,6 +19,8 @@ var damage_source: Node2D
 var _t := 0.0
 var _hit: Array = []
 var _cs: CollisionShape2D = null
+
+@onready var anim: AnimatedSprite2D = $AnimatedSprite2D
 
 func setup(at: Vector2, p_damage: int, p_radius: float, p_blast_time: float) -> void:
 	global_position = at
@@ -32,6 +40,15 @@ func _ready() -> void:
 	shape.radius = radius
 	_cs.shape = shape
 	add_child(_cs)
+	# 视觉：弹坑坑心贴地（节点原点=地面），下缘沉入地面，宽度按判定直径缩放，纵向压扁
+	anim.sprite_frames = FRAMES
+	anim.offset = Vector2(0.0, -CRATER_GROUND_FROM_CENTER)
+	var sx := 2.0 * radius / CRATER_VISIBLE_W * CRATER_ENLARGE
+	anim.scale = Vector2(sx, sx * FLATTEN)
+	# 帧表 17 帧 / 14.29fps（≈1.19s），加速到 blast_time 内播完
+	var frames_dur := float(FRAMES.get_frame_count(ANIM)) / FRAMES.get_animation_speed(ANIM)
+	anim.speed_scale = frames_dur / maxf(blast_time, 0.01)
+	anim.play(ANIM)
 	# 先结算一次范围内玩家，后续进入者由信号补（命中一次标记）
 	for body in get_overlapping_bodies():
 		_try_hit(body)
@@ -39,7 +56,6 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
 	if _t >= blast_time:
 		queue_free()
 
@@ -52,22 +68,3 @@ func _try_hit(body: Node2D) -> void:
 		body.call("receive_enemy_hit", damage, source)
 	elif body.has_method("take_damage"):
 		body.call("take_damage", damage)
-
-## 落叶碎土：贴地扩散的双环 + 放射状碎屑（褐绿/岩灰，无火焰无冰）
-func _draw() -> void:
-	var k := clampf(_t / blast_time, 0.0, 1.0)
-	var a := 1.0 - k
-	var leafy := Color(0.42, 0.52, 0.24, a * 0.85)     # 落叶褐绿
-	var mossy := Color(0.26, 0.42, 0.30, a * 0.60)     # 苔绿
-	var dust := Color(0.38, 0.36, 0.31, a * 0.45)      # 岩灰碎土
-	# 贴地冲击环：从脚底向外扩
-	draw_arc(Vector2.ZERO, radius * (0.30 + 0.85 * k), 0.0, TAU, 40, leafy, 5.0, true)
-	draw_arc(Vector2.ZERO, radius * (0.65 + 0.70 * k), 0.0, TAU, 40, mossy, 3.0, true)
-	draw_circle(Vector2.ZERO, radius * (1.0 - 0.25 * k), dust)
-	# 放射状落叶碎屑：12 片，随时间向外抛
-	for i in 12:
-		var ang := TAU * i / 12.0 + 0.15
-		var r := radius * (0.35 + 0.75 * k)
-		var p := Vector2(cos(ang), sin(ang)) * r
-		var chip := Vector2(cos(ang + 1.2), sin(ang + 1.2)) * (5.0 - 2.0 * k)
-		draw_line(p - chip, p + chip, leafy, 2.0, true)

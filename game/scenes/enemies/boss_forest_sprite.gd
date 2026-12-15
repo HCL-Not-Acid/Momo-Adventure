@@ -3,8 +3,9 @@ extends CharacterBody2D
 ## 幽林古树灵召唤的林精（level2_bossmini）：从 Boss 身旁出现，靠近玩家贴脸停，直线吐孢子弹。
 ## 行为直接复用 forest_spore（spore_enemy.gd）的「靠近→贴脸停→直线孢子弹」，
 ## 但美术走独立的 48×48 帧表 boss_forest_ancient_mini_frames.tres（不并入 Boss 96 帧表）。
-## 数值按 enemy-rules.md §4.2：生命 50、孢子弹 10、接触 10（本版不做接触伤害，
+## 数值按 enemy-rules.md §4.2：生命 40、孢子弹 10、接触 10（本版不做接触伤害，
 ## 沿用孢子菇的"身体挡人不掉血"处理，避免和 Boss 的近身招叠伤）。
+## 头顶血条复用 enemy_hp_bar.gd（与孢子菇同款），每帧读 hp / max_hp 自动更新。
 ## 场上最多 1 只，由 Boss 脚本保证；Boss 死亡时清掉。
 
 signal died(enemy_id: String, is_boss: bool)
@@ -12,6 +13,7 @@ signal died(enemy_id: String, is_boss: bool)
 const ENEMY_ID := "forest_sprite"
 const FRAMES := preload("res://scenes/enemies/boss_forest_ancient_mini_frames.tres")
 const BULLET_SCENE := preload("res://scenes/combat/spore_bullet.tscn")
+const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 
 # 48×48 规格：脚底 = 节点 y + 24
 const BODY_HALF_W := 24.0
@@ -33,7 +35,7 @@ const OFFSETS := {
 	"hurt": OFFSET_MINI_HURT, "death": OFFSET_MINI_DEATH,
 }
 
-@export var max_hp: int = 50
+@export var max_hp: int = 40
 @export var move_speed: float = 60.0        # 走向玩家的速度（比孢子菇快，配合 Boss 压迫感）
 @export var stop_distance: float = 50.0     # 贴脸停
 @export var detect_range: float = 400.0
@@ -63,6 +65,11 @@ func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("attack_targets")
 	_play("idle")
+	# 头顶血条：精灵实际显示约 19px 宽、头顶在节点 y≈-2（不是物理脚底 FOOT_OFFSET=24）
+	# 故缩小到 24px 贴合本体，并按视觉头顶定位，避免悬得过高或盖住身体
+	var bar := HP_BAR_SCRIPT.new()
+	bar.setup(24.0, 2.0, 3.0)
+	add_child(bar)
 
 func _physics_process(delta: float) -> void:
 	_advance_anim(delta)

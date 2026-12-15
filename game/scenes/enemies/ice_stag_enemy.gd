@@ -10,7 +10,7 @@ extends CharacterBody2D
 ## 状态机：IDLE(巡逻待机) → WALK(发现玩家后沿地面靠近对位；冷却期小范围走位)
 ##   → WINDUP(attack 帧0 低头刨雪 0.45s，身体微起伏/摆动，锁方向，不移动、可被受击打断)
 ##   → CHARGE(attack 帧1-2 直线猛冲，ChargeHitbox 只此时开、命中一次即关；
-##            沿途留 2s 冰面，玩家踩上减速 ×0.6、持续 1.5s)
+##            沿途身后留荆棘地刺(27帧动画)，踩到造成 5 伤、无减速)
 ##   → RECOVER(attack 帧3 急停回头 0.6s，不开判定) → 冷却 3s(walk/idle 走位) → 重复。
 ## 优先级：hurt 可打断前摇/冲锋（本次冲锋不放出）> death 屏蔽一切 > attack > walk > idle。
 ## 受击 0.3s 闪烁硬直（锤击 20 伤额外 +0.25s），单次攻击只结算一次；受击结束回 walk/idle。
@@ -31,7 +31,7 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 @export var charge_speed: float = 250.0      # 直线冲锋速度
 @export var charge_distance: float = 230.0   # 一次冲锋最多冲多远
 @export var charge_max_time: float = 1.4     # 冲锋兜底时长
-@export var ice_interval: float = 0.18       # 冲锋途中的冰面铺设间隔
+@export var thorn_step: float = 42.0         # 荆棘地刺分段长度：每跑过这么远铺一块，总长不超过实际冲锋距离
 @export var recover_time: float = 0.6        # 急停后摇
 @export var attack_cooldown: float = 3.0     # 后摇结束后的冷却
 @export var hurt_stun: float = 0.3           # 受击硬直
@@ -105,7 +105,7 @@ var _facing: float = 1.0
 var _turn_timer: float = 0.0
 var _charge_start_x: float = 0.0
 var _charge_hit_done: bool = false
-var _ice_timer: float = 0.0
+var _thorn_spawned: int = 0           # 本次冲锋已铺地刺段数（每段 thorn_step，按实际位移推进）
 var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
@@ -213,11 +213,14 @@ func _physics_process(delta: float) -> void:
 		State.CHARGE:
 			_state_timer += delta
 			_show_frame("attack", 1 if fmod(_state_timer, 0.3) < 0.15 else 2)
-			# 冲锋沿途铺冰面（2s 寿命，贴地）
-			_ice_timer += delta
-			if _ice_timer >= ice_interval:
-				_ice_timer = 0.0
-				_spawn_ice()
+			# 按「实际跑过的距离」分段铺荆棘地刺：每跑过 thorn_step 铺一段、各自贴地，
+			# 总覆盖长度 = 已铺段数×thorn_step ≤ 实际位移，不超出冲锋距离、彼此不重叠。
+			var travelled := absf(global_position.x - _charge_start_x)
+			while (_thorn_spawned + 1) * thorn_step <= travelled \
+					and (_thorn_spawned + 1) * thorn_step <= charge_distance:
+				# 第 n 段覆盖 [起点+n*step, 起点+(n+1)*step]，中心放在中点，首尾不超出跑过距离
+				_spawn_ice(_charge_start_x + _facing * ((_thorn_spawned + 0.5) * thorn_step))
+				_thorn_spawned += 1
 			if absf(global_position.x - _charge_start_x) >= charge_distance \
 					or _state_timer >= charge_max_time or _blocked_ahead():
 				_enter_recover()
@@ -280,10 +283,10 @@ func _start_charge() -> void:
 	_state_timer = 0.0
 	_charge_start_x = global_position.x
 	_charge_hit_done = false
-	_ice_timer = ice_interval     # 出手瞬间就铺第一块冰
+	_thorn_spawned = 0            # 从起点开始按跑过距离逐段铺
 	_set_charge_hitbox(true)
 	_show_frame("attack", 1)
-	print("[霜角鹿 %s] 直线冲锋（%d 伤，朝%s，留冰面）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
+	print("[霜角鹿 %s] 直线冲锋（%d 伤，朝%s，身后留荆棘地刺5伤）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
 
 func _enter_recover() -> void:
 	state = State.RECOVER
@@ -351,7 +354,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		return
 	_enter_hurt(hammer_extra_stun if amount >= 20 else 0.0)
 
-# --- 攻击判定 / 冰面 ---
+# --- 攻击判定 / 荆棘地刺 ---
 func _on_charge_body_entered(body: Node) -> void:
 	if not _alive or state != State.CHARGE or _charge_hit_done:
 		return
@@ -366,12 +369,27 @@ func _on_charge_body_entered(body: Node) -> void:
 		body.call("take_damage", charge_damage)
 	print("[霜角鹿 %s] 冲锋命中玩家（%d 伤）" % [name, charge_damage])
 
-func _spawn_ice() -> void:
+## 在冲锋路径上的 x 处铺一段荆棘地刺：宽度=thorn_step（缩小且不超跑过距离），
+## y 用射线取该点正下方地面顶边（沿坡/平台逐段贴各自地面），只放在玩家/鹿脚踩地平线。
+func _spawn_ice(at_x: float) -> void:
 	var ice := ICE_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ice)
-	# 冰面下移 13px：顶边落在玩家/鹿走路脚踩线上，与脚底齐平、贴合地面（不再悬在脚边上方）
-	ice.global_position = Vector2(global_position.x, _self_foot_y() + 13.0)
+	ice.call("setup", thorn_step)
+	# 从该 x 上方往下打射线取地形顶边，地形缺失时退回鹿当前脚底高度
+	var ground_y := _ground_y_at(at_x)
+	ice.global_position = Vector2(at_x, ground_y)
+
+func _ground_y_at(x: float) -> float:
+	var space := get_world_2d().direct_space_state
+	var from := Vector2(x, global_position.y - 60.0)
+	var to := Vector2(x, global_position.y + 400.0)
+	var q := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or not hit.has("position"):
+		return _self_foot_y()
+	return (hit["position"] as Vector2).y
 
 func _set_charge_hitbox(on: bool) -> void:
 	charge_box.set_deferred("monitoring", on)
