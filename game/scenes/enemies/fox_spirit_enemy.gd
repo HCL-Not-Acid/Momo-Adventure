@@ -168,6 +168,11 @@ func _physics_process(delta: float) -> void:
 		State.HURT:
 			pass
 
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
+
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
@@ -177,6 +182,12 @@ func _physics_process(delta: float) -> void:
 	# 移动动画：走动播 walk，站定播 idle
 	if state == State.IDLE:
 		_play("walk" if absf(velocity.x) > 0.1 else "idle")
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §8.1）；受击可打断蓄力
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:

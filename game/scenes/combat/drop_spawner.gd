@@ -94,14 +94,30 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 ## 死亡点竖直向下投影到脚下地面顶边：敌人在空中被打死时掉落物不悬空。
 ## 从死亡点上方 4px 起向下打射线（避开死亡点恰好嵌进地面顶面的情况），
 ## 命中地形即取命中点作为新的落点；下方 800px 内没有地形（坑/悬空）则回退原位置。
+## 射线要排除 players 组里的玩家本体（玩家1 / 玩家2）：苔藓玩家2改到第 1 层后，
+## 掉落射线（GROUND_MASK 同时检测第 1、2 层）会先命中苔藓的身体，
+## 导致敌人死在苔藓正上方时掉落物挂在苔藓头顶而不是落到实际地形上。
+## 这里只排除玩家本体，不改地形检测范围（仍沿用 GROUND_MASK）。
 func _snap_to_ground(at_pos: Vector2) -> Vector2:
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var from := at_pos + Vector2(0, -4.0)
 	var params := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, GROUND_MAX_FALL), GROUND_MASK)
+	params.exclude = _player_bodies_rid()
 	var hit := space.intersect_ray(params)
 	if hit.is_empty() or not hit.has("position"):
 		return at_pos
 	return Vector2(at_pos.x, (hit["position"] as Vector2).y)
+
+## 收集 players 组内所有玩家本体的 RID（玩家1 与 玩家2 都在 players 组）
+## 供掉落贴地射线排除，避免掉落物挂到玩家头顶。
+func _player_bodies_rid() -> Array[RID]:
+	var out: Array[RID] = []
+	for n in get_tree().get_nodes_in_group("players"):
+		var body := n as PhysicsBody2D
+		if body == null:
+			continue
+		out.append(body.get_rid())
+	return out
 
 ## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:

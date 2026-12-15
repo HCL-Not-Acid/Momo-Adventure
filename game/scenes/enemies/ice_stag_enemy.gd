@@ -4,7 +4,8 @@ extends CharacterBody2D
 ## 画布 48×48、生命 45、冲锋 20 / 接触 10、同屏 2–3；只沿地面平台移动，不跳平台。
 ##
 ## 动画：idle 4 / walk 6 / attack 4（帧0=低头刨雪前摇，帧1-2=冲锋，帧3=急停后摇）
-##       / hurt 2 / death 4，五张独立素材图，每状态统一画布后按同一显示高度缩放。
+##       / hurt 2 / death 4，五张独立素材图；各状态按视觉体量（轮廓面积）分别缩放，
+##       体型统一到和走路一样大，再逐帧把蹄底压到地面线上。
 ##
 ## 状态机：IDLE(巡逻待机) → WALK(发现玩家后沿地面靠近对位；冷却期小范围走位)
 ##   → WINDUP(attack 帧0 低头刨雪 0.45s，身体微起伏/摆动，锁方向，不移动、可被受击打断)
@@ -47,18 +48,34 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
-# 精灵下压量：草地上边缘比碰撞顶面低约 4px，素材切图底部还有约 1.2px 留白，
-# 所以 4 + 1.2 ≈ 5 让鹿脚正好落在地面上边缘（原 9 会陷进地板约 4px）。
-const SPRITE_SINK := 5.0
-const SPRITE_BASE_Y := FOOT_OFFSET - 26.0 + SPRITE_SINK   # 统一画布显示高52 → 精灵底边压脚底
-const DEATH_SINK := 0.0                                   # 基准已整体下压贴地，死亡帧不再额外下沉（避免陷进草地）
-const CANVAS_DISPLAY_H := 52.0              # 各状态画布统一映射到 52px 高 → 鹿本体约 48px
-const FRAME_H := {
-	"idle": 486.0, "walk": 332.0, "attack": 357.0, "hurt": 667.0, "death": 375.0
+# 精灵下压量：贴住可视草地上边缘（碰撞底比草地高约 4px），所以下压 4px。
+# 贴地直接对齐"墨迹底边"（逐帧算，见 _ground_y），不再有素材留白的额外补偿。
+const SPRITE_SINK := 4.0
+# 各状态按"视觉体量"归一（轮廓面积），让待机/攻击/受击/死亡的鹿看起来和走路一样大。
+# 归一基准 = walk 第 0 帧的墨迹面积（62603 源像素）→ 显示面积约 1027px²。
+# 各状态第 0 帧墨迹面积（源像素，测量自 ice_stag_*_spritesheet.png）：
+#   walk 62603 / idle 109244 / attack 87760 / hurt 212464 / death 92447
+# 为什么必须按状态分别缩放：素材本身各状态的鹿画得大小不同（idle/attack/hurt/death
+# 的躯干比走路粗 29%~35%、面积大 38%~240%），只统一画布高只能对齐画布、没对齐体型，
+# 于是"攻击时看起来突然变大一号"。面积归一后各状态躯干粗细只差 5%。
+const STATE_SCALE := {
+	"idle": 0.0970, "walk": 0.1281, "attack": 0.1082, "hurt": 0.0695, "death": 0.1054
 }
-# 攻击切图统一画布高 357，但鹿脚在帧 0/1/2 内偏高（实测脚底显示比 walk 高约 4px），
-# 这几帧额外下沉 4px 让脚底与行走齐平；帧 3（急停）切图脚底已对齐，不下沉。
-const ATTACK_FRAME_SINK := [4.0, 4.0, 4.0, 0.0]
+# 各状态 region 高度（= ice_stag_frames.tres 里该状态所有帧共用的 region 高度，源像素）。
+const FRAME_H := {
+	"idle": 556.0, "walk": 406.0, "attack": 409.0, "hurt": 725.0, "death": 482.0
+}
+# 每帧 region 内的底部留白（源像素，region 底边到墨迹底边的距离）。
+# region 是"内容垂直居中"切出来的，同状态各帧留白不同（death 逐帧 5→93），
+# 贴地要按每帧自己的留白换算，否则脚底忽上忽下（死亡帧曾整只悬空 5px）。
+# 留白取"可靠底边"：忽略 1~3px 的尖刺（鹿角/尾尖），只认宽度 ≥6px 的蹄底。
+const FRAME_BOTTOM_PAD := {
+	"idle": [10, 10, 5, 12],
+	"walk": [5, 9, 6, 22, 9, 8],
+	"attack": [16, 5, 23, 11],
+	"hurt": [5, 72],
+	"death": [5, 31, 67, 93],
+}
 const EDGE_PROBE_X := 30.0
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 2 # 只打地形层：兼容 StaticBody2D 与 new_forest 的 TileMapLayer，避免误判断崖
@@ -187,9 +204,9 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			_state_timer += delta
 			# 低头刨雪：保持帧0但身体小幅起伏/摆动，不再一帧定死
-			# 微动基准要叠加帧0下沉量，保证刨雪脚底同样与行走齐平
+			# 微动基准用 attack 帧0 的贴地位置，保证刨雪时脚底同样与行走齐平
 			sprite.position.x = sin(_state_timer * 20.0) * 0.6
-			sprite.position.y = SPRITE_BASE_Y + float(ATTACK_FRAME_SINK[0]) + sin(_state_timer * 28.0) * 0.8
+			sprite.position.y = _ground_y("attack", 0) + sin(_state_timer * 28.0) * 0.8
 			sprite.rotation_degrees = sin(_state_timer * 22.0) * 0.4
 			if _state_timer >= windup_time:
 				_start_charge()
@@ -212,6 +229,11 @@ func _physics_process(delta: float) -> void:
 				_enter_walk()
 		State.HURT:
 			pass
+
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
 
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
@@ -310,6 +332,12 @@ func _die() -> void:
 	)
 	await get_tree().create_timer(0.6).timeout
 	queue_free()
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
 
 ## 玩家伤害统一入口；同一次攻击只结算一次，锤击(≥20)额外打断 0.25s
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -428,7 +456,7 @@ func _nearest_player() -> Node2D:
 				best = n
 	return best
 
-# --- 帧动画（脚本控制，统一画布按同一显示高度缩放，底边压脚底）---
+# --- 帧动画（脚本控制，按状态缩放体型，逐帧墨迹底边压脚底）---
 func _play(anim: String, restart := false) -> void:
 	if not FRAMES.has_animation(anim):
 		return
@@ -452,20 +480,27 @@ func _show_frame(anim: String, idx: int) -> void:
 	sprite.pause()
 	_apply_frame()
 
+## 某帧的"蹄底"位置（sprite 节点的 y）：让该帧墨迹底边落在脚底 + SPRITE_SINK。
+## region 是内容垂直居中切出来的，同状态各帧底部留白不同（death 逐帧 5→93px），
+## 所以必须按每帧自己的留白换算，否则脚底忽上忽下（死亡帧曾整只悬空 5px）。
+func _ground_y(anim: String, frame: int) -> float:
+	var s := float(STATE_SCALE.get(anim, 0.1281))
+	var h := float(FRAME_H.get(anim, 406.0))
+	var pads: Array = FRAME_BOTTOM_PAD.get(anim, [])
+	var pad := 0.0
+	if frame >= 0 and frame < pads.size():
+		pad = float(pads[frame])
+	return FOOT_OFFSET + SPRITE_SINK - (h * 0.5 - pad) * s
+
 func _apply_frame() -> void:
 	sprite.frame = _anim_frame
-	var s := CANVAS_DISPLAY_H / float(FRAME_H.get(_anim, 486.0))
+	# 各状态按视觉体量（面积）分别缩放，体型和走路一致
+	var s := float(STATE_SCALE.get(_anim, 0.1281))
 	sprite.scale = Vector2(s, s)
 	sprite.offset = Vector2.ZERO
-	# 统一画布高度 → 底边始终压在脚底；SPRITE_SINK 贴住可视草地上边缘
-	sprite.position = Vector2.ZERO
-	# 死亡帧整体下沉贴地；攻击帧 0/1/2 额外下沉让脚底与行走齐平
-	var sink := 0.0
-	if state == State.DEATH:
-		sink = DEATH_SINK
-	elif _anim == "attack" and _anim_frame < ATTACK_FRAME_SINK.size():
-		sink = float(ATTACK_FRAME_SINK[_anim_frame])
-	sprite.position.y = SPRITE_BASE_Y + sink
+	sprite.position.x = 0.0
+	# 蹄底压脚底：墨迹底边落在 FOOT_OFFSET + SPRITE_SINK（草地可见上边缘）
+	sprite.position.y = _ground_y(_anim, _anim_frame)
 	sprite.rotation_degrees = 0.0
 
 func _advance_anim(delta: float) -> void:

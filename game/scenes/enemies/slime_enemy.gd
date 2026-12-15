@@ -55,6 +55,14 @@ const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1 的旧地形）
 const PLATFORM_TOLERANCE := 16.0
 const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起或站在斜坡上也要追
 const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
+# --- 防"斜坡交接处不停左右转向"（与孢子菇 spore_enemy.gd 同一套口径）---
+# 史莱姆体宽只有 32px，比孢子菇小一半，贴上玩家后 dx 更容易在 0 附近抖动；
+# 斜坡↔平地交接处的瓦片接缝/坡脚凸角又会让单帧探测结果误报"前方无地面"。
+# 没有这两层去抖时，史莱姆会在交界处每 patrol_pause 秒折返一次，或每帧翻面。
+const FACE_DEADZONE := 8.0          # 玩家与自身 x 差小于这个值时保持原朝向，杜绝 dx≈0 抖动导致每帧翻面
+const EDGE_CONFIRM_FRAMES := 3      # 连续几帧"前方无地面"才折返：瓦片接缝/坡脚凸角的单帧误报不算
+const WALL_CONFIRM_FRAMES := 10     # 单纯撞墙（有地面）要连续这么多帧才折返，避免坡脚磕一下就掉头
+const CHASE_CONFIRM_FRAMES := 8     # 巡逻↔追击切换也需连续确认，避免坡上脚底高度渐变时来回切模式
 
 enum State { IDLE, WINDUP, LEAP, RECOVER, HURT, DEATH }
 
@@ -71,6 +79,10 @@ var _chasing: bool = false
 var _patrol_dir: float = 1.0
 var _facing: float = 1.0
 var _turn_timer: float = 0.0
+var _edge_confirm: int = 0   # 连续"前方无地面"帧数（单帧误报不折返）
+var _wall_confirm: int = 0   # 连续"撞墙但仍有地面"帧数
+var _chase_want: bool = false      # 当前判定的候选模式
+var _chase_confirm: int = 0        # 候选模式连续保持的帧数
 var _leap_hit_done: bool = false
 var _anim: String = ""
 var _anim_frame: int = 0
@@ -110,6 +122,9 @@ func _physics_process(delta: float) -> void:
 
 	# --- 水平移动：弹跳中保持惯性，蓄力/后摇/受击站定，其余按追击或巡逻走 ---
 	if state == State.LEAP:
+		# 弹跳中保持惯性：水平速度在起跳瞬间写入，若此时被根缚定身，
+		# 下面的定身压制会把水平速度清零（不再横飞），但竖直速度保留，
+		# 史莱姆照样受重力下落、正常落地。
 		pass
 	elif state == State.WINDUP or state == State.RECOVER or state == State.HURT:
 		velocity.x = 0.0
@@ -117,17 +132,27 @@ func _physics_process(delta: float) -> void:
 		_turn_timer -= delta
 		velocity.x = 0.0
 	elif _chasing and p != null:
-		var want_dir := signf(p.global_position.x - global_position.x)
-		if want_dir != 0.0:
-			_facing = want_dir
-		if d > stop_distance and _has_floor_ahead(want_dir):
-			velocity.x = want_dir * move_speed
+		# 追击：按"水平"距离判断是否到位（旧版用 3D 距离，玩家在上下层/斜坡上时永远停不下来，
+		# 会绕着玩家的 x 反复左右冲）。朝向加死区，dx≈0 的浮点抖动不再每帧翻面。
+		var dx := p.global_position.x - global_position.x
+		if absf(dx) > FACE_DEADZONE:
+			_facing = signf(dx)
+		if absf(dx) > stop_distance and _has_floor_ahead(_facing):
+			velocity.x = _facing * move_speed
 		else:
 			velocity.x = 0.0
 	else:
-		# 巡逻：在自己的平台上左右走，到边缘/撞墙就折返，不主动跳坑
-		if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
+		# 巡逻：在自己的平台上左右走，到边缘/撞墙就折返，不主动跳坑。
+		# 连续多帧确认才折返：瓦片接缝细缝、坡脚凸角会让某 1 帧的探测/撞墙短暂异常，
+		# 单帧就掉头会造成"在坡↔平地交界处频繁左右转向"。
+		var no_floor := not _has_floor_ahead(_patrol_dir)
+		var wall_block := is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir
+		_edge_confirm = _edge_confirm + 1 if no_floor else 0
+		_wall_confirm = _wall_confirm + 1 if (wall_block and not no_floor) else 0
+		if _edge_confirm >= EDGE_CONFIRM_FRAMES or _wall_confirm >= WALL_CONFIRM_FRAMES:
 			_patrol_dir = -_patrol_dir
+			_edge_confirm = 0
+			_wall_confirm = 0
 			_turn_timer = patrol_pause
 			velocity.x = 0.0
 		else:
@@ -140,7 +165,12 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.IDLE:
 			_state_timer += delta
-			if _chasing and p != null and d <= detect_range and _cooldown_left <= 0.0 and is_on_floor():
+			# 攻击距离按水平距离算：史莱姆是水平跳砸，斜坡上双方脚底高差会让 3D 距离虚高，
+			# 用 3D 距离会漏判"已经够得着"（表现为站住不跳）。
+			var atk_dx := INF
+			if p != null:
+				atk_dx = absf(p.global_position.x - global_position.x)
+			if _chasing and p != null and atk_dx <= detect_range and _cooldown_left <= 0.0 and is_on_floor():
 				_enter_windup()
 		State.WINDUP:
 			_state_timer += delta
@@ -158,6 +188,11 @@ func _physics_process(delta: float) -> void:
 		State.HURT:
 			pass
 
+	# 根缚定身：压制主动水平移动（巡逻/追击不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——跳跃中的史莱姆中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
+
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
@@ -169,6 +204,11 @@ func _physics_process(delta: float) -> void:
 		var moving := absf(velocity.x) > 0.1
 		_play("move" if moving else "idle")
 	_advance_anim(delta)
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，跳跃中的史莱姆仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §1 / §8.1）
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -344,19 +384,26 @@ func _has_floor_ahead(dir: float) -> bool:
 	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 ## 只有玩家站在同一平台上才追；掉下去或在对面平台就回巡逻
+## 斜坡↔平地交接处双方的脚底高差会渐变，若直接改 _chasing 会在巡逻/追击之间来回切，
+## 表现为史莱姆在交界处不停左右转向。所以先算候选模式，连续确认若干帧才真正切换。
 func _update_chase_state(p: Node2D, d: float) -> void:
-	if p == null or d > aggro_range:
-		_chasing = false
-		return
-	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
-	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
-		_chasing = false
-		return
-	var dy := _foot_y(p) - _self_foot_y()
-	if _chasing:
-		_chasing = dy <= CHASE_KEEP_HEIGHT
+	var want := false
+	if p != null and d <= aggro_range:
+		# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+		if EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+			var dy := _foot_y(p) - _self_foot_y()
+			if _chasing:
+				want = dy <= CHASE_KEEP_HEIGHT
+			else:
+				want = absf(dy) <= CHASE_HEIGHT_RANGE
+	if want == _chase_want:
+		_chase_confirm += 1
 	else:
-		_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
+		_chase_want = want
+		_chase_confirm = 1
+	if _chase_confirm >= CHASE_CONFIRM_FRAMES and _chasing != want:
+		_chasing = want
+		_chase_confirm = 0
 
 ## 自己的脚底世界 y
 func _self_foot_y() -> float:

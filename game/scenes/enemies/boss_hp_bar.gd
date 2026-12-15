@@ -126,8 +126,18 @@ func _enter_phase2() -> void:
 	tw.tween_property(_holder, "scale:x", BAR_SCALE * P2_SHRINK, 0.4)
 	tw.tween_property(_holder, "position:x", (BAR_W - BAR_W * P2_SHRINK) * 0.5, 0.4)
 	# 填充颜色渐变到炽橙（shader recolor 0→1 同步过渡，避免跳色）
-	tw.tween_property(_fill_mat, "shader_parameter/tint", COL_FILL_P2, 0.4)
-	tw.tween_property(_fill_mat, "shader_parameter/recolor", 1.0, 0.4)
+	# 用 tween_method + set_shader_parameter，避免 tween_property 在 shader 尚未编译
+	# （如无头环境）时找不到 shader_parameter/* 属性而报错；效果完全一致。
+	tw.tween_method(_set_fill_tint, Color.WHITE, COL_FILL_P2, 0.4)
+	tw.tween_method(_set_fill_recolor, 0.0, 1.0, 0.4)
+
+func _set_fill_tint(c: Color) -> void:
+	if _fill_mat != null:
+		_fill_mat.set_shader_parameter("tint", c)
+
+func _set_fill_recolor(v: float) -> void:
+	if _fill_mat != null:
+		_fill_mat.set_shader_parameter("recolor", v)
 
 func _new_tween() -> Tween:
 	var tw := create_tween()

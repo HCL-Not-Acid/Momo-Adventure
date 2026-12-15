@@ -37,7 +37,7 @@ shape = SubResource("5_hurt")
 [node name="HitBox" type="Area2D" parent="."]
 monitoring = false
 collision_layer = 0
-collision_mask = 2
+collision_mask = 3
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox"]
 shape = SubResource("4_hit")
