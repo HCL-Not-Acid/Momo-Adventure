@@ -222,6 +222,8 @@ func _go_to_results() -> void:
 	var design_size := Vector2(640.0, 360.0)
 	overlay.position = (get_viewport_rect().size - design_size) * 0.5
 	canvas.add_child(overlay)
+	if overlay.has_method("mark_cleared"):
+		overlay.call("mark_cleared")
 
 
 ## WinDoor 的碰撞矩形（世界坐标）

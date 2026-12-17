@@ -1,56 +1,73 @@
 extends Control
 
-## Level select: 3 level cards, level 1 unlocked by default,
-## levels 2/3 locked until previous level is beaten.
-## Victory popup shows after clearing a level (exit / next level).
+## Level select（森林原木 UI 版）
+## 画面使用 res://momo_ui/choose.tscn（640×360，两关卡片：月影墓园 / 雾光菌林），
+## 交互统一走该页面的 action_requested(action, level) 信号：
+##   back  → 返回主菜单
+##   start → 进入所选关卡（level 从 1 开始）
+## 旧版的 3 张卡片、锁提示弹窗、通关弹窗已由本页内置的卡片锁定态与结算页取代。
 
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const LEVEL_SCENE := "res://main.tscn"
 const SAVE_PATH := "user://progress.cfg"
 
-@onready var level1_btn: TextureButton = $LevelCards/Level1
-@onready var level2_btn: TextureButton = $LevelCards/Level2
-@onready var level3_btn: TextureButton = $LevelCards/Level3
-@onready var back_btn: TextureButton = $BackBtn
-@onready var lock_popup: Control = $LockPopup
-@onready var victory_popup: Control = $VictoryPopup
+## 打开存档锁：为 true 时按 user://progress.cfg 的 unlocked 决定雾光菌林是否上锁；
+## 为 false（默认）时两关都开放，方便当前开发/测试阶段直接进关。
+@export var use_progress_lock := false
 
-const CARD_UNLOCKED_2 := preload("res://assets/ui/ui_level_card_2.png")
-const CARD_LOCKED_2 := preload("res://assets/ui/ui_level_card_2_locked.png")
-const CARD_UNLOCKED_3 := preload("res://assets/ui/ui_level_card_3.png")
-const CARD_LOCKED_3 := preload("res://assets/ui/ui_level_card_3_locked.png")
+@onready var ui: Control = $MomoUI
 
-# how many levels are unlocked (1 = only level 1)
-var unlocked := 1
-
-# one tween per button so fast mouse moves do not fight each other
-var _hover_tweens: Dictionary = {}
+# 已解锁关卡数（1 = 只有第一关）
+var unlocked := 2
 
 
 func _ready() -> void:
-	_setup_font()
 	_load_progress()
-	_refresh_level_buttons()
-	call_deferred("_setup_hovers")
+	if ui != null:
+		ui.set("second_unlocked", unlocked >= 2)
+		# 子节点 _ready 已经按默认值刷过一次卡片，这里按存档结果重刷锁定态
+		if ui.has_method("refresh"):
+			ui.call("refresh")
+		ui.connect("action_requested", _on_action_requested)
 	_play_menu_music()
 
 
-## Three level cards + the exit card all get a hover pop and a hand cursor.
-func _setup_hovers() -> void:
-	for b in [level1_btn, level2_btn, level3_btn, back_btn]:
-		b.pivot_offset = b.size / 2
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.mouse_entered.connect(_on_hover.bind(b, true))
-		b.mouse_exited.connect(_on_hover.bind(b, false))
+func _load_progress() -> void:
+	if not use_progress_lock:
+		unlocked = 2
+		return
+	unlocked = 1
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		unlocked = int(cfg.get_value("progress", "unlocked", 1))
 
 
-func _on_hover(b: Control, hovered: bool) -> void:
-	if _hover_tweens.has(b):
-		(_hover_tweens[b] as Tween).kill()
-	var tw := create_tween().set_parallel(true)
-	_hover_tweens[b] = tw
-	var target_scale := Vector2(1.07, 1.07) if hovered else Vector2.ONE
-	var target_color := Color(1.12, 1.12, 1.12) if hovered else Color(1, 1, 1)
-	tw.tween_property(b, "scale", target_scale, 0.12).set_ease(Tween.EASE_OUT)
-	tw.tween_property(b, "modulate", target_color, 0.12)
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "unlocked", unlocked)
+	cfg.save(SAVE_PATH)
+
+
+## 供结算流程调用：记录已通关关卡，解锁下一关。
+func show_victory(level: int) -> void:
+	if level >= unlocked:
+		unlocked = level + 1
+		_save_progress()
+
+
+func _on_action_requested(action: String, level: int) -> void:
+	match action:
+		"back":
+			_play_menu_music()
+			get_tree().change_scene_to_file(MENU_SCENE)
+		"start":
+			if level == 2 and unlocked < 2:
+				return
+			_play_level_music(level)
+			get_tree().change_scene_to_file(LEVEL_SCENE)
+		"next":
+			_play_level_music(2)
+			get_tree().change_scene_to_file(LEVEL_SCENE)
 
 
 func _play_menu_music() -> void:
@@ -63,85 +80,3 @@ func _play_level_music(level: int) -> void:
 	var manager := get_node_or_null("/root/MusicManager")
 	if manager != null:
 		manager.call("play_level_music", level)
-
-
-func _setup_font() -> void:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC"])
-	theme = Theme.new()
-	theme.default_font = f
-	theme.default_font_size = 20
-
-
-func _load_progress() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		unlocked = int(cfg.get_value("progress", "unlocked", 1))
-
-
-func _save_progress() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "unlocked", unlocked)
-	cfg.save(SAVE_PATH)
-
-
-func _refresh_level_buttons() -> void:
-	level2_btn.texture_normal = CARD_UNLOCKED_2 if unlocked >= 2 else CARD_LOCKED_2
-	level2_btn.texture_hover = level2_btn.texture_normal
-	level2_btn.texture_pressed = level2_btn.texture_normal
-	level3_btn.texture_normal = CARD_UNLOCKED_3 if unlocked >= 3 else CARD_LOCKED_3
-	level3_btn.texture_hover = level3_btn.texture_normal
-	level3_btn.texture_pressed = level3_btn.texture_normal
-
-
-func _on_level1_pressed() -> void:
-	_play_level_music(1)
-	get_tree().change_scene_to_file("res://main.tscn")
-
-
-func _on_level2_pressed() -> void:
-	if unlocked >= 2:
-		_play_level_music(2)
-		get_tree().change_scene_to_file("res://main.tscn")
-	else:
-		lock_popup.visible = true
-
-
-func _on_level3_pressed() -> void:
-	if unlocked >= 3:
-		_play_level_music(3)
-		get_tree().change_scene_to_file("res://main.tscn")
-	else:
-		lock_popup.visible = true
-
-
-func _on_lock_popup_ok_pressed() -> void:
-	lock_popup.visible = false
-
-
-func _on_back_pressed() -> void:
-	_play_menu_music()
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-
-
-## Called by game code after a level is beaten to show victory popup.
-func show_victory(level: int) -> void:
-	if level >= unlocked:
-		unlocked = level + 1
-		_save_progress()
-	_refresh_level_buttons()
-	victory_popup.visible = true
-
-
-func _on_victory_exit_pressed() -> void:
-	victory_popup.visible = false
-	_play_menu_music()
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-
-
-func _on_victory_next_pressed() -> void:
-	victory_popup.visible = false
-	var next_level: int = mini(unlocked, 3)
-	if next_level > 1:
-		_play_level_music(next_level)
-		get_tree().change_scene_to_file("res://main.tscn")
