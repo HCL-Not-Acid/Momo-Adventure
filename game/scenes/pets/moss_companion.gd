@@ -3,7 +3,7 @@ extends MossPlayer2
 
 const ENEMY_FRAMES := preload("res://scenes/enemies/pet_moss_frames.tres")
 const MossClimbVine := preload("res://scenes/pets/moss_climb_vine.gd")
-const ROOT_TEXTURE := preload("res://assets/sprites/enemies/mossbud_root_bind_attack_01.png")
+const ROOT_TEXTURE := preload("res://assets/sprites/enemies/mossbud_root_bind_attack_01_raised.png")
 const ROOT_CELLS: Array[Rect2] = [
 	Rect2(20, 260, 480, 230), Rect2(520, 260, 460, 230),
 	Rect2(980, 260, 620, 230), Rect2(1600, 260, 450, 230),
@@ -11,6 +11,7 @@ const ROOT_CELLS: Array[Rect2] = [
 const ROOT_BODY_CENTERS: Array[float] = [104.0, 111.0, 117.0, 117.0]
 const ROOT_VISUAL_SCALE := 0.1667
 const ROOT_FEET_Y := 207.0
+const VOLLEY_TEXTURE := preload("res://assets/sprites/enemies/mossbud_attack.png")
 @onready var _climb_vine: MossClimbVine = $ClimbVine
 
 var growth_enabled := false
@@ -72,6 +73,14 @@ func _get_sprite_frames() -> SpriteFrames:
 		texture.atlas = ROOT_TEXTURE
 		texture.region = cell
 		result.add_frame("attack", texture)
+	result.add_animation("volley")
+	result.set_animation_speed("volley", 10.0)
+	result.set_animation_loop("volley", false)
+	for i in range(4):
+		var frame := AtlasTexture.new()
+		frame.atlas = VOLLEY_TEXTURE
+		frame.region = Rect2(i * 543, 180, 543, 357)
+		result.add_frame("volley", frame)
 	return result
 
 
@@ -99,6 +108,10 @@ func _align_sprite() -> void:
 		var frame_index := mini(_sprite.frame, ROOT_BODY_CENTERS.size() - 1)
 		var offset_x := (texture.get_width() * 0.5 - ROOT_BODY_CENTERS[frame_index]) * ROOT_VISUAL_SCALE
 		_sprite.position = Vector2(offset_x * _attack_facing, (texture.get_height() * 0.5 - ROOT_FEET_Y) * ROOT_VISUAL_SCALE)
+	elif _sprite.animation == &"volley":
+		_sprite.scale = Vector2(0.10, 0.10)
+		_sprite.flip_h = _attack_facing < 0
+		_sprite.position = Vector2(0.0, -texture.get_height() * 0.05)
 	else:
 		_sprite.scale = Vector2(0.23, 0.23)
 		_sprite.position = Vector2(0.0, -texture.get_height() * 0.5 * 0.23)
@@ -112,23 +125,27 @@ func _try_attack() -> void:
 	_action_lock = 0.4
 	_attack_hit_elapsed = 0.0
 	_attack_hit_pending = true
-	_play("attack", true)
+	_play("volley" if has_volley() else "attack", true)
 
 
 func _update_attack_hit(delta: float) -> void:
 	if not _attack_hit_pending:
 		return
 	_attack_hit_elapsed += delta
-	# 第三帧根须伸展时结算一次命中。
+	# 第三帧根须伸展或喷出种子。
 	if _attack_hit_elapsed < 0.2:
 		return
 	_attack_hit_pending = false
+	if _sprite.animation == &"volley":
+		if has_volley():
+			fire_pet_bolts(_attack_facing, Vector2(18.0, -12.0), true, [-0.13, 0.0, 0.13])
+		return
 	var previous_facing := facing
 	facing = _attack_facing
 	var target := _nearest_enemy_in_front(ATTACK_RANGE, 56.0)
 	facing = previous_facing
 	if is_instance_valid(target):
-		target.call("take_damage", ATTACK_DAMAGE)
+		deal_pet_hit(target, ATTACK_DAMAGE)
 		if not _is_defeated(target):
 			_apply_root(target)
 

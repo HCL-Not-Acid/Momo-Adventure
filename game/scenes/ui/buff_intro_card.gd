@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const PET_CARD_BACK := preload("res://assets/sprites/player/buff_card_front.png")
 const EFFECTS := {
 	&"hedgehog": {
 		"title": "刺猬时间",
@@ -21,9 +22,21 @@ const EFFECTS := {
 	},
 	&"rainbow_shield": {
 		"title": "彩虹护盾",
-		"description": "把彩虹穿在身上！\n免疫伤害和受击打断。挨打时护罩亮一下，最后 3 秒会闪烁提醒你。",
+		"description": "把彩虹穿在身上！\n顶着怪物走，敌人的子弹碰罩就消失。期间免伤，最后 3 秒闪烁。",
 		"icon": preload("res://assets/sprites/player/hud_buff_rainbow_shield.png"),
 		"back": preload("res://assets/sprites/player/buff_card_back_rainbow_shield.png"),
+	},
+	&"pet_volley": {
+		"title": "余火连发",
+		"description": "一发不过瘾，那就三发！\n每次普攻都连发三枚：苔藓喷种子，火狐吐狐火。",
+		"icon": preload("res://assets/ui/hud_buff_pet_volley.png"),
+		"back_tint": Color(0.55, 0.68, 0.31),
+	},
+	&"pet_splash": {
+		"title": "一锅端",
+		"description": "打中一个，附近的也别想跑！\n每次普攻命中都会炸开一圈，90 像素内的怪物各多挨 5 点伤害。",
+		"icon": preload("res://assets/ui/hud_buff_pet_splash.png"),
+		"back_tint": Color(0.81, 0.48, 0.26),
 	},
 }
 
@@ -33,6 +46,7 @@ static var _seen_effects: Dictionary = {}
 @onready var _overlay: Control = $Overlay
 @onready var _card: Control = $Overlay/Card
 @onready var _back: TextureRect = $Overlay/Card/Back
+@onready var _back_badge: TextureRect = $Overlay/Card/Back/Badge
 @onready var _front: TextureRect = $Overlay/Card/Front
 @onready var _title: Label = $Overlay/Card/Front/Title
 @onready var _icon: TextureRect = $Overlay/Card/Front/Icon
@@ -47,7 +61,10 @@ func present_first_time(effect: StringName) -> void:
 		return
 
 	var details: Dictionary = EFFECTS[effect]
-	_back.texture = details["back"]
+	_back.texture = details.get("back", PET_CARD_BACK)
+	_back.self_modulate = details.get("back_tint", Color.WHITE)
+	_back_badge.visible = details.has("back_tint")
+	_back_badge.texture = details["icon"]
 	_title.text = details["title"]
 	_icon.texture = details["icon"]
 	_description.text = "%s\n持续 20 秒。" % details["description"]
