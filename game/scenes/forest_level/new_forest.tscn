@@ -1,8 +1,8 @@
 [gd_scene format=4 uid="uid://ctrm51hjth8cu"]
 
+[ext_resource type="Script" uid="uid://c0l5fy5lpfxdr" path="res://scenes/forest_level/vine_jump_floor_passage.gd" id="1_2v4xf"]
 [ext_resource type="TileSet" uid="uid://dw574xwja0ie6" path="res://scenes/forest_level/prop.tres" id="1_1838e"]
 [ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
-[ext_resource type="Script" uid="uid://gs7w353cqlqq" path="res://scenes/forest_level/jumpfloor_ladder_bridge.gd" id="1_t64th"]
 [ext_resource type="TileSet" uid="uid://767ki0awu0x1" path="res://scenes/forest_level/bridge.tres" id="3_2wmxj"]
 [ext_resource type="TileSet" uid="uid://lkywr8uhcmu1" path="res://scenes/forest_level/Floor.tres" id="4_ear4l"]
 [ext_resource type="TileSet" uid="uid://dwdqsbh1o3kxk" path="res://scenes/forest_level/JumpFloor.tres" id="5_t4t13"]
@@ -72,54 +72,6 @@ func _apply_frame() -> void:
 		)
 "
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_2v4xf"]
-size = Vector2(96, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_64673"]
-size = Vector2(80, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_cju4b"]
-size = Vector2(192, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_a6n1s"]
-size = Vector2(160, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_od1n1"]
-size = Vector2(128, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_4sfjv"]
-size = Vector2(192, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_44jv0"]
-size = Vector2(144, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_triqe"]
-size = Vector2(224, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jjgca"]
-size = Vector2(176, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_rw1rs"]
-size = Vector2(240, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_p02kb"]
-size = Vector2(208, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_6nk8g"]
-size = Vector2(128, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_23kot"]
-size = Vector2(240, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_va7vw"]
-size = Vector2(208, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ibs76"]
-size = Vector2(128, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_xemkh"]
-size = Vector2(224, 16)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
 size = Vector2(32, 896)
 
@@ -133,6 +85,7 @@ size = Vector2(112, 128)
 size = Vector2(64, 64)
 
 [node name="NewForest" type="Node2D" unique_id=1087167295]
+script = ExtResource("1_2v4xf")
 
 [node name="BlackScreen" type="ColorRect" parent="." unique_id=1080757495]
 modulate = Color(1, 1, 1, 0)
@@ -200,152 +153,6 @@ position = Vector2(-6, 32)
 scale = Vector2(2, 2)
 tile_map_data = PackedByteArray("AABFAAcABwADAAEAAABFAAgABwADAAIAAABFAAkABwADAAMAAABGAAcABwAEAAEAAABGAAgABwAEAAIAAABGAAkABwAEAAMAAABHAAcABwAFAAEAAABHAAgABwAFAAIAAABIAAcABwAGAAEAAABIAAgABwAGAAIAAABJAAcABwAFAAEAAABJAAgABwAFAAIAAABKAAcABwAGAAEAAABKAAgABwAGAAIAAABLAAcABwAFAAEAAABLAAgABwAFAAIAAABMAAcABwAGAAEAAABMAAgABwAGAAIAAABNAAcABwAFAAEAAABNAAgABwAFAAIAAABOAAcABwAGAAEAAABOAAgABwAGAAIAAABPAAcABwAFAAEAAABPAAgABwAFAAIAAABQAAcABwAGAAEAAABQAAgABwAGAAIAAABRAAcABwAFAAEAAABRAAgABwAFAAIAAABSAAcABwAGAAEAAABSAAgABwAGAAIAAABTAAcABwAFAAEAAABTAAgABwAFAAIAAABUAAcABwAGAAEAAABUAAgABwAGAAIAAABVAAcABwAFAAEAAABVAAgABwAFAAIAAABWAAcABwAGAAEAAABWAAgABwAGAAIAAABXAAcABwAHAAEAAABXAAgABwAHAAIAAABXAAkABwAHAAMAAABYAAcABwAIAAEAAABYAAgABwAIAAIAAABYAAkABwAIAAMAAABZAAgABwAJAAIAAABZAAkABwAJAAMAAADRAAwABwAEAAMAAADQAAoABwADAAEAAADQAAsABwADAAIAAADQAAwABwADAAMAAADRAAoABwAEAAEAAADRAAsABwAEAAIAAADSAAoABwAFAAEAAADSAAsABwAFAAIAAADTAAoABwAGAAEAAADTAAsABwAGAAIAAADUAAoABwAFAAEAAADUAAsABwAFAAIAAADVAAoABwAGAAEAAADVAAsABwAGAAIAAADWAAoABwAFAAEAAADWAAsABwAFAAIAAADXAAoABwAGAAEAAADXAAsABwAGAAIAAADYAAoABwAFAAEAAADYAAsABwAFAAIAAADZAAoABwAGAAEAAADZAAsABwAGAAIAAADaAAoABwAFAAEAAADaAAsABwAFAAIAAADbAAoABwAGAAEAAADbAAsABwAGAAIAAADcAAoABwAFAAEAAADcAAsABwAFAAIAAADdAAoABwAGAAEAAADdAAsABwAGAAIAAADeAAoABwAFAAEAAADeAAsABwAFAAIAAADfAAoABwAGAAEAAADfAAsABwAGAAIAAADgAAoABwAHAAEAAADgAAsABwAHAAIAAADgAAwABwAHAAMAAADhAAoABwAIAAEAAADhAAsABwAIAAIAAADhAAwABwAIAAMAAADiAAsABwAJAAIAAADiAAwABwAJAAMAAAA=")
 tile_set = ExtResource("3_2wmxj")
-
-[node name="JumpFloors" type="Node2D" parent="." unique_id=1800176815]
-position = Vector2(0, 32)
-script = ExtResource("1_t64th")
-
-[node name="JF01" type="StaticBody2D" parent="JumpFloors" unique_id=829277664]
-position = Vector2(768, 208)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF01" unique_id=576632036]
-position = Vector2(48, 8)
-shape = SubResource("RectangleShape2D_2v4xf")
-
-[node name="JF02" type="StaticBody2D" parent="JumpFloors" unique_id=1277856586]
-position = Vector2(944, 176)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF02" unique_id=1393732751]
-position = Vector2(40, 8)
-shape = SubResource("RectangleShape2D_64673")
-
-[node name="JF03" type="StaticBody2D" parent="JumpFloors" unique_id=1326138619]
-position = Vector2(992, 64)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF03" unique_id=1547520229]
-position = Vector2(96, 8)
-shape = SubResource("RectangleShape2D_cju4b")
-
-[node name="JF04" type="StaticBody2D" parent="JumpFloors" unique_id=36712054]
-position = Vector2(1392, 128)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF04" unique_id=1186194551]
-position = Vector2(80, 8)
-shape = SubResource("RectangleShape2D_a6n1s")
-
-[node name="JF05" type="StaticBody2D" parent="JumpFloors" unique_id=772367503]
-position = Vector2(1520, 0)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF05" unique_id=1565803697]
-position = Vector2(64, 8)
-shape = SubResource("RectangleShape2D_od1n1")
-
-[node name="JF06" type="StaticBody2D" parent="JumpFloors" unique_id=1450813141]
-position = Vector2(1728, 192)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF06" unique_id=361111318]
-position = Vector2(96, 8)
-shape = SubResource("RectangleShape2D_4sfjv")
-
-[node name="JF07" type="StaticBody2D" parent="JumpFloors" unique_id=1627275317]
-position = Vector2(1984, 128)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF07" unique_id=1359357808]
-position = Vector2(72, 8)
-shape = SubResource("RectangleShape2D_44jv0")
-
-[node name="JF08" type="StaticBody2D" parent="JumpFloors" unique_id=656418736]
-position = Vector2(3072, 96)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF08" unique_id=398944681]
-position = Vector2(112, 8)
-shape = SubResource("RectangleShape2D_triqe")
-
-[node name="JF09" type="StaticBody2D" parent="JumpFloors" unique_id=973037928]
-position = Vector2(3392, 0)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF09" unique_id=131377043]
-position = Vector2(88, 8)
-shape = SubResource("RectangleShape2D_jjgca")
-
-[node name="JF10" type="StaticBody2D" parent="JumpFloors" unique_id=726599998]
-position = Vector2(3488, 128)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF10" unique_id=803053278]
-position = Vector2(120, 8)
-shape = SubResource("RectangleShape2D_rw1rs")
-
-[node name="JF11" type="StaticBody2D" parent="JumpFloors" unique_id=624066097]
-position = Vector2(4096, 96)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF11" unique_id=1354069363]
-position = Vector2(104, 8)
-shape = SubResource("RectangleShape2D_p02kb")
-
-[node name="JF12" type="StaticBody2D" parent="JumpFloors" unique_id=1713777152]
-position = Vector2(4272, -32)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF12" unique_id=1710092027]
-position = Vector2(64, 8)
-shape = SubResource("RectangleShape2D_6nk8g")
-
-[node name="JF13" type="StaticBody2D" parent="JumpFloors" unique_id=1303500774]
-position = Vector2(5096, 120)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF13" unique_id=310569258]
-shape = SubResource("RectangleShape2D_23kot")
-
-[node name="JF14" type="StaticBody2D" parent="JumpFloors" unique_id=390659956]
-position = Vector2(5336, 24)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF14" unique_id=1188981482]
-shape = SubResource("RectangleShape2D_va7vw")
-
-[node name="JF15" type="StaticBody2D" parent="JumpFloors" unique_id=2024077140]
-position = Vector2(5840, 112)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF15" unique_id=600204101]
-position = Vector2(64, 8)
-shape = SubResource("RectangleShape2D_ibs76")
-
-[node name="JF16" type="StaticBody2D" parent="JumpFloors" unique_id=40991795]
-position = Vector2(6208, 128)
-collision_layer = 2
-metadata/generated_by = "jump_floor_generator"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="JumpFloors/JF16" unique_id=97664967]
-position = Vector2(112, 8)
-shape = SubResource("RectangleShape2D_xemkh")
 
 [node name="Walls" type="Node2D" parent="." unique_id=1333541945]
 
