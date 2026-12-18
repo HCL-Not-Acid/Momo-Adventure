@@ -10,8 +10,8 @@ signal inventory_changed(coins: int, xp: int, potions_used: int)
 signal level_changed(level: int, xp: int, xp_required: int)
 signal rainbow_effect_acquired(effect: StringName)
 ## 地形侧监听这两个信号，负责放行和在玩家离开碰撞体后恢复碰撞。
-signal vine_passage_requested(player: CharacterBody2D, platform: CollisionObject2D, shape_index: int, vine_x: float, platform_top_y: float)
-signal vine_passage_ended(player: CharacterBody2D, platform: CollisionObject2D)
+signal vine_passage_requested(player: CharacterBody2D, platform: Node2D, shape_index: int, vine_x: float, platform_top_y: float)
+signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
 const MAX_LEVEL := 5
@@ -117,7 +117,7 @@ var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
 var _climbing_vine: MossClimbVine
-var _vine_passage_platform: CollisionObject2D
+var _vine_passage_platform: Node2D
 var attack_cooldown_remaining := 0.0
 var empty_swing_lock_remaining := 0.0
 var is_attacking := false
