@@ -1,6 +1,6 @@
 extends Area2D
 ## Boss 砸地：落锤那一瞬，以 Boss 自身为中心向四周炸开的全向爆炸（一次性范围伤害）
-## 注：按需求**不再画红色预警圈**，前摇靠 Boss 自己的举锤动作读招；这里只负责迸溅演出 + 判定。
+## 注：按需求**不画任何预警圈/冲击环**，前摇靠 Boss 自己的举锤动作读招；这里只负责迸溅演出 + 判定。
 ## 爆炸贴图直接取 Boss 图集攻击连招最后一帧（火焰碎石迸溅），不切新图。
 
 const SHEET := preload("res://assets/sprites/enemies/boss_stone_golem_lava_spritesheet.png")
@@ -67,7 +67,6 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
 	if _t >= blast_time:
 		queue_free()
 
@@ -83,14 +82,4 @@ func _try_hit(body: Node2D) -> void:
 		body.call("receive_enemy_hit", damage, source)
 	elif body.has_method("take_damage"):
 		body.call("take_damage", damage)
-
-## 迸溅演出：贴地冲击环向外扩散 + 中心火光（无预警圈）
-func _draw() -> void:
-	var k := clampf(_t / blast_time, 0.0, 1.0)
-	var a := 1.0 - k
-	# 贴地冲击环：从脚底向外扩
-	draw_arc(Vector2.ZERO, radius * (0.35 + 0.8 * k), 0.0, TAU, 48, Color(1.0, 0.62, 0.20, a * 0.9), 4.0, true)
-	# 外圈余波
-	draw_arc(Vector2.ZERO, radius * (0.8 + 0.6 * k), 0.0, TAU, 48, Color(1.0, 0.80, 0.35, a * 0.45), 2.0, true)
-	# 地面灼烧残影
-	draw_circle(Vector2.ZERO, radius * (1.0 - 0.3 * k), Color(0.55, 0.35, 0.16, a * 0.30))
+# 演出只由爆炸贴图承担：画冲击环/余波/灼烧残影的 _draw() 已按需求移除，场上不再出现黄色大圈。

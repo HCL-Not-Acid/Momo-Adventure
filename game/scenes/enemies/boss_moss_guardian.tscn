@@ -13,8 +13,8 @@ size = Vector2(88, 84)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_script")
-warn_circle_squash = 0.6000000000000001
-warn_circle_sink = 8.0
+warn_crack_squash = 0.3
+warn_crack_sink = 4.0
 
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=487750185]
 scale = Vector2(0.47, 0.47)

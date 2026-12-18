@@ -65,9 +65,13 @@ const ROAM_BOB := 2.0
 # --- 本体（32×32，节点原点在身体中心）---
 const BODY_HALF_W := 16.0
 const BODY_HALF_H := 16.0
+const FOOT_OFFSET := 16.0      # 本体半高，用于同平台地面探测
+const FLOOR_MASK := 3          # 地形 layer 2（兼容 layer 1）
 const CANVAS_DISPLAY_H := 32.0              # 每状态画布统一映射到 32px 高，本体/碰撞/显示都是 32px
+# 各状态画布高度（= ice_owl_frames.tres 里该状态所有帧共用的 region 高度）：
+# 新素材（*_spritesheet.png）重新分割后画布尺寸变了，缩放要跟着改，否则各状态体型忽大忽小。
 const FRAME_H := {
-	"idle": 315.0, "walk": 237.0, "attack": 336.0, "hurt": 570.0, "death": 336.0
+	"idle": 367.0, "walk": 254.0, "attack": 361.0, "hurt": 511.0, "death": 336.0
 }
 
 const FRAMES := preload("res://scenes/enemies/ice_owl_frames.tres")
@@ -136,11 +140,20 @@ func _physics_process(delta: float) -> void:
 		_hurt_guard -= delta
 	_bob_time += delta
 
+	# 根缚定身：飞行敌人靠 global_position 直接位移，没有 velocity.x 可压制，
+	# 所以这里记住定身起点的位置，等状态机跑完后再把位置还原回去，
+	# 抵消这一帧里所有主动位移（悬停/游走/拉升/俯冲都动不了）。
+	# 死亡流程不受影响（上面已提前 return）。
+	var rooted := EnemyRoot.is_rooted(self)
+	var root_anchor := global_position
+
 	var p := _nearest_player()
 	var d := INF
 	if p != null:
 		d = global_position.distance_to(p.global_position)
-	_chasing = p != null and d <= detect_range
+	# 玩家/灵宠在另一层平台：飞行怪也只巡逻待机，不追不俯冲
+	_chasing = p != null and d <= detect_range \
+			and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK)
 	if _chasing:
 		_lost_player_time = 0.0
 	else:
@@ -152,6 +165,9 @@ func _physics_process(delta: float) -> void:
 			or state == State.ROAM or state == State.LOW_ROAM or state == State.DEATH:
 		if not ((state == State.ROAM or state == State.LOW_ROAM) and _is_roam_hovering()):
 			_advance_anim(delta)
+
+	if rooted:
+		global_position = root_anchor
 
 	match state:
 		State.IDLE:
@@ -226,9 +242,19 @@ func _physics_process(delta: float) -> void:
 		State.DEATH:
 			pass
 
+	# 根缚定身收尾：把状态机这一帧造成的位置改动（悬停/游走/拉升/俯冲）一并还原，
+	# 保证定身期间飞行敌人完全停在原地。
+	if rooted:
+		global_position = root_anchor
+
 	# 贴身接触伤害：俯冲期间只认俯冲判定，避免 5+5 叠伤；玩家无敌帧防连扣
 	if state != State.DIVE:
 		_check_touch_damage(p)
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 飞行敌人靠位置位移飞行，这里靠 _physics_process 内的位置还原冻结住它。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
 
 # --- 状态切换 ---
 func _enter_walk() -> void:
@@ -521,7 +547,7 @@ func _show_frame(anim: String, idx: int) -> void:
 ## 每状态画布高度不同，按状态缩放让鸮本体始终约 32px；朝向用 flip_h
 func _apply_frame() -> void:
 	sprite.frame = _anim_frame
-	var s := CANVAS_DISPLAY_H / float(FRAME_H.get(_anim, 315.0))
+	var s := CANVAS_DISPLAY_H / float(FRAME_H.get(_anim, 367.0))
 	sprite.scale = Vector2(s, s)
 	sprite.position = Vector2.ZERO
 	sprite.flip_h = _facing < 0.0

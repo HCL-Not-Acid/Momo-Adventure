@@ -58,6 +58,45 @@ static func _ground_y_once(body: CharacterBody2D, x: float, from_y: float, to_y:
 		return (hit["position"] as Vector2).y
 	return NAN
 
+## 取任意角色脚底的世界 y（矩形碰撞体底边；取不到按 20px 兜底）
+static func target_foot_y(target: Node2D) -> float:
+	for c in target.find_children("*", "CollisionShape2D", true, false):
+		var cs := c as CollisionShape2D
+		if cs == null or cs.disabled or cs.shape == null:
+			continue
+		if cs.shape is RectangleShape2D:
+			var s := (cs.shape as RectangleShape2D).size
+			return target.global_position.y + cs.position.y + s.y * 0.5
+	return target.global_position.y + 20.0
+
+## 本体与目标脚下是否为同一块地面（目标跳起时按"脚下地面"判断，不按空中脚底）
+## 跨平台时返回 false：敌人只巡逻待机，不追击、不进入攻击状态
+static func on_same_platform(body: CharacterBody2D, target: Node2D, foot_offset: float,
+		mask: int, tolerance: float = 48.0) -> bool:
+	if target == null:
+		return false
+	var foot := foot_pos(body, foot_offset)
+	var target_y := target_foot_y(target)
+	# 从各自脚底上方一点往下找地面：跳起的目标也能找到其下方平台
+	var g_self := ground_y(body, foot.x, foot.y - 12.0, foot.y + 320.0, mask)
+	var g_target := ground_y(body, target.global_position.x,
+			target_y - 12.0, target_y + 320.0, mask)
+	if is_nan(g_self) or is_nan(g_target):
+		return false
+	return absf(g_target - g_self) <= tolerance
+
+## 无目标/跨平台时的巡逻节奏：走一段、停一段（状态仍是待机/巡逻，不会进攻击态）
+static func patrol_velocity(body: Node2D, delta: float, dir: float, speed: float) -> float:
+	var walking: bool = bool(body.get_meta("patrol_walking", true))
+	var left: float = float(body.get_meta("patrol_rest_left", 1.8))
+	left -= delta
+	if left <= 0.0:
+		walking = not walking
+		left = 1.8 if walking else 0.7
+	body.set_meta("patrol_walking", walking)
+	body.set_meta("patrol_rest_left", left)
+	return dir * speed if walking else 0.0
+
 ## 前方 dir 方向是否还有可落脚的地面（斜坡不再被误判断崖）
 static func has_floor_ahead(body: CharacterBody2D, dir: float, probe_dist: float,
 		foot_offset: float, mask: int) -> bool:
