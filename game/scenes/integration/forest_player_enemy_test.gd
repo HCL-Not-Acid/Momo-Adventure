@@ -66,35 +66,39 @@ func _show_main_menu() -> void:
 	if start == null:
 		_show_level_select() # 找不到开始按钮就直接进选关，避免卡在封面
 		return
-	# 封面原本是 change_scene_to_file 跳到选关场景，这里改成在测试场景内部切换
-	for conn in start.gui_input.get_connections():
-		start.gui_input.disconnect(conn["callable"])
-	start.gui_input.connect(_on_cover_start_gui_input)
+	# 封面原本是 change_scene_to_file 跳到选关场景，这里改成在测试场景内部切换。
+	# 新版山谷绘本版封面用的是 TextureButton 的 pressed，旧版是 TextureRect + gui_input，两个都断开再接。
+	for conn in start.get_signal_connection_list("pressed"):
+		start.disconnect("pressed", conn["callable"])
+	for conn in start.get_signal_connection_list("gui_input"):
+		start.disconnect("gui_input", conn["callable"])
+	start.connect("pressed", _on_cover_start_pressed)
 
 
-func _on_cover_start_gui_input(event: InputEvent) -> void:
-	var mb := event as InputEventMouseButton
-	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
-		return
+func _on_cover_start_pressed() -> void:
 	_show_level_select()
 
 
-## 选关界面（原样实例化 level_select.tscn）：三张关卡卡片原本跳转空的 main.tscn，这里改接成本测试场景。
+## 选关界面（原样实例化 level_select.tscn）：新版森林原木 UI 统一发 action_requested(action, level)，
+## 这里把"开始"接到本测试场景、"返回"接回封面，并顶掉选关脚本自带的场景跳转。
 func _show_level_select() -> void:
 	var screen := _swap_ui(LEVEL_SELECT_SCENE)
-	for card_name in ["Level1", "Level2", "Level3"]:
-		var card := screen.find_child(card_name, true, false) as BaseButton
-		if card == null:
-			continue
-		for conn in card.pressed.get_connections():
-			card.pressed.disconnect(conn["callable"])
-		card.pressed.connect(_start_test.bind(card_name == "Level2"))
-	# "退出"按钮原本跳回 main_menu 场景，这里改成回到封面界面
-	var back := screen.find_child("BackBtn", true, false) as BaseButton
-	if back != null:
-		for conn in back.pressed.get_connections():
-			back.pressed.disconnect(conn["callable"])
-		back.pressed.connect(_show_main_menu)
+	var ui: Node = screen.find_child("MomoUI", true, false)
+	if ui == null:
+		return
+	var sig := "action_requested"
+	# 先断开选关脚本自带的场景跳转，再由本测试场景接管
+	for conn in ui.get_signal_connection_list(sig):
+		ui.disconnect(sig, conn["callable"])
+	ui.connect(sig, _on_level_select_action)
+
+
+func _on_level_select_action(action: String, level: int) -> void:
+	match action:
+		"start":
+			_start_test(level == 2)
+		"back":
+			_show_main_menu()
 
 
 ## 替换整块 UI 层（封面 / 选关共用），返回新界面根节点。

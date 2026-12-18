@@ -1,9 +1,9 @@
 [gd_resource type="TileSet" format=3 uid="uid://767ki0awu0x1"]
 
 [ext_resource type="Texture2D" uid="uid://bvv4c74knvq3v" path="res://assets/backgrounds/stone03.png" id="1_7pumo"]
-[ext_resource type="Texture2D" uid="uid://dmeucuwurcqad" path="res://assets/backgrounds/river-sheet.png" id="1_wuu7m"]
+[ext_resource type="Texture2D" uid="uid://diimh7ajgcuif" path="res://assets/backgrounds/river-sheet.png" id="1_wuu7m"]
 [ext_resource type="Texture2D" uid="uid://c8m3ax22d3knj" path="res://assets/backgrounds/stone02.png" id="2_iikmr"]
-[ext_resource type="Texture2D" uid="uid://bdqkimiqp1nkl" path="res://assets/backgrounds/river01.png" id="4_2lp4h"]
+[ext_resource type="Texture2D" uid="uid://wl7xq607x7tn" path="res://assets/backgrounds/river01.png" id="4_2lp4h"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_il0i3"]
 texture = ExtResource("1_wuu7m")

@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://momo_ui/menu.gd" id="1"]
+[node name="MomoUI" type="Control"]
+offset_right = 640.0
+offset_bottom = 360.0
+script = ExtResource("1")
+page = "defeat_mist"

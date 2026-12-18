@@ -1,0 +1,6 @@
+Momo’s Adventure ｜ 森林原木 UI
+复制 momo_ui 到 project.godot 同级，保持 res://momo_ui/ 路径。按 640×360 设计，建议 viewport 模式和整数缩放。导出游戏时包含整个 momo_ui 目录的资源，脚本动态读取图片。
+choose.tscn 选关。默认两关开放。进入场景树前将 second_unlocked 设为 false 可锁住雾光菌林。点击卡片选关，点击开始确认。
+first.tscn 月影墓园完成，final.tscn 雾光菌林通关，defeat.tscn 和 defeat_mist.tscn 分别为两关失败。
+根节点发出 action_requested(action, level)，关卡编号从 1 开始。back 返回，start 开始，next 进入第二关，exit 退出，select 返回选关，retry 重试。请在项目中连接此信号处理场景跳转、退出及存档解锁。
+momo_ui/screens 是深绿底整页和无按钮底图，cards 为三态卡片，buttons 为三态按钮，art 为场景画，labels 为标题。overlays 是可选透明底版本，preview 是 2 倍预览。点阵文字已转成像素，无需安装字体。锁定遮罩采用 50% 深绿交错网点。

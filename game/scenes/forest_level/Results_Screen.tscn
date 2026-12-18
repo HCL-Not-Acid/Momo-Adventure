@@ -1,36 +1,9 @@
-[gd_scene format=3 uid="uid://dhkp3vprp7m20"]
+[gd_scene load_steps=3 format=3 uid="uid://dhkp3vprp7m20"]
 
-[ext_resource type="Texture2D" uid="uid://cxeteb7rf2n1s" path="res://assets/ui/ui_panel_victory.png" id="1_oqug3"]
-[ext_resource type="Texture2D" uid="uid://bg0dl482mr6kt" path="res://assets/ui/ui_victory_badge.png" id="1_sno4g"]
+[ext_resource type="Script" path="res://scenes/forest_level/Results_Screen.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://momo_ui/final.tscn" id="2_ui"]
 
-[sub_resource type="SystemFont" id="SystemFont_simsun"]
-font_names = PackedStringArray("SimSun", "宋体")
-font_weight = 700
-subpixel_positioning = 0
+[node name="ResultsScreen" type="Node2D"]
+script = ExtResource("1_script")
 
-[node name="ResultsScreen" type="Node2D" unique_id=575076012]
-
-[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=946533931]
-position = Vector2(319.99997, 200.91797)
-scale = Vector2(0.27671403, 0.31497005)
-texture = ExtResource("1_oqug3")
-
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1177490250]
-position = Vector2(320, 80)
-scale = Vector2(0.2, 0.2)
-texture = ExtResource("1_sno4g")
-
-[node name="Label" type="Label" parent="." unique_id=1507454619]
-offset_left = 180.0
-offset_top = 170.0
-offset_right = 468.0
-offset_bottom = 234.0
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-theme_override_fonts/font = SubResource("SystemFont_simsun")
-theme_override_font_sizes/font_size = 16
-text = "穿过沉寂的苔林墓园，你抵达秘境石门
-北方寒潮的秘密，就藏在门后的深处
-前路风雪漫漫，继续向前吧，冒险者"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 1
+[node name="MomoUI" parent="." instance=ExtResource("2_ui")]

@@ -1,0 +1,6 @@
+MOMO ADVENTURE ｜ 山谷绘本版
+原尺寸 1280×720。Godot 640×360 视口可直接使用 half 目录，或把原尺寸素材放入统一缩放为 0.5 的父节点。以下为原尺寸左上角坐标，half 版各项除以 2。透明画边下面建议放 #526343 底色。
+layers/bg_main_menu.png 已合成重绘角色，不含 UI。original.png 为参考原画保留版，仅调整尺寸和外缘透明。分层搭建时使用 valley + characters，或在 valley 上单独放 momo(258,330)、fox(430,440)、bird(199,153)、spirit(1190,440)，不要重复叠加。天空已经画入空景。
+ui/logo(420,32)、gear(1172,26)、start(680,368)、exit(680,510)。普通、悬停、按下用 normal、focus、pressed。blank 是空木牌。
+设置 panel(260,238)。以下为面板内相对坐标：close(672,10)、sfx(102,89)、music(102,257)、toggle(182,96)和(182,264)、track(102,151)和(102,319)。fill 从轨道内(64,15)开始按音量裁切，thumb 居中跟随进度末端。
+menu_overlay、settings_overlay 仅用于静态展示。preview 为整页预览。未附游戏逻辑。

@@ -5,6 +5,7 @@ extends Node
 ## matching level track when a level is started.
 
 const SETTINGS_PATH := "user://settings.cfg"
+const UI_CLICK := preload("res://assets/audio/sfx/sfx_ui_click.ogg")
 const MENU_BGM := preload("res://assets/audio/bgm_main_menu.mp3")
 const LEVEL_BGM := {
 	1: preload("res://assets/audio/bgm_forest_levela.mp3"),
@@ -13,6 +14,7 @@ const LEVEL_BGM := {
 }
 
 var music_player: AudioStreamPlayer
+var ui_click_player: AudioStreamPlayer
 var current_track := ""
 
 
@@ -22,8 +24,42 @@ func _ready() -> void:
 	music_player.name = "MusicPlayer"
 	music_player.bus = "Music"
 	add_child(music_player)
+	ui_click_player = AudioStreamPlayer.new()
+	ui_click_player.name = "UiClickPlayer"
+	ui_click_player.bus = "SFX"
+	ui_click_player.stream = UI_CLICK
+	add_child(ui_click_player)
 	_apply_saved_settings()
 	play_menu_music()
+	# 全局挂 UI 点击音：现有按钮扫一遍，之后新加的按钮（含切场景、动态生成）自动接上
+	get_tree().node_added.connect(_on_node_added)
+	_scan_buttons.call_deferred(get_tree().root)
+
+
+## 播放 UI 点击音（木质沉闷，走 SFX 总线，受设置里的音效开关/音量控制）
+func play_ui_click() -> void:
+	if ui_click_player == null:
+		return
+	ui_click_player.play()
+
+
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		_wire_button(node)
+
+
+func _scan_buttons(node: Node) -> void:
+	if node is BaseButton:
+		_wire_button(node)
+	for child in node.get_children():
+		_scan_buttons(child)
+
+
+func _wire_button(button: BaseButton) -> void:
+	if button.has_meta("ui_click_wired"):
+		return
+	button.set_meta("ui_click_wired", true)
+	button.pressed.connect(play_ui_click)
 
 
 ## Create the Music / SFX buses once for the whole run.
