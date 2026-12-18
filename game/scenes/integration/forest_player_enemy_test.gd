@@ -9,6 +9,7 @@ const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
 const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
+const FOX_ENEMY_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
 const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
 const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
@@ -24,6 +25,7 @@ var integration_camera: Camera2D
 var enemy: SporeEnemy
 var slime: SlimeEnemy
 var pet_moss: PetMossEnemy
+var fox_enemy: FoxSpiritEnemy
 var drop_spawner: Node2D
 var game_hud: Control
 
@@ -49,7 +51,8 @@ const RANDOM_ENEMY_MIN_GAP := 220.0
 
 var _random_enemy_serial := 0
 var _ui_layer: CanvasLayer   # 开局展示游戏正式选关界面用的图层
-var _world_started := false  # 点过第一关图标、开始搭测试世界
+var _world_started := false
+var _testing_firefox := false
 
 
 func _ready() -> void:
@@ -90,10 +93,10 @@ func _show_level_select() -> void:
 	ui.connect(sig, _on_level_select_action)
 
 
-func _on_level_select_action(action: String, _level: int) -> void:
+func _on_level_select_action(action: String, level: int) -> void:
 	match action:
 		"start":
-			_start_test()
+			_start_test(level == 2)
 		"back":
 			_show_main_menu()
 
@@ -113,10 +116,11 @@ func _swap_ui(scene: PackedScene) -> Control:
 
 
 ## 点关卡图标后：收起选关界面，按原来的方式搭背景、地形、玩家、敌人和 HUD。
-func _start_test() -> void:
+func _start_test(test_firefox := false) -> void:
 	if _world_started:
 		return
 	_world_started = true
+	_testing_firefox = test_firefox
 	if is_instance_valid(_ui_layer):
 		_ui_layer.queue_free()
 		_ui_layer = null
@@ -179,12 +183,18 @@ func _start_test() -> void:
 	slime.drop_requested.connect(drop_spawner.spawn)
 	add_child(slime)
 
-	# 固定放置的苔藓敌人只生成一次；随机刷怪类型中不包含苔藓敌人。
-	pet_moss = PET_MOSS_SCENE.instantiate() as PetMossEnemy
-	pet_moss.name = "PetMossEnemy"
-	pet_moss.position = Vector2(800.0, 256.0) # F02 地面，脚底对齐 y=272
-	pet_moss.drop_requested.connect(drop_spawner.spawn)
-	add_child(pet_moss)
+	# 同一局只能孵化一只宠物，选第二关卡片时改测火狐流程。
+	if _testing_firefox:
+		fox_enemy = FOX_ENEMY_SCENE.instantiate() as FoxSpiritEnemy
+		fox_enemy.name = "FoxSpiritEnemy"
+		fox_enemy.position = Vector2(424.0, 312.0) # 出生右侧，脚底对齐该处地面 y=328
+		add_child(fox_enemy) # 火狐死亡时自行掉蛋。
+	else:
+		pet_moss = PET_MOSS_SCENE.instantiate() as PetMossEnemy
+		pet_moss.name = "PetMossEnemy"
+		pet_moss.position = Vector2(800.0, 256.0) # F02 地面，脚底对齐 y=272
+		pet_moss.drop_requested.connect(drop_spawner.spawn)
+		add_child(pet_moss)
 
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
@@ -239,6 +249,8 @@ func _spawn_random_enemies() -> void:
 		placed.append(slime.global_position + Vector2(0.0, 16.0))
 	if is_instance_valid(pet_moss):
 		placed.append(pet_moss.global_position + Vector2(0.0, 16.0))
+	if is_instance_valid(fox_enemy):
+		placed.append(fox_enemy.global_position + Vector2(0.0, 16.0))
 	var spawn_x := player.global_position.x if is_instance_valid(player) else 0.0
 	# 遍历所有可站立地面段，优先让每段至少有一只；长地面段可再补一只，最多 24 只。
 	# 类型按孢子菇/史莱姆/野猪/投手轮换。苔藓敌人仅由 _start_test() 固定生成一次。
@@ -294,6 +306,8 @@ func _spawn_ice_enemies() -> void:
 	var spots: Array[float] = []
 	# 靠前位置各放一只：先雪鸟、后霜角鹿
 	for front_x in [520.0, 820.0]:
+		if _testing_firefox and front_x == 520.0:
+			continue # 火狐测试开局留出单独对战的空间。
 		var front_y := _probe_ground_y_for_ice(front_x)
 		if is_nan(front_y):
 			continue
@@ -522,11 +536,7 @@ func _update_pet_exp_label() -> void:
 	if manager == null or not manager.has_method("get_exp_info"):
 		pet_exp_label.text = "灵宠经验：—"
 		return
-	var info: Dictionary = manager.call("get_exp_info")
-	if bool(info["maxed"]):
-		pet_exp_label.text = "灵宠经验：MAX（阶段 3）"
-	else:
-		pet_exp_label.text = "灵宠经验：%d / %d（阶段 %d）" % [info["exp"], info["required"], info["stage"]]
+	pet_exp_label.text = "灵宠：固定形态"
 
 
 func _on_player_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
@@ -555,36 +565,6 @@ func _on_player_notice(message: String) -> void:
 	print("[提示] ", message)
 
 
-## 调试键（仅测试场景，不属于正式设定）：P 直接给宠物 +50 经验，便于快速验收进化。
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	if key.keycode != KEY_P and key.physical_keycode != KEY_P:
-		return
-	_debug_add_pet_exp()
-
-
-func _debug_add_pet_exp() -> void:
-	if not is_instance_valid(player):
-		return
-	var manager := player.get_node_or_null("PetManager")
-	if manager == null or not manager.has_method("add_pet_exp"):
-		return
-	if not is_instance_valid(manager.get("active_pet")):
-		_on_player_notice("调试：先拾取宠物蛋并按 E 孵化")
-		return
-	var stage_before := int(manager.get("pet_stage"))
-	manager.call("add_pet_exp", 50)
-	var info: Dictionary = manager.call("get_exp_info")
-	if int(info["stage"]) > stage_before:
-		_on_player_notice("调试：宠物进化为阶段 %d（经验已清零）" % int(info["stage"]))
-	elif bool(info["maxed"]):
-		_on_player_notice("调试：宠物已满级")
-	else:
-		_on_player_notice("调试：宠物 +50 经验（%d / %d，阶段 %d）" % [info["exp"], info["required"], info["stage"]])
-
-
 func _restart_test() -> void:
 	get_tree().paused = false
 	if is_instance_valid(failure_screen):
@@ -604,9 +584,10 @@ func _restart_test() -> void:
 	enemy = null
 	slime = null
 	pet_moss = null
+	fox_enemy = null
 	drop_spawner = null
 	game_hud = null
-	call_deferred("_start_test")
+	call_deferred("_start_test", _testing_firefox)
 
 
 func _return_to_main_menu() -> void:

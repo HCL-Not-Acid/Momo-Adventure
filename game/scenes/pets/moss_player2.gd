@@ -5,11 +5,16 @@ class_name MossPlayer2
 signal health_changed(current: int, maximum: int)
 signal stamina_changed(current: int, maximum: int)
 signal notice_requested(message: String)
+signal rainbow_effect_acquired(effect: StringName)
 signal died
 
 const PREBUILT_SPRITE_FRAMES := preload("res://scenes/pets/moss_player2_frames.tres")
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 const MAX_STAMINA := 100
+const PET_BUFF_DURATION := 20.0
+const SPLASH_RADIUS := 90.0
+const PET_BOLT := preload("res://scenes/pets/firefox_projectile.tscn")
+const SPLASH_TEXTURE := preload("res://assets/sprites/enemies/pet_splash_impact.png")
 const STAMINA_REGEN_AMOUNT := 20
 const STAMINA_REGEN_INTERVAL := 10.0
 const MAX_HEALTH_BY_STAGE: Array[int] = [120, 135, 150]
@@ -41,6 +46,9 @@ var pet_exp := 0
 var jumps_used := 0
 var facing := 1
 var dead := false
+var volley_remaining := 0.0
+var _splash_color := Color(0.62, 1.0, 0.39)
+var splash_remaining := 0.0
 var hurt_invulnerability_remaining := 0.0
 var _attack_cooldown := 0.0
 var _skill_cooldown := 0.0
@@ -176,6 +184,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _update_timers(delta: float) -> void:
+	volley_remaining = maxf(0.0, volley_remaining - delta)
+	splash_remaining = maxf(0.0, splash_remaining - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_skill_cooldown = maxf(0.0, _skill_cooldown - delta)
 	_action_lock = maxf(0.0, _action_lock - delta)
@@ -290,25 +300,9 @@ func _is_attack_blocked(target: Node2D) -> bool:
 
 
 func _apply_root(enemy: Node2D) -> void:
-	# 优先调用敌人的原生控制效果接口；未提供接口时短暂停止其物理行为。
-	if enemy.has_method("apply_root"):
+	# 定身由敌人自己限制移动，使重力和地形碰撞继续运行。
+	if is_instance_valid(enemy) and enemy.has_method("apply_root"):
 		enemy.call("apply_root", ROOT_DURATION)
-		return
-	if enemy.is_in_group("bosses") or enemy.is_in_group("boss"):
-		return
-	var timer := Timer.new()
-	timer.one_shot = true
-	timer.wait_time = ROOT_DURATION
-	enemy.add_child(timer)
-	var was_processing := enemy.is_physics_processing()
-	enemy.set_physics_process(false)
-	timer.timeout.connect(func() -> void:
-		if is_instance_valid(enemy) and was_processing:
-			enemy.set_physics_process(true)
-		if is_instance_valid(timer):
-			timer.queue_free()
-	)
-	timer.start()
 
 
 func _apply_knockback(enemy: Node2D, force: float) -> void:
@@ -331,7 +325,7 @@ func _try_pickup_nearby() -> void:
 	var nearest: Node2D
 	var nearest_distance := 48.0
 	for candidate in get_tree().get_nodes_in_group("pickups"):
-		if not candidate is Node2D or str(candidate.get("item_id")) == "pet_moss_egg":
+		if not candidate is Node2D or candidate is FoxEggPickup or str(candidate.get("item_id")) in ["pet_moss_egg", "pet_firefox_egg"]:
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		if distance <= nearest_distance:
@@ -344,6 +338,16 @@ func _try_pickup_nearby() -> void:
 func receive_pickup(item_id: String, amount: int, _pickup_position: Vector2 = Vector2.ZERO) -> bool:
 	if dead or amount <= 0:
 		return false
+	if item_id == "rainbow_potion":
+		if randi_range(0, 1) == 0:
+			volley_remaining = PET_BUFF_DURATION
+			notice_requested.emit("玩家 2 获得余火连发")
+			rainbow_effect_acquired.emit(&"pet_volley")
+		else:
+			splash_remaining = PET_BUFF_DURATION
+			notice_requested.emit("玩家 2 获得一锅端")
+			rainbow_effect_acquired.emit(&"pet_splash")
+		return true
 	if item_id == "health_potion":
 		var previous := health
 		health = mini(max_health, health + 30 * amount)
@@ -352,23 +356,74 @@ func receive_pickup(item_id: String, amount: int, _pickup_position: Vector2 = Ve
 		health_changed.emit(health, max_health)
 		return true
 	if item_id == "xp_shard":
-		if not is_instance_valid(player):
-			return false
-		var manager := player.get_node_or_null("PetManager")
-		if manager == null or not manager.has_method("add_pet_exp") or not manager.has_method("get_exp_info"):
-			return false
-		var info: Dictionary = manager.call("get_exp_info")
-		if bool(info.get("maxed", false)):
-			notice_requested.emit("苔藓已满级")
-			return true
-		manager.call("add_pet_exp", 20 * amount)
-		notice_requested.emit("玩家 2 经验 +%d" % (20 * amount))
-		return true
-	# 金币库存仍由玩家 1 管理；经验瓶不会转交给玩家 1。
+		return is_instance_valid(player) and player.has_method("receive_pickup") \
+			and bool(player.call("receive_pickup", item_id, amount))
+	# 金币库存仍由玩家 1 管理。
 	if is_instance_valid(player) and player.has_method("receive_pickup"):
 		if item_id == "coin":
 			return bool(player.call("receive_pickup", item_id, amount))
 	return false
+
+
+func has_volley() -> bool:
+	return volley_remaining > 0.0
+
+
+func fire_pet_bolts(shot_facing: int, muzzle: Vector2, moss: bool, spread: Array[float]) -> void:
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	var hits: Dictionary = {}
+	for angle in spread:
+		var bolt := PET_BOLT.instantiate() as Node2D
+		bolt.set("direction", shot_facing)
+		bolt.set("angle", angle)
+		bolt.set("moss_seed", moss)
+		bolt.set("launch_origin", global_position + Vector2(0, muzzle.y))
+		bolt.set("hit_handler", _resolve_pet_bolt.bind(hits))
+		host.add_child(bolt)
+		bolt.global_position = global_position + Vector2(muzzle.x * shot_facing, muzzle.y)
+
+
+func _resolve_pet_bolt(enemy: Node2D, damage: int, hits: Dictionary) -> void:
+	if _is_defeated(enemy) or hits.has(enemy.get_instance_id()):
+		return
+	hits[enemy.get_instance_id()] = true
+	deal_pet_hit(enemy, damage)
+
+
+func deal_pet_hit(enemy: Node2D, damage: int) -> void:
+	var center := enemy.global_position
+	enemy.call("take_damage", damage)
+	if dead or splash_remaining <= 0.0:
+		return
+	for candidate in get_tree().get_nodes_in_group("attack_targets"):
+		var target := candidate as Node2D
+		if target != null and not target.is_queued_for_deletion() and target.has_method("take_damage") \
+				and not _is_defeated(target) and center.distance_squared_to(target.global_position) <= SPLASH_RADIUS * SPLASH_RADIUS:
+			target.call("take_damage", 5)
+	var frames := SpriteFrames.new()
+	frames.set_animation_speed("default", 20.0)
+	frames.set_animation_loop("default", false)
+	for i in range(4):
+		var frame := AtlasTexture.new()
+		frame.atlas = SPLASH_TEXTURE
+		frame.region = Rect2(i * 96, 0, 96, 96)
+		frames.add_frame("default", frame)
+	var effect := AnimatedSprite2D.new()
+	effect.name = "PetSplashImpact"
+	effect.sprite_frames = frames
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	effect.modulate = _splash_color
+	effect.scale = Vector2(2.0, 2.0)
+	effect.z_index = 4
+	effect.animation_finished.connect(effect.queue_free)
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	host.add_child(effect)
+	effect.global_position = center
+	effect.play("default")
 
 
 func take_damage(amount: int) -> bool:

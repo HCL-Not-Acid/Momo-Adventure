@@ -1,5 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/rainbow_shield_aura_v2.png" id="1"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://coybp6ip0ch7a"]
+
+[ext_resource type="Texture2D" uid="uid://bvtq2qc78tpq" path="res://assets/sprites/player/rainbow_shield_aura_v2.png" id="1"]
 
 [sub_resource type="AtlasTexture" id="Frame0"]
 atlas = ExtResource("1")
@@ -42,4 +43,33 @@ region = Rect2(896, 0, 128, 192)
 filter_clip = true
 
 [resource]
-animations = [{"frames": [{"duration": 1.0, "texture": SubResource("Frame0")}, {"duration": 1.0, "texture": SubResource("Frame1")}, {"duration": 1.0, "texture": SubResource("Frame2")}, {"duration": 1.0, "texture": SubResource("Frame3")}, {"duration": 1.0, "texture": SubResource("Frame4")}, {"duration": 1.0, "texture": SubResource("Frame5")}, {"duration": 1.0, "texture": SubResource("Frame6")}, {"duration": 1.0, "texture": SubResource("Frame7")}], "loop": true, "name": &"rainbow_shield", "speed": 8.0}]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame7")
+}],
+"loop": 1,
+"name": &"rainbow_shield",
+"speed": 8.0
+}]

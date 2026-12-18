@@ -10,8 +10,8 @@ signal inventory_changed(coins: int, xp: int, potions_used: int)
 signal level_changed(level: int, xp: int, xp_required: int)
 signal rainbow_effect_acquired(effect: StringName)
 ## 地形侧监听这两个信号，负责放行和在玩家离开碰撞体后恢复碰撞。
-signal vine_passage_requested(player: CharacterBody2D, platform: CollisionObject2D, shape_index: int, vine_x: float, platform_top_y: float)
-signal vine_passage_ended(player: CharacterBody2D, platform: CollisionObject2D)
+signal vine_passage_requested(player: CharacterBody2D, platform: Node2D, shape_index: int, vine_x: float, platform_top_y: float)
+signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
 const MAX_LEVEL := 5
@@ -25,6 +25,8 @@ const HEDGEHOG_DURATION := 20.0
 const GIANT_DURATION := 20.0
 const GUARD_DURATION := 20.0
 const RAINBOW_SHIELD_DURATION := 20.0
+const HURT_FLASH_DURATION := 0.08
+const RainbowShieldBarrier := preload("res://scenes/player/rainbow_shield_barrier.gd")
 const GIANT_SCALE := 2.0
 const GIANT_WAVE_SCENE := preload("res://scenes/player/giant_stomp_wave.tscn")
 const MossClimbVine := preload("res://scenes/pets/moss_climb_vine.gd")
@@ -80,7 +82,9 @@ const UPGRADE_FRAME_DURATION := 0.13
 @onready var giant_visual_root: Node2D = $GiantVisualRoot
 @onready var whirlwind_guard: Node2D = $WhirlwindGuard
 @onready var shield_visual: AnimatedSprite2D = $GiantVisualRoot/RainbowShieldAura
+@onready var shield_barrier: RainbowShieldBarrier = $GiantVisualRoot/RainbowShieldAura/Barrier
 @onready var body_visual: AnimatedSprite2D = $GiantVisualRoot/Sprite2D
+@onready var _hurt_flash_material: ShaderMaterial = body_visual.material as ShaderMaterial
 @onready var whirlwind_visual: AnimatedSprite2D = $GiantVisualRoot/WhirlwindSprite
 @onready var whirlwind_slash_visual: AnimatedSprite2D = $WhirlwindSpriteSlash
 @onready var attack_area: Area2D = $AttackArea
@@ -113,13 +117,14 @@ var facing := 1
 var jumps_used := 0
 var is_climbing_ladder := false
 var _climbing_vine: MossClimbVine
-var _vine_passage_platform: CollisionObject2D
+var _vine_passage_platform: Node2D
 var attack_cooldown_remaining := 0.0
 var empty_swing_lock_remaining := 0.0
 var is_attacking := false
 var attacked_target_ids: Dictionary = {}
 var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
+var _hurt_flash_remaining := 0.0
 var dash_remaining := 0.0
 var dash_queued := false
 var dash_cooldown_remaining := 0.0
@@ -144,6 +149,7 @@ func _ready() -> void:
 	whirlwind_slash_visual.visible = false
 	shield_visual.stop()
 	shield_visual.visible = false
+	shield_barrier.projectile_blocked.connect(_on_shield_projectile_blocked)
 	# 护罩留足所有动作的空间；测试场景的额外人物倍率也同步应用。
 	shield_visual.scale *= visual_scale_multiplier
 	shield_visual.position = Vector2(shield_visual.position.x * visual_scale_multiplier,
@@ -176,6 +182,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _hurt_flash_remaining > 0.0:
+		_hurt_flash_remaining = maxf(0.0, _hurt_flash_remaining - delta)
+		_hurt_flash_material.set_shader_parameter("flash", _hurt_flash_remaining / HURT_FLASH_DURATION)
 	if dead:
 		velocity = Vector2.ZERO
 		return
@@ -372,7 +381,7 @@ func _activate_rainbow_effect(effect: StringName) -> void:
 		if not shield_visual.is_playing():
 			shield_visual.play("rainbow_shield")
 		_update_shield_visual(0.0)
-		notice_requested.emit("获得彩虹护盾：20秒免伤与免受击打断；再次获得刷新时间")
+		notice_requested.emit("获得彩虹护盾：20秒内推开怪物、挡下弹体并免伤")
 	elif effect == &"whirlwind_guard":
 		guard_time_remaining = GUARD_DURATION
 		whirlwind_guard.call("set_active", true)
@@ -400,6 +409,11 @@ func _update_shield_visual(delta: float) -> void:
 		opacity *= 0.55 + 0.45 * absf(sin(shield_time_remaining * 10.0))
 	(shield_visual.material as ShaderMaterial).set_shader_parameter("hit_flash", clampf(_shield_flash_remaining / 0.15, 0.0, 1.0))
 	shield_visual.modulate.a = opacity
+
+
+func _on_shield_projectile_blocked() -> void:
+	_shield_flash_remaining = 0.15
+	_update_shield_visual(0.0)
 
 
 func _spawn_giant_stomp() -> void:
@@ -760,6 +774,8 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
 	body_visual.position.y = -7.7
 	body_visual.play("hurt")
+	_hurt_flash_remaining = HURT_FLASH_DURATION
+	_hurt_flash_material.set_shader_parameter("flash", 1.0)
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
@@ -806,6 +822,10 @@ func _try_pickup_nearby() -> void:
 			nearest_distance_squared = distance_squared
 	if not is_instance_valid(nearest):
 		return
+	# 敌方火狐掉落的蛋通过 try_pickup 提供物品 ID 和蛋的落点。
+	if nearest is FoxEggPickup:
+		nearest.try_pickup(self)
+		return
 	var item_id := str(nearest.get("item_id"))
 	var amount := int(nearest.get("amount"))
 	# 彩虹瓶沿用组员的拾取反馈与单次领取保护，不直接销毁拾取物。
@@ -847,6 +867,7 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 			var fox_egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
 			if not bool(pet_manager.call("start_firefox_hatching", fox_egg_position)):
 				return false
+			notice_requested.emit("拾取火狐蛋：开始孵化")
 		_:
 			return false
 	inventory_changed.emit(coins, xp, potions_used)
@@ -870,7 +891,7 @@ func get_level_info() -> Dictionary:
 	return {"level": level, "xp": xp, "required": _xp_required(), "maxed": level >= MAX_LEVEL}
 
 
-## 经验只结算给拾取者；玩家 1 满级后经验瓶不转给玩家 2。
+## 经验瓶统一结算给玩家 1；满级后不再累计。
 func _gain_player_exp(amount: int) -> void:
 	if level >= MAX_LEVEL:
 		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)

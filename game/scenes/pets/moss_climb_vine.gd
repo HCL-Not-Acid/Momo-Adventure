@@ -7,10 +7,12 @@ const GROW_SPEED := 440.0
 const RETRACT_SPEED := 640.0
 const GRAB_HALF_WIDTH := 16.0
 const PLATFORM_CLEARANCE := 1.0
+const TILE_PROBE_MARGIN := 0.1
+const JUMP_FLOOR_MASK := 1 << 7
 
 @export var maximum_length := 192.0
 
-var platform_body: CollisionObject2D
+var platform_body: Node2D
 var platform_shape_index := -1
 var platform_top_y := INF
 var platform_bottom_y := INF
@@ -82,6 +84,24 @@ func _find_reach(terrain_mask: int, excluded: Array[RID]) -> float:
 	var contact: Vector2 = hit["position"]
 	var length_to_contact := clampf(origin.y - contact.y, 0.0, maximum_length)
 	# 贴图停在平台下沿。攀爬可以走到台面高度，穿越权限由地形决定。
+	var tiles := hit["collider"] as TileMapLayer
+	if tiles != null:
+		var cell := tiles.local_to_map(tiles.to_local(contact + Vector2.UP * TILE_PROBE_MARGIN))
+		var half_tile_height := tiles.tile_set.tile_size.y * 0.5
+		var cell_top := tiles.to_global(tiles.map_to_local(cell) + Vector2.UP * half_tile_height).y
+		# 从命中瓦片的上方反查碰撞上沿，贴图留白不算台面。
+		var surface_query := PhysicsRayQueryParameters2D.create(
+			Vector2(contact.x, cell_top - TILE_PROBE_MARGIN),
+			contact + Vector2.DOWN * TILE_PROBE_MARGIN, terrain_mask & JUMP_FLOOR_MASK, excluded)
+		var surface_hit := space.intersect_ray(surface_query)
+		if not surface_hit.is_empty() and surface_hit["rid"] == hit["rid"] and surface_hit["shape"] == hit["shape"]:
+			var surface: Vector2 = surface_hit["position"]
+			if surface.y >= end.y and surface.y < contact.y:
+				platform_body = tiles
+				platform_shape_index = int(hit["shape"])
+				platform_top_y = surface.y
+				platform_bottom_y = contact.y
+		return length_to_contact
 	var body := hit["collider"] as CollisionObject2D
 	if body != null:
 		var shape_index := int(hit["shape"])

@@ -4,6 +4,10 @@ const HUD_FRAME := preload("res://assets/ui/Hp bar.png")
 const HEALTH_FILL := preload("res://assets/ui/red bar.png")
 const ENERGY_FILL := preload("res://assets/ui/Blue bar.png")
 const EXP_FILL := preload("res://assets/ui/yellow bar.png")
+const PET_VOLLEY_ICON := preload("res://assets/ui/hud_buff_pet_volley.png")
+const PET_SPLASH_ICON := preload("res://assets/ui/hud_buff_pet_splash.png")
+const PET_ORB_SIZE := Vector2(54.0, 54.0)
+const PET_ORB_OFFSET := Vector2(30.0, -7.0)
 const ENERGY_SEGMENT_COUNT := 10
 const BUFF_ICON_GAP := 6.0
 const BUFF_TIMERS := {
@@ -18,16 +22,68 @@ shader_type canvas_item;
 uniform float fill_ratio : hint_range(0.0, 1.0) = 1.0;
 uniform float wave_phase = 0.0;
 uniform float wave_strength = 0.0;
+uniform bool rear_orb = false;
+uniform bool orange_liquid = false;
+uniform vec2 rear_orb_size;
+uniform vec2 rear_orb_offset;
+
+vec4 draw_pet_orb(vec2 pixel, float surface) {
+	vec2 uv = pixel / rear_orb_size;
+	float radius = distance(uv, vec2(0.5));
+	if (radius >= 0.49) {
+		return vec4(0.0);
+	}
+	if (radius >= 0.47 || (radius >= 0.42 && uv.y >= 0.64)) {
+		return vec4(0.10, 0.07, 0.09, 1.0);
+	}
+	if (radius >= 0.44) {
+		return vec4(0.50, 0.40, 0.34, 1.0);
+	}
+	if (radius >= 0.42) {
+		return vec4(0.24, 0.19, 0.20, 1.0);
+	}
+	if (fill_ratio <= 0.0 || uv.y < surface) {
+		return vec4(0.0);
+	}
+	if (distance(uv, vec2(0.74, 0.24)) < 0.045) {
+		return vec4(0.95, 0.98, 0.88, 1.0);
+	}
+	float light_distance = distance(uv, vec2(0.70, 0.28));
+	if (light_distance < 0.13) {
+		return orange_liquid ? vec4(1.0, 0.70, 0.27, 1.0) : vec4(0.58, 0.78, 0.36, 1.0);
+	}
+	if (light_distance < 0.25) {
+		return orange_liquid ? vec4(0.96, 0.45, 0.10, 1.0) : vec4(0.33, 0.62, 0.27, 1.0);
+	}
+	if (light_distance < 0.39) {
+		return orange_liquid ? vec4(0.73, 0.26, 0.06, 1.0) : vec4(0.18, 0.45, 0.21, 1.0);
+	}
+	return orange_liquid ? vec4(0.44, 0.13, 0.03, 1.0) : vec4(0.09, 0.28, 0.15, 1.0);
+}
+
 void fragment() {
-	vec4 liquid = texture(TEXTURE, UV) * COLOR;
 	float surface = 1.0 - fill_ratio;
+	if (rear_orb) {
+		// 宠物血球从内沿开始填满，下限对应露出的部分。
+		surface = mix(0.08, 0.67, surface);
+	}
 	if (fill_ratio < 0.999) {
 		surface += sin(UV.x * 10.0 + wave_phase) * wave_strength;
 	}
-	if (UV.y < surface) {
-		liquid.a = 0.0;
+	if (rear_orb) {
+		vec2 pixel = floor(UV * rear_orb_size) + vec2(0.5);
+		// 遮住后球，即使前方红球的空腔是透明的。
+		if (distance(pixel + rear_orb_offset, vec2(32.0)) < 31.0) {
+			discard;
+		}
+		COLOR = draw_pet_orb(pixel, surface);
+	} else {
+		vec4 liquid = texture(TEXTURE, UV) * COLOR;
+		if (fill_ratio <= 0.0 || UV.y < surface) {
+			liquid.a = 0.0;
+		}
+		COLOR = liquid;
 	}
-	COLOR = liquid;
 }
 """
 
@@ -44,16 +100,29 @@ void fragment() {
 
 var player_bars: Dictionary
 var pet_bars: Dictionary
+var _pet_status: Node2D
 var _player: Node
 var _pet_manager: Node
+var _buff_pet: MossPlayer2
+var _pet_volley_icon: TextureRect
+var _pet_splash_icon: TextureRect
 var _health_fills: Array[Dictionary] = []
 var _wave_phase := 0.0
 var _active_buff_order: Array[StringName] = []
+var _liquid_shader := Shader.new()
 
 
 func _ready() -> void:
+	_liquid_shader.code = HEALTH_LIQUID_SHADER
 	player_bars = _create_status_panel(player_panel)
-	pet_bars = _create_status_panel(pet_panel)
+	_pet_status = Node2D.new()
+	_pet_status.name = "PetStatus"
+	# 宠物血球接在主角红球的右上方。
+	_pet_status.position = player_panel.position - pet_panel.position
+	pet_panel.add_child(_pet_status)
+	pet_bars = _create_pet_status_panel(_pet_status)
+	_pet_volley_icon = _create_pet_buff_icon("VolleyBuff", PET_VOLLEY_ICON)
+	_pet_splash_icon = _create_pet_buff_icon("SplashBuff", PET_SPLASH_ICON)
 	_health_fills = [player_bars["health"], pet_bars["health"]]
 	pet_panel.hide()
 	_update_buff_status()
@@ -62,34 +131,18 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_buff_status()
+	_update_pet_buff_status()
 	_wave_phase += delta * 13.0
 	for health_data in _health_fills:
-		var bar: TextureRect = health_data["node"]
-		var health_material := bar.material as ShaderMaterial
 		var displayed: float = move_toward(float(health_data["displayed"]), float(health_data["target"]), delta * 0.7)
 		var wave: float = move_toward(float(health_data["wave"]), 0.0, delta * 0.04)
 		health_data["displayed"] = displayed
 		health_data["wave"] = wave
-		health_material.set_shader_parameter("fill_ratio", displayed)
-		health_material.set_shader_parameter("wave_phase", _wave_phase)
-		health_material.set_shader_parameter("wave_strength", 0.0 if displayed >= 0.999 else HEALTH_IDLE_WAVE + wave)
+		_render_health_fill(health_data, HEALTH_IDLE_WAVE + wave)
 
 
 func _create_status_panel(panel: Node2D) -> Dictionary:
-	var health := TextureRect.new()
-	health.name = "HealthFill"
-	health.position = Vector2(1.0, 4.0)
-	health.size = Vector2(58.0, 56.0)
-	health.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	health.stretch_mode = TextureRect.STRETCH_SCALE
-	health.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	health.texture = HEALTH_FILL
-	var liquid_shader := Shader.new()
-	liquid_shader.code = HEALTH_LIQUID_SHADER
-	var liquid_material := ShaderMaterial.new()
-	liquid_material.shader = liquid_shader
-	health.material = liquid_material
-	panel.add_child(health)
+	var health := _create_health_liquid(panel, HEALTH_FILL, Rect2(1.0, 4.0, 58.0, 56.0), "HealthFill")
 
 	var exp_bar := TextureProgressBar.new()
 	exp_bar.name = "ExpFill"
@@ -101,15 +154,6 @@ func _create_status_panel(panel: Node2D) -> Dictionary:
 	exp_bar.z_index = 2
 	panel.add_child(exp_bar)
 
-	var energy_bar := TextureProgressBar.new()
-	energy_bar.name = "EnergyFill"
-	energy_bar.position = Vector2(65.0, 54.0)
-	energy_bar.size = Vector2(49.0, 6.0)
-	energy_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	energy_bar.texture_progress = ENERGY_FILL
-	energy_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
-	panel.add_child(energy_bar)
-
 	var frame := Sprite2D.new()
 	frame.name = "StatusFrame"
 	frame.centered = false
@@ -118,11 +162,48 @@ func _create_status_panel(panel: Node2D) -> Dictionary:
 	frame.z_index = 1
 	panel.add_child(frame)
 
+	var energy_bar := TextureProgressBar.new()
+	energy_bar.name = "EnergyFill"
+	energy_bar.position = Vector2(65.0, 54.0)
+	energy_bar.size = Vector2(49.0, 6.0)
+	energy_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	energy_bar.texture_progress = ENERGY_FILL
+	energy_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
+	panel.add_child(energy_bar)
 	return {
 		"health": {"node": health, "displayed": 1.0, "target": 1.0, "wave": 0.0},
-		"energy": energy_bar,
 		"exp": exp_bar,
+		"energy": energy_bar,
 	}
+
+
+func _create_pet_status_panel(panel: Node2D) -> Dictionary:
+	var orb := _create_health_liquid(panel, HEALTH_FILL, Rect2(PET_ORB_OFFSET, PET_ORB_SIZE), "PetOrb")
+	orb.z_index = -1
+	var orb_material := orb.material as ShaderMaterial
+	orb_material.set_shader_parameter("rear_orb", true)
+	orb_material.set_shader_parameter("rear_orb_size", PET_ORB_SIZE)
+	orb_material.set_shader_parameter("rear_orb_offset", PET_ORB_OFFSET)
+	return {
+		"health": {"node": orb, "displayed": 1.0, "target": 1.0, "wave": 0.0},
+	}
+
+
+func _create_health_liquid(panel: Node2D, texture: Texture2D, rect: Rect2, node_name: String) -> TextureRect:
+	var health := TextureRect.new()
+	health.name = node_name
+	health.position = rect.position
+	health.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	health.stretch_mode = TextureRect.STRETCH_SCALE
+	health.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	health.texture = texture
+	health.size = rect.size
+	health.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var liquid_material := ShaderMaterial.new()
+	liquid_material.shader = _liquid_shader
+	health.material = liquid_material
+	panel.add_child(health)
+	return health
 
 
 func _bind_existing_player() -> void:
@@ -225,35 +306,64 @@ func _bind_pet_manager(player: Node) -> void:
 	if not is_instance_valid(_pet_manager):
 		return
 	_connect_if_available(_pet_manager, "pet_spawned", _on_pet_spawned)
-	_connect_if_available(_pet_manager, "pet_exp_changed", _on_pet_exp_changed)
 	var active_pet: Node = _pet_manager.get("active_pet")
 	if is_instance_valid(active_pet) and active_pet is MossPlayer2:
 		_on_pet_spawned(active_pet)
-	if _pet_manager.has_method("get_exp_info"):
-		var info: Dictionary = _pet_manager.call("get_exp_info")
-		_on_pet_exp_changed(int(info["exp"]), int(info["required"]), int(info["stage"]), bool(info["maxed"]))
 
 
 func _on_pet_spawned(pet: Node2D) -> void:
 	if not is_instance_valid(pet) or not pet is MossPlayer2:
 		return
+	_buff_pet = pet
+	var orb := pet_bars["health"]["node"] as TextureRect
+	(orb.material as ShaderMaterial).set_shader_parameter("orange_liquid", pet is FirefoxPlayer2)
 	pet_panel.show()
 	_connect_if_available(pet, "health_changed", _update_pet_health)
-	_connect_if_available(pet, "stamina_changed", _update_pet_energy)
 	_set_health_immediately(pet_bars["health"], int(pet.get("health")), int(pet.get("max_health")))
-	_update_pet_energy(int(pet.get("stamina")), 100)
+
+
+func _create_pet_buff_icon(icon_name: String, texture: Texture2D) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = icon_name
+	icon.texture = texture
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size = Vector2(18.0, 18.0)
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.z_index = 4
+	var timer := Label.new()
+	timer.name = "TimeLabel"
+	timer.position = Vector2(-5.0, 16.0)
+	timer.size.x = 28.0
+	timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	timer.add_theme_color_override("font_color", Color(1.0, 0.95, 0.78))
+	timer.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04))
+	timer.add_theme_font_size_override("font_size", 8)
+	timer.add_theme_constant_override("outline_size", 3)
+	icon.add_child(timer)
+	pet_panel.add_child(icon)
+	icon.hide()
+	return icon
+
+
+func _update_pet_buff_status() -> void:
+	var active := is_instance_valid(_buff_pet) and not _buff_pet.dead
+	_pet_volley_icon.visible = active and _buff_pet.has_volley()
+	_pet_splash_icon.visible = active and _buff_pet.splash_remaining > 0.0
+	if not active:
+		return
+	var origin := _pet_status.position + Vector2(91.0, 2.0)
+	_pet_volley_icon.position = origin
+	_pet_splash_icon.position = origin + Vector2(30.0, 0.0) if _pet_volley_icon.visible else origin
+	if _pet_volley_icon.visible:
+		(_pet_volley_icon.get_node("TimeLabel") as Label).text = "%ds" % ceili(_buff_pet.volley_remaining)
+	if _pet_splash_icon.visible:
+		(_pet_splash_icon.get_node("TimeLabel") as Label).text = "%ds" % ceili(_buff_pet.splash_remaining)
 
 
 func _update_pet_health(current: int, maximum: int) -> void:
 	_set_health(pet_bars["health"], current, maximum)
-
-
-func _update_pet_energy(current: int, maximum: int) -> void:
-	_set_energy(pet_bars["energy"], current, maximum)
-
-
-func _on_pet_exp_changed(current: int, required: int, _stage: int, maxed: bool) -> void:
-	_set_bar(pet_bars["exp"], float(1 if maxed else current), float(1 if maxed else required))
 
 
 func _set_health(health_data: Dictionary, current: float, maximum: float) -> void:
@@ -269,6 +379,12 @@ func _set_health_immediately(health_data: Dictionary, current: float, maximum: f
 	health_data["displayed"] = ratio
 	health_data["target"] = ratio
 	health_data["wave"] = 0.0
+	_render_health_fill(health_data, HEALTH_IDLE_WAVE)
+
+
+func _render_health_fill(health_data: Dictionary, wave_strength: float) -> void:
+	var displayed: float = health_data["displayed"]
 	var health_material := (health_data["node"] as TextureRect).material as ShaderMaterial
-	health_material.set_shader_parameter("fill_ratio", ratio)
-	health_material.set_shader_parameter("wave_strength", 0.0)
+	health_material.set_shader_parameter("fill_ratio", displayed)
+	health_material.set_shader_parameter("wave_phase", _wave_phase)
+	health_material.set_shader_parameter("wave_strength", wave_strength)
