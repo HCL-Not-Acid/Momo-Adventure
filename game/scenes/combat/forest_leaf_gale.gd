@@ -67,11 +67,14 @@ func _push_overlaps() -> void:
 		var space := get_world_2d().direct_space_state
 		var q := PhysicsShapeQueryParameters2D.new()
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(18, 40)
+		# 检测框上移收窄：原 18×40 以玩家中心为原点时底边正好贴地，平坦地面也会被误判为墙而拦住推退。
+		# 缩到 18×32 并上移 6px，底边距脚底仍有余量；只挡真正的墙体。
+		rect.size = Vector2(18, 32)
 		q.shape = rect
-		q.transform = Transform2D(0.0, target)
+		q.transform = Transform2D(0.0, target + Vector2(0.0, -6.0))
 		q.collision_mask = 2
 		q.collide_with_areas = false
+		q.exclude = [body.get_rid()]
 		if space.intersect_shape(q, 1).is_empty():
 			body.global_position = target
 		print("[落叶旋风] 推开玩家 %.0fpx（无伤害、无定身）" % push_distance)

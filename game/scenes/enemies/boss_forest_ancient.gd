@@ -15,7 +15,7 @@ extends CharacterBody2D
 ##   P5 落叶旋风 leaf_gale     前摇 0.6s / 半径 130 / 推开 60px / CD 3.5s / 纯位移无伤害
 ##   P6 强化吐息（扇形夹角加大、持续 0.7s）
 ## 招式选择：距离带 + 独立冷却 + 权重随机 + 禁连续重复；近身连招后 1.8s 内锁吐息；
-##   落叶旋风后必接一次枝横扫（给玩家明确后摇窗口）；召唤后转中距离游走优先吐息。
+##   落叶旋风纯位移推开玩家，不追加伤害招式；召唤后转中距离游走优先吐息。
 ## 对接（§8.1）：health_changed / boss_defeated；掉落 drop_requested / died。
 
 signal health_changed(hp: int, max_hp: int)
@@ -92,7 +92,7 @@ const PATTERN_ANIM := {
 @export var phase2_hp: int = 90
 @export var chase_speed: float = 60.0
 @export var aggro_distance: float = 420.0
-@export var engage_distance: float = 48.0     # 贴近到 48px 停手
+@export var engage_distance: float = 100.0    # 离玩家约 100px 就停手出招（留出小段距离，不贴脸；原 48）
 @export var melee_distance: float = 160.0     # 近战带上限
 
 # 招式数值
@@ -225,6 +225,7 @@ func _physics_process(delta: float) -> void:
 			if not _aggro:
 				if p != null and _same_platform(p) and absf(p.global_position.x - global_position.x) <= aggro_distance:
 					_aggro = true
+					SfxManager.play("boss_roar", global_position)
 					print("[幽林古树灵 %s] 撞见玩家" % name)
 					_enter_chase()
 				return
@@ -243,7 +244,14 @@ func _physics_process(delta: float) -> void:
 					_enter_think(observe_min if _force_short_think else randf_range(observe_min, observe_max))
 					_force_short_think = false
 				else:
-					velocity.x = clampf(gap, -1.0, 1.0) * chase_speed
+					var dir := signf(gap)
+					# 前方过不去（撞墙 / 前方无落脚地面）：转待机，不再顶着障碍走
+					var wall_block := is_on_wall() and signf(get_wall_normal().x) == -dir
+					var floor_gone := not EnemySlope.has_floor_ahead(self, dir, BODY_HALF_W + 16.0, FOOT_OFFSET, FLOOR_MASK)
+					if wall_block or floor_gone:
+						_enter_idle(0.6)
+					else:
+						velocity.x = dir * chase_speed
 		State.THINK:
 			_play_anim("idle")
 			if p == null:
@@ -427,10 +435,8 @@ func _gale_tick() -> void:
 		_gale_spawned = true
 		_spawn_gale()
 	if _state_t >= 0.55:
-		# 落叶旋风后必接一次枝横扫（给玩家明确后摇输出窗口）
+		# 只推开不扣血：收势后直接回观察窗，不追加任何伤害招式
 		_pending.clear()
-		_pending.append("sweep")
-		_force_short_think = true
 		_enter_recover("gale")
 
 func _spawn_gale() -> void:
@@ -561,7 +567,7 @@ func _enter_think(dur: float) -> void:
 	state = State.THINK
 	_state_t = 0.0
 	_think_total = dur
-	# 不清 pending：落叶旋风后追加的 sweep 要在观察窗结束后接上
+	# 不清 pending：已排队的招式要在观察窗结束后接上
 	_play_anim("idle")
 
 func _enter_recover(kind: String) -> void:
@@ -588,6 +594,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 	_last_settle_t = now
 	hp = maxi(0, hp - amount)
 	health_changed.emit(hp, max_hp)
+	SfxManager.play("boss_hurt", global_position)
 	# 闪白 0.1s（不打断出招）
 	sprite.modulate = Color(1.6, 1.6, 1.6)
 	var t := get_tree().create_timer(0.1)
@@ -610,6 +617,7 @@ func _enter_phase2() -> void:
 	# 二阶段：播 transform 4 帧 + 无敌 1.5s + 清弹幕，随后开放召唤/旋风两招。
 	phase = 2
 	phase_changed.emit(2)
+	SfxManager.play("boss_phase_shift", global_position)
 	_pending.clear()
 	_hide_incoming_attacks()
 	_invuln_left = 1.5
@@ -628,6 +636,7 @@ func _die() -> void:
 	_pending.clear()
 	_hide_incoming_attacks()
 	_clear_sprite()      # Boss 死亡时清掉召唤的林精
+	SfxManager.play("boss_death", global_position)
 	_death_step = 0
 	_death_t = 0.0
 	_show_frame("death", 0)

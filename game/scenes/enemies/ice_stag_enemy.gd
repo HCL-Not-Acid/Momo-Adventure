@@ -314,9 +314,14 @@ func _enter_hurt(extra_stun: float) -> void:
 
 ## 受击结束回 walk/idle：冷却继续走，不立即补冲锋
 func _enter_recover_after_hurt() -> void:
-	_state_timer = 0.0
-	_face_nearest()
-	_play("walk")
+	# 关键：必须把 state 切出 HURT。原来只调 _play("walk") 改了动画，
+	# state 仍停在 HURT → 状态推进走进 `State.HURT: pass`，既不前进也不再出招，
+	# 只剩走路动画在原地播（即"挨打后原地走路不再进攻"的 bug）。
+	# 沿用 _cooldown_left 不重置，由 WALK/IDLE 自行决定继续对位还是等冷却后再冲锋。
+	if _chasing:
+		_enter_walk()
+	else:
+		_enter_idle()
 
 func _die() -> void:
 	_alive = false

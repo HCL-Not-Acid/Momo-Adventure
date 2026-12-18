@@ -12,7 +12,9 @@ signal died(enemy_id: String, is_boss: bool)
 
 const ENEMY_ID := "forest_sprite"
 const FRAMES := preload("res://scenes/enemies/boss_forest_ancient_mini_frames.tres")
-const BULLET_SCENE := preload("res://scenes/combat/spore_bullet.tscn")
+# 林精专属等离子弹（plasma-bolt-flight 8 帧动画）；不再用孢子菇共用的 spore_bullet，
+# 避免改到孢子菇外观。数值接口 setup(dmg,spd,life,dir) 与原弹一致。
+const BULLET_SCENE := preload("res://scenes/combat/sprite_bullet.tscn")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 
 # 48×48 规格：脚底 = 节点 y + 24
@@ -134,7 +136,7 @@ func _fire_bullet() -> void:
 	bullet.global_position = to_global(Vector2(0.0, 10.0))
 	var dir_x := _facing if not is_zero_approx(_facing) else 1.0
 	bullet.setup(bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
-	print("[林精 %s] 吐出孢子弹（伤害 %d，速度 %.0f）" % [name, bullet_damage, bullet_speed])
+	print("[林精 %s] 吐出等离子弹（伤害 %d，速度 %.0f）" % [name, bullet_damage, bullet_speed])
 
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
 	if not _alive:

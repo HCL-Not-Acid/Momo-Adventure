@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 MusicManager="*res://autoload/music_manager.gd"
+SfxManager="*res://autoload/sfx_manager.gd"
 
 [display]
 

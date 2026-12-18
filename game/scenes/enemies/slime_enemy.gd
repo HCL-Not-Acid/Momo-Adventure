@@ -219,6 +219,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("slime_hurt", global_position)
 	_enter_hurt()
 
 # --- 状态切换 ---
@@ -278,6 +279,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	velocity = Vector2.ZERO
 	sprite.modulate = Color.WHITE
+	SfxManager.play("slime_death", global_position)
 	_play("death")
 	print("[史莱姆 %s] 死亡，0.15s 后走掉落表 %s" % [name, DROP_TABLE_ID])
 	# 0.15s 后发掉落通知（enemy-rules.md §4）
