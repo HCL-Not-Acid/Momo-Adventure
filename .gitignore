@@ -13,6 +13,9 @@ game/scenes/combat/*_test.gd
 game/scenes/combat/*_test.gd.uid
 game/scenes/combat/*_test.tscn
 
+# 本地适配版测试场景备份（恢复成 main 原样后留存，不进 PR）
+game/scenes/integration/*.local
+
 # 系统/编辑器残留
 Thumbs.db
 Desktop.ini

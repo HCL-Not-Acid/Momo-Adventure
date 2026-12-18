@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://h6ceripjpq3w"]
+
+[ext_resource type="Script" uid="uid://dyetnqku7my8x" path="res://scenes/integration/forest_player_enemy_test.gd" id="1_test"]
+
+[node name="ForestPlayerEnemyIntegrationTest" type="Node2D" unique_id=1225112195]
+script = ExtResource("1_test")
