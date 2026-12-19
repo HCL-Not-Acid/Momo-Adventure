@@ -269,4 +269,8 @@ func _find_player_node() -> CollisionObject2D:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_children("*", "CharacterBody2D", true, false).front() as CollisionObject2D
+	# 地形先于玩家入树时列表为空，直接兜底返回 null（不要对空数组取 front）
+	var bodies := scene.find_children("*", "CharacterBody2D", true, false)
+	if bodies.is_empty():
+		return null
+	return bodies.front() as CollisionObject2D

@@ -26,6 +26,10 @@ $G = "C:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe"
 # 无头跑 N 帧然后退出，只看日志/报错（不渲染，截图会是空的）
 & $G --path game --headless --quit-after 300 res://scenes/integration/forest_player_enemy_test.tscn
 
+# 无头跑的时候把日志落盘（Codex 这类 agent 必用，否则拿不到任何证据）
+& $G --path game --headless --quit-after 300 --log-file "$PWD\godot_run.log" res://scenes/ui/level_select.tscn
+Get-Content godot_run.log | Select-String -Pattern 'ERROR|SCRIPT'
+
 # 重新导入资源（改了图片/新增文件后跑一次）
 & $G --path game --headless --import
 
@@ -47,7 +51,25 @@ $G = "C:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe"
 需要多张/多尺寸时，照抄 `tools\smoke.gd` 的写法自己写临时脚本（`extends SceneTree`，`_initialize()` 里 `root.add_child(场景)` → `await process_frame` → `root.get_texture().get_image().save_png(...)` → `quit()`），跑完删掉脚本和 `.uid`。
 注意：临时脚本必须放在 `game\` 下（`--path game` 是根），退出时如果卡住，多半是脚本里 throw 了（比如 `SceneTree.root` 没有 `get_viewport_rect()`，要问场景节点要）。
 
-## 4. 让 agent 真的“玩”起来
+## 3.5 完整链路自检（主菜单 → 选关 → 关卡）
+
+直接跑主场景就是真实链路：`run/main_scene = res://scenes/ui/main_menu.tscn`，
+主菜单「开始游戏」→ 选关 →「开始」→ `res://scenes/level/level_runner.tscn`（按 `GameSession.level` 搭一局）。
+
+写临时 SceneTree 脚本时可以这样点按钮（不用模拟鼠标）：
+
+```gdscript
+var start := menu.find_child("StartBtn", true, false) as TextureButton
+start.pressed.emit()                            # 主菜单进选关
+var pick := current_scene.find_child("MomoUI", true, false)
+pick.call("pick", 1)                            # 选第一关
+pick.call("send", "start")                      # 等同点「开始」
+```
+
+判定基准：`current_scene.name == "LevelRunner"`、`current_scene.find_child("Player", true, false) != null`、
+`current_scene.find_child("HUD", true, false) != null`、按 D 后玩家 x 增大、`GameSession.level` 与实际地图一致。
+
+
 
 键盘事件注入（写在 SceneTree 临时脚本里）：
 

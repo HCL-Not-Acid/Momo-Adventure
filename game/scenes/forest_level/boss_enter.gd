@@ -71,7 +71,11 @@ func _find_player_node() -> CollisionObject2D:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	return scene.find_children("*", "CharacterBody2D", true, false).front() as CollisionObject2D
+	# 地形可能先于玩家进入场景树，这里必须判空，否则会报 Can't take value from empty array
+	var bodies := scene.find_children("*", "CharacterBody2D", true, false)
+	if bodies.is_empty():
+		return null
+	return bodies.front() as CollisionObject2D
 
 
 func _on_body_entered(body: Node2D) -> void:

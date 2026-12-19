@@ -8,7 +8,7 @@ extends Control
 ## 旧版的 3 张卡片、锁提示弹窗、通关弹窗已由本页内置的卡片锁定态与结算页取代。
 
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
-const LEVEL_SCENE := "res://main.tscn"
+const LEVEL_SCENE := "res://scenes/level/level_runner.tscn"
 const SAVE_PATH := "user://progress.cfg"
 
 ## 打开存档锁：为 true 时按 user://progress.cfg 的 unlocked 决定雾光菌林是否上锁；
