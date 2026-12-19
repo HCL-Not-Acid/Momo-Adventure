@@ -2,7 +2,7 @@ class_name BossHpBar
 extends Control
 ## Boss 头顶血条（外框/填充恢复原版贴图样子，纯显示层）：
 ##   第一阶段与原版完全一致：原贴图（压暗底轨 + 左对齐红色填充裁切），145×10px 悬在头顶；
-##   血条上方保留 BossName 文字；
+##   血条上方默认保留 BossName 文字，第一关可用 show_name=false 关掉；
 ##   二阶段（血量首次 ≤50%，即 0~1000 刻度 ≤500）变化：
 ##     血条缩为原来的一半宽（scale.x 0.5）并保持头顶居中，填充颜色渐变为炽橙 #FF6B35；
 ##     颜色变化用微型 shader 重着色（不引入任何图片素材），一阶段 recolor=0 与原版逐像素一致；
@@ -39,6 +39,8 @@ void fragment() {
 "
 
 var boss_name_text := "苔林遗迹守卫"
+# 第一关 Boss 不显示名字；第二关沿用默认 true。只控制文字，不改变血条位置与布局。
+@export var show_name: bool = true
 
 var _holder: Node2D = null                       # 血条容器（二阶段缩放/重新居中作用在它身上）
 var _fill: Sprite2D = null                       # 红色填充层（region 裁切）
@@ -67,15 +69,16 @@ func update_hp(cur_hp: int, max_hp: int) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(BAR_W, NAME_H + BAR_H + 6.0)
-	# BossName（血条上方保留文字）
-	_name_label = Label.new()
-	_name_label.text = boss_name_text
-	_name_label.position = Vector2(0, -2)
-	_name_label.size = Vector2(BAR_W, NAME_H)
-	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_size_override("font_size", 10)
-	_name_label.add_theme_color_override("font_color", Color("F5E6D3"))
-	add_child(_name_label)
+	# BossName（血条上方文字；第一关通过 show_name=false 关掉，布局仍保留行高，血条不跳位）
+	if show_name:
+		_name_label = Label.new()
+		_name_label.text = boss_name_text
+		_name_label.position = Vector2(0, -2)
+		_name_label.size = Vector2(BAR_W, NAME_H)
+		_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_name_label.add_theme_font_size_override("font_size", 10)
+		_name_label.add_theme_color_override("font_color", Color("F5E6D3"))
+		add_child(_name_label)
 	# 血条容器：一阶段与原版完全一致（原贴图、原尺寸、头顶居中）
 	_holder = Node2D.new()
 	_holder.name = "HPBarSprite"
@@ -126,8 +129,18 @@ func _enter_phase2() -> void:
 	tw.tween_property(_holder, "scale:x", BAR_SCALE * P2_SHRINK, 0.4)
 	tw.tween_property(_holder, "position:x", (BAR_W - BAR_W * P2_SHRINK) * 0.5, 0.4)
 	# 填充颜色渐变到炽橙（shader recolor 0→1 同步过渡，避免跳色）
-	tw.tween_property(_fill_mat, "shader_parameter/tint", COL_FILL_P2, 0.4)
-	tw.tween_property(_fill_mat, "shader_parameter/recolor", 1.0, 0.4)
+	# 用 tween_method + set_shader_parameter，避免 tween_property 在 shader 尚未编译
+	# （如无头环境）时找不到 shader_parameter/* 属性而报错；效果完全一致。
+	tw.tween_method(_set_fill_tint, Color.WHITE, COL_FILL_P2, 0.4)
+	tw.tween_method(_set_fill_recolor, 0.0, 1.0, 0.4)
+
+func _set_fill_tint(c: Color) -> void:
+	if _fill_mat != null:
+		_fill_mat.set_shader_parameter("tint", c)
+
+func _set_fill_recolor(v: float) -> void:
+	if _fill_mat != null:
+		_fill_mat.set_shader_parameter("recolor", v)
 
 func _new_tween() -> Tween:
 	var tw := create_tween()

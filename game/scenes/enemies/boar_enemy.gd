@@ -47,16 +47,24 @@ const DROP_TABLE_ID := "drop_boar_forest_01"
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
-# walk 帧内容约 157px 宽 → 0.3 显示成 47px（48x48 画布）；改体型只改 tscn 里的 scale
-const SPRITE_SCALE := 0.3
-const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
-# 冲锋帧的美术把野猪本体画大了约 15%（本体宽 189 vs 正常 149、高 95 vs 91），
-# 冲锋/警告动画按此系数缩回，让发怒时大小和正常状态一致
-const CHARGE_SCALE_FIX := 0.85
+# 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
+const SPRITE_SINK := 4.0
+# 各状态按"本体高度"归一：让待机/冲锋/受击/死亡的野猪显示高度都和走路一致，
+# 消除"待机比走路小一圈、冲锋更小"的问题。
+# 归一基准 = walk 帧内容高（源像素 93~96，取均值 94.5）→ 显示 28.35px。
+# 各状态内容高均值（源像素，取自 boar_sheet.png 实测）：
+#   idle 82.75 / walk 94.5 / charge 96.5 / hurt 97.0 / death 96.0（死亡逐帧缩小是美术动作）
+# 注意：冲锋帧带尘土，尘土属于特效不参与本体测量，charge 的 0.85 旧系数已取消。
+const BODY_DISPLAY_H := 28.35      # 目标显示高度（= walk 帧的显示高度）
+const STATE_SCALE := {
+	"idle": 0.3426, "walk": 0.3000, "charge": 0.2938, "hurt": 0.2923, "death": 0.2953
+}
 const EDGE_PROBE_X := 30.0   # 冲锋/巡逻前沿探测距离（半宽 24 + 6）
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
 const PLATFORM_TOLERANCE := 16.0
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起(约60px)或站在斜坡上，脚底高差在这个范围内也要追
+const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围：跳起/上坡瞬间不脱追
 
 enum State { IDLE, WARN, CHARGE, SKID, HURT, DEATH }
 
@@ -140,7 +148,7 @@ func _physics_process(delta: float) -> void:
 				_turn_timer = patrol_pause
 				velocity.x = 0.0
 			else:
-				velocity.x = _patrol_dir * patrol_speed
+				velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
 			_facing = _patrol_dir
 	else:
 		# WARN / SKID / HURT：站定
@@ -171,6 +179,11 @@ func _physics_process(delta: float) -> void:
 		State.HURT:
 			pass
 
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
+
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
@@ -185,6 +198,12 @@ func _physics_process(delta: float) -> void:
 	# 警告帧要定格在"低头"，不推进
 	if state != State.WARN:
 		_advance_anim(delta)
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §1 / §8.1）
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -325,9 +344,10 @@ func _play(anim: String, restart := false) -> void:
 	_anim_frame = 0
 	_anim_time = 0.0
 	sprite.animation = anim
-	# 冲锋/警告帧美术偏大：按系数缩回正常体型（脚底对齐公式用同一 scale，不会错位）
-	var fix := CHARGE_SCALE_FIX if anim == "charge" else 1.0
-	sprite.scale = Vector2(SPRITE_SCALE * fix, SPRITE_SCALE * fix)
+	# 各状态按本体高度归一（STATE_SCALE），待机/冲锋/受击与走路一样大；
+	# 脚底对齐公式用的是同一个 scale，换缩放不会错位
+	var s := float(STATE_SCALE.get(anim, 0.3))
+	sprite.scale = Vector2(s, s)
 	sprite.pause()
 	_apply_frame()
 
@@ -391,11 +411,15 @@ func _update_chase_state(p: Node2D, d: float) -> void:
 	if p == null or d > aggro_range:
 		_chasing = false
 		return
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+		_chasing = false
+		return
 	var dy := _foot_y(p) - _self_foot_y()
 	if _chasing:
-		_chasing = dy <= PLATFORM_TOLERANCE
+		_chasing = dy <= CHASE_KEEP_HEIGHT
 	else:
-		_chasing = absf(dy) <= PLATFORM_TOLERANCE
+		_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
 
 ## 自己的脚底世界 y
 func _self_foot_y() -> float:

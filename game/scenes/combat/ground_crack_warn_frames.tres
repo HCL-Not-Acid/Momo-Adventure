@@ -1,0 +1,109 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/effects/ground_crack_warn_sheet.png" id="sheet"]
+
+[sub_resource type="AtlasTexture" id="f0"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f1"]
+atlas = ExtResource("sheet")
+region = Rect2(84, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f2"]
+atlas = ExtResource("sheet")
+region = Rect2(168, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f3"]
+atlas = ExtResource("sheet")
+region = Rect2(252, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f4"]
+atlas = ExtResource("sheet")
+region = Rect2(336, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f5"]
+atlas = ExtResource("sheet")
+region = Rect2(420, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f6"]
+atlas = ExtResource("sheet")
+region = Rect2(504, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f7"]
+atlas = ExtResource("sheet")
+region = Rect2(588, 0, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f8"]
+atlas = ExtResource("sheet")
+region = Rect2(0, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f9"]
+atlas = ExtResource("sheet")
+region = Rect2(84, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f10"]
+atlas = ExtResource("sheet")
+region = Rect2(168, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f11"]
+atlas = ExtResource("sheet")
+region = Rect2(252, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f12"]
+atlas = ExtResource("sheet")
+region = Rect2(336, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f13"]
+atlas = ExtResource("sheet")
+region = Rect2(420, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f14"]
+atlas = ExtResource("sheet")
+region = Rect2(504, 56, 84, 56)
+
+[sub_resource type="AtlasTexture" id="f15"]
+atlas = ExtResource("sheet")
+region = Rect2(588, 56, 84, 56)
+
+[resource]
+animations = [{
+"frames": [
+
+{"duration": 1.0, "texture": SubResource("f0")},
+
+{"duration": 1.0, "texture": SubResource("f1")},
+
+{"duration": 1.0, "texture": SubResource("f2")},
+
+{"duration": 1.0, "texture": SubResource("f3")},
+
+{"duration": 1.0, "texture": SubResource("f4")},
+
+{"duration": 1.0, "texture": SubResource("f5")},
+
+{"duration": 1.0, "texture": SubResource("f6")},
+
+{"duration": 1.0, "texture": SubResource("f7")},
+
+{"duration": 1.0, "texture": SubResource("f8")},
+
+{"duration": 1.0, "texture": SubResource("f9")},
+
+{"duration": 1.0, "texture": SubResource("f10")},
+
+{"duration": 1.0, "texture": SubResource("f11")},
+
+{"duration": 1.0, "texture": SubResource("f12")},
+
+{"duration": 1.0, "texture": SubResource("f13")},
+
+{"duration": 1.0, "texture": SubResource("f14")},
+
+{"duration": 1.0, "texture": SubResource("f15")},
+
+],
+"loop": 0,
+"name": &"crack",
+"speed": 14.285714
+}]

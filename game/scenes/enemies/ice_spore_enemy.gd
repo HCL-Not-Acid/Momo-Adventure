@@ -32,6 +32,9 @@ const EDGE_PROBE_X := 30.0
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 3
 const PLATFORM_TOLERANCE := 16.0
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起或站在斜坡上也要追
+const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
+const FLAT_SLOPE_ANGLE := 0.22      # 约 12.6° 以内视为平地，陡坡只走不打
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
@@ -111,22 +114,26 @@ func _physics_process(delta: float) -> void:
 			_turn_timer = patrol_pause
 			velocity.x = 0.0
 		else:
-			velocity.x = _patrol_dir * patrol_speed
+			velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
 		_facing = _patrol_dir
 		sprite.flip_h = _facing < 0.0
 
 	match state:
 		State.IDLE:
 			_state_timer += delta
-			if p != null:
+			# 与普通孢子菇一致：斜坡上只走不打，平地才起手
+			if p != null and _chasing and _on_flat_ground():
 				var d2 := global_position.distance_to(p.global_position)
 				if d2 <= detect_range and _cooldown_left <= 0.0:
 					_enter_windup()
 		State.WINDUP:
 			_state_timer += delta
 			if _state_timer >= windup_time:
-				_fire_gas()
-				_enter_recover()
+				if _chasing and _on_flat_ground():
+					_fire_gas()
+					_enter_recover()
+				else:
+					_enter_idle()
 		State.RECOVER:
 			_state_timer += delta
 			if _state_timer >= recover_time:
@@ -137,12 +144,23 @@ func _physics_process(delta: float) -> void:
 	# 和普通孢子菇一样，攻击时身体保持原位，不后移也不额外抖动
 	sprite.position.x = 0.0
 
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
+
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 	_block_player(p)
 
 	if state == State.IDLE:
 		_play("walk" if absf(velocity.x) > 0.1 else "idle")
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
 
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
 	if not _alive:
@@ -293,16 +311,21 @@ func _advance_anim(delta: float) -> void:
 func _has_floor_ahead(dir: float) -> bool:
 	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
+## 根节点转回水平且着地才算平地；只有平地才喷气
+func _on_flat_ground() -> bool:
+	return is_on_floor() and absf(rotation) <= FLAT_SLOPE_ANGLE
+
 func _update_chase_state(p: Node2D, d: float) -> void:
 	var was_chasing := _chasing
-	if p == null or d > aggro_range:
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if p == null or d > aggro_range or not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
 		_chasing = false
 	else:
 		var dy := _foot_y(p) - _self_foot_y()
 		if _chasing:
-			_chasing = dy <= PLATFORM_TOLERANCE
+			_chasing = dy <= CHASE_KEEP_HEIGHT
 		else:
-			_chasing = absf(dy) <= PLATFORM_TOLERANCE
+			_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
 	if _chasing != was_chasing:
 		print("[冰雪孢子菇 %s] %s -> %s" % [
 			name,
