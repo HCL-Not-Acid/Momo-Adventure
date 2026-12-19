@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://c0l5fy5lpfxdr" path="res://scenes/forest_level/vine_jump_floor_passage.gd" id="1_2v4xf"]
 [ext_resource type="TileSet" uid="uid://dw574xwja0ie6" path="res://scenes/forest_level/prop.tres" id="1_1838e"]
-[ext_resource type="PackedScene" uid="uid://b0ry3tx0tuccu" path="res://scenes/forest_level/ladder_marker.tscn" id="1_sgoek"]
 [ext_resource type="TileSet" uid="uid://767ki0awu0x1" path="res://scenes/forest_level/bridge.tres" id="3_2wmxj"]
 [ext_resource type="TileSet" uid="uid://lkywr8uhcmu1" path="res://scenes/forest_level/Floor.tres" id="4_ear4l"]
 [ext_resource type="TileSet" uid="uid://dwdqsbh1o3kxk" path="res://scenes/forest_level/JumpFloor.tres" id="5_t4t13"]
@@ -171,106 +170,6 @@ collision_layer = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/W02" unique_id=310000104]
 position = Vector2(144, -16)
 shape = SubResource("RectangleShape2D_wall")
-
-[node name="LadderMarkers" type="Node2D" parent="." unique_id=1095848735]
-position = Vector2(0, 32)
-
-[node name="LM01" type="Node2D" parent="LadderMarkers" unique_id=361382516]
-position = Vector2(992, 72)
-
-[node name="1" parent="LadderMarkers/LM01" unique_id=746818333 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM01" unique_id=1982382747 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM01" unique_id=1597565861 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="LM02" type="Node2D" parent="LadderMarkers" unique_id=1267494486]
-position = Vector2(1392, 136)
-
-[node name="1" parent="LadderMarkers/LM02" unique_id=456380130 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM02" unique_id=1219030972 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM02" unique_id=1561941822 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="4" parent="LadderMarkers/LM02" unique_id=115063485 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 96)
-
-[node name="LM03" type="Node2D" parent="LadderMarkers" unique_id=230292579]
-position = Vector2(1520, 8)
-
-[node name="1" parent="LadderMarkers/LM03" unique_id=1963317859 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM03" unique_id=1570787542 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM03" unique_id=209126562 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="LM04" type="Node2D" parent="LadderMarkers" unique_id=518111032]
-position = Vector2(2096, 136)
-
-[node name="1" parent="LadderMarkers/LM04" unique_id=1444620702 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM04" unique_id=624484454 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM04" unique_id=177292136 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="4" parent="LadderMarkers/LM04" unique_id=806432641 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 96)
-
-[node name="LM05" type="Node2D" parent="LadderMarkers" unique_id=1885826453]
-position = Vector2(3520, 8)
-
-[node name="1" parent="LadderMarkers/LM05" unique_id=206894209 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM05" unique_id=512402274 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM05" unique_id=1084698775 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="LM06" type="Node2D" parent="LadderMarkers" unique_id=1262602168]
-position = Vector2(4272, -24)
-
-[node name="1" parent="LadderMarkers/LM06" unique_id=234280205 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM06" unique_id=33784246 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM06" unique_id=1945147896 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="LM07" type="Node2D" parent="LadderMarkers" unique_id=1768699387]
-position = Vector2(5840, 120)
-
-[node name="1" parent="LadderMarkers/LM07" unique_id=1710409070 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM07" unique_id=394089637 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM07" unique_id=1915523565 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="LM08" type="Node2D" parent="LadderMarkers" unique_id=872977855]
-position = Vector2(6208, 136)
-
-[node name="1" parent="LadderMarkers/LM08" unique_id=1238913346 instance=ExtResource("1_sgoek")]
-
-[node name="2" parent="LadderMarkers/LM08" unique_id=1016482839 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 32)
-
-[node name="3" parent="LadderMarkers/LM08" unique_id=1601785422 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 64)
-
-[node name="4" parent="LadderMarkers/LM08" unique_id=652707986 instance=ExtResource("1_sgoek")]
-position = Vector2(0, 96)
 
 [node name="Chests" type="Node2D" parent="." unique_id=1736914216]
 position = Vector2(0, -8)
