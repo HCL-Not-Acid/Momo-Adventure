@@ -39,35 +39,61 @@ Get-Content godot_run.log | Select-String -Pattern 'ERROR|SCRIPT'
 
 日志里出现 `SCRIPT ERROR` / `Parse Error` 就是脚本挂了；`invalid UID` 是已知的历史资源警告，不算新问题。
 
-## 3. 截图验收（带画面的运行）
+## 3. 无头流程自检（首选验收手段，agent 必须跑这个）
 
-内置脚本 `res://tools/smoke.gd`：加载场景、跑 N 帧、存一张截图、退出。
+`res://tools/verify_flow.gd` 不需要窗口、不需要截图，真的点按钮走完：
+主菜单 →「开始游戏」→ 选关 →「开始」→ 关卡 → 按 D 跑 → 受伤致死 → 失败页弹出且暂停，
+逐条打印 `[verify] OK/FAIL`，最后打印 `RESULT: PASS|FAIL`，并用退出码表示结果（0 通过 / 1 有失败）。
+
+```powershell
+# 第一关
+& $G --path game --headless --script res://tools/verify_flow.gd --log-file "$PWD\verify.log"
+Get-Content verify.log | Select-String -Pattern '\[verify\]'
+
+# 第二关（自检只在本次进程内临时解锁，不写存档）
+& $G --path game --headless --script res://tools/verify_flow.gd --log-file "$PWD\verify2.log" -- 2
+"exit=$LASTEXITCODE"
+```
+
+通过的标志：日志里有 `RESULT: PASS`、退出码 0、没有 `SCRIPT ERROR`。
+当前基线（2026-12-19）：两关都 PASS；第二关打印 `关卡怪数量 = 0`（地图没有 Enemy 标记点，属内容缺口，不是脚本问题）。
+
+**为什么 `--log-file` 里只有启动横幅**：那是正常的，场景脚本本身不打印任何东西，Godot 只写横幅和警告。
+想要运行证据就必须让脚本自己 print——这就是 verify_flow.gd / smoke.gd 存在的原因。
+
+## 3.2 截图（只在有桌面会话的窗口模式有效）
+
+`res://tools/smoke.gd`：加载场景、跑 N 帧、有渲染器时存 `user://smoke.png`、打印状态后退出。
 
 ```powershell
 & $G --path game --script res://tools/smoke.gd -- res://scenes/ui/level_select.tscn 30
-# 输出截图：C:\Users\suimu\AppData\Roaming\Godot\app_userdata\Momo's Adventure\smoke.png
+# 截图：C:\Users\suimu\AppData\Roaming\Godot\app_userdata\Momo's Adventure\smoke.png
 ```
 
-需要多张/多尺寸时，照抄 `tools\smoke.gd` 的写法自己写临时脚本（`extends SceneTree`，`_initialize()` 里 `root.add_child(场景)` → `await process_frame` → `root.get_texture().get_image().save_png(...)` → `quit()`），跑完删掉脚本和 `.uid`。
-注意：临时脚本必须放在 `game\` 下（`--path game` 是根），退出时如果卡住，多半是脚本里 throw 了（比如 `SceneTree.root` 没有 `get_viewport_rect()`，要问场景节点要）。
+`--headless` 下没有渲染器，脚本会打印「headless 模式跳过截图」并正常退出；
+要真截图必须不带 `--headless`，且在能创建窗口的会话里跑（无显示环境截不出图，不是场景的问题）。
+
+自己写临时渲染脚本时照抄 `tools\smoke.gd` 的写法：`extends SceneTree`，在 `_process` 里数帧、
+`root.get_texture().get_image().save_png(...)`、数够帧 `quit()`；不要用 `await process_frame` 循环
+（无头/异常时会挂住不退出），跑完删脚本和 `.uid`。
 
 ## 3.5 完整链路自检（主菜单 → 选关 → 关卡）
 
-直接跑主场景就是真实链路：`run/main_scene = res://scenes/ui/main_menu.tscn`，
-主菜单「开始游戏」→ 选关 →「开始」→ `res://scenes/level/level_runner.tscn`（按 `GameSession.level` 搭一局）。
+先跑 `tools/verify_flow.gd`（第 3 节），这就是自动化版的“完整链路”。
 
-写临时 SceneTree 脚本时可以这样点按钮（不用模拟鼠标）：
+需要加检查项时，照它改：在 `_process` 里按阶段推进，阶段里用 `Input.action_press/release` 模拟输入，
+用 `print("[verify] ...")` 输出证据。点 UI 不用模拟鼠标：
 
 ```gdscript
-var start := menu.find_child("StartBtn", true, false) as TextureButton
+var start := current_scene.find_child("StartBtn", true, false) as TextureButton
 start.pressed.emit()                            # 主菜单进选关
 var pick := current_scene.find_child("MomoUI", true, false)
-pick.call("pick", 1)                            # 选第一关
+pick.call("pick", 1)                            # 选第一关（第二关要先 cs.set("unlocked", 2)）
 pick.call("send", "start")                      # 等同点「开始」
 ```
 
-判定基准：`current_scene.name == "LevelRunner"`、`current_scene.find_child("Player", true, false) != null`、
-`current_scene.find_child("HUD", true, false) != null`、按 D 后玩家 x 增大、`GameSession.level` 与实际地图一致。
+判定基准：`current_scene.name == "LevelRunner"`、`find_child("Player")`、`find_child("GameHUD")`、
+`find_child("LevelCamera")`、按 D 后玩家 x 增大、`GameSession.level` 与地图一致、死亡后 `failure` 存在且 `paused == true`。
 
 
 
@@ -87,7 +113,8 @@ func _press(action: String, frames: int) -> void:
 
 游戏内可用的输入动作见 `game\project.godot` 的 `[input]` 段（`move_left/right`、`jump`、`attack`(J)、`dash`(K)、`interact`(E)、`pause`(Esc)、`player_skill_one/two`(1/2)、`p2_*`）。
 
-判定“跑通一局”的最小证据链：每到一个关键节点存一张截图 + 打印一次状态（`get_tree().paused`、玩家坐标、`PlayerPanel` 血量、`GameSession.level`），最后检查 `progress.cfg` 的 `unlocked` 有没有变成 2。
+判定“跑通一局”的最小证据链：`tools/verify_flow.gd` 的 `RESULT: PASS` 日志 + 退出码 0（无显示环境就靠这个），
+能用窗口时再补关键节点截图；截图里的状态（`paused`、坐标、`GameSession.level`）要和日志对得上。
 
 ## 5. 代码地图（改动前先看这几处）
 
