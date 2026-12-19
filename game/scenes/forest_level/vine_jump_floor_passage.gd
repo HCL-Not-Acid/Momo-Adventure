@@ -349,6 +349,7 @@ func _restore_vine_cells() -> void:
 func _should_close_passage() -> bool:
 	if not hold_until_clear or not is_instance_valid(_player):
 		return true
+	var head_y := _player.global_position.y - player_body_size.y * 0.5
 	var feet_y := _player.global_position.y + player_body_size.y * 0.5
 	match _passage_direction:
 		-1:
@@ -356,7 +357,8 @@ func _should_close_passage() -> bool:
 				return true
 			return feet_y <= _passage_top_y + 2.0
 		1:
-			return feet_y >= _passage_bottom_y + 2.0
+			# 向下时要等整个身体都越过平台下沿，否则会在身体仍穿过平台时恢复碰撞。
+			return head_y >= _passage_bottom_y + 2.0
 		_:
 			return true
 
