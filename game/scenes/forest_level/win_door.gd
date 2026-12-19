@@ -214,6 +214,8 @@ func _go_to_results() -> void:
 	var canvas := CanvasLayer.new()
 	canvas.name = "ResultsOverlay"
 	canvas.layer = 100
+	# 结算期间世界被暂停，叠加层必须始终处理，否则按钮点不动
+	canvas.process_mode = Node.PROCESS_MODE_ALWAYS
 	var host: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
 	host.add_child(canvas)
 

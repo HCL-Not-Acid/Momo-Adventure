@@ -1,22 +1,45 @@
 extends Node2D
 
-## 通关结算（森林原木 UI 版）：使用 res://momo_ui/final.tscn（雾光菌林 · 顺利通关）。
+## 通关结算（森林原木 UI 版）：
+##   第一关（月影墓园）→ res://momo_ui/first.tscn（“下一关” + “返回/退出”）
+##   第二关（雾光菌林）→ res://momo_ui/final.tscn（“返回选关” + “退出”）
 ## 由 win_door.gd 在当前场景上方叠加显示（不切场景、不黑屏），
-## 页面按钮走 action_requested(action, level)：select → 返回选关，exit → 返回主菜单。
+## 页面按钮走 action_requested(action, level)：next → 进第二关，select → 返回选关，exit → 返回主菜单。
 
 const SELECT_SCENE := "res://scenes/ui/level_select.tscn"
-const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const LEVEL_SCENE := "res://main.tscn"
 const SAVE_PATH := "user://progress.cfg"
+const FIRST_PAGE := preload("res://momo_ui/first.tscn")
+const FINAL_PAGE := preload("res://momo_ui/final.tscn")
 
-@onready var ui: Control = $MomoUI
+## 0 = 按 GameSession.level 自动判断；填 1/2 可强制指定（调试用）
+@export var level := 0
+
+var ui: Control
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var page_level := _resolve_level()
+	var packed: PackedScene = FINAL_PAGE if page_level >= 2 else FIRST_PAGE
+	ui = packed.instantiate() as Control
+	add_child(ui)
 	if ui != null:
 		ui.connect("action_requested", _on_action_requested)
+	# 结算期间冻结世界：角色不再能移动/攻击，只有结算控件接收输入
+	get_tree().paused = true
 
 
-## 通关后把进度写进 user://progress.cfg（与旧版选关的解锁规则一致）。
+func _resolve_level() -> int:
+	if level >= 1:
+		return level
+	var session := get_node_or_null("/root/GameSession")
+	if session != null:
+		return int(session.get("level"))
+	return 1
+
+
+## 通关后把进度写进 user://progress.cfg（两关通关都解锁到第二关）。
 ## 只在真正通关时由 win_door.gd 调用；单独打开本场景预览不会改存档。
 func mark_cleared() -> void:
 	var cfg := ConfigFile.new()
@@ -28,13 +51,19 @@ func mark_cleared() -> void:
 
 
 func _on_action_requested(action: String, _level: int) -> void:
+	get_tree().paused = false
 	match action:
+		"next":
+			var session := get_node_or_null("/root/GameSession")
+			if session != null:
+				session.call("set_level", 2)
+			get_tree().change_scene_to_file(LEVEL_SCENE)
 		"select":
 			_play_menu_music()
 			get_tree().change_scene_to_file(SELECT_SCENE)
 		"exit":
-			_play_menu_music()
-			get_tree().change_scene_to_file(MENU_SCENE)
+			# 按钮写的是“退出游戏”，就真的退出程序，不再偷偷回主菜单
+			get_tree().quit()
 
 
 func _play_menu_music() -> void:

@@ -54,10 +54,27 @@ var _active_buff_order: Array[StringName] = []
 func _ready() -> void:
 	player_bars = _create_status_panel(player_panel)
 	pet_bars = _create_status_panel(pet_panel)
+	_add_player_tag(player_panel, "P1")
+	_add_player_tag(pet_panel, "P2")
 	_health_fills = [player_bars["health"], pet_bars["health"]]
 	pet_panel.hide()
 	_update_buff_status()
 	call_deferred("_bind_existing_player")
+
+
+## 双人 HUD 的玩家标识：贴在血球右侧空白处，明确哪一行是谁的状态
+func _add_player_tag(panel: Node2D, text: String) -> void:
+	var tag := Label.new()
+	tag.name = "PlayerTag"
+	tag.text = text
+	tag.position = Vector2(118.0, 2.0)
+	tag.size = Vector2(24.0, 14.0)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_font_size_override("font_size", 9)
+	tag.add_theme_color_override("font_color", Color(1, 0.95, 0.78, 1))
+	tag.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 1))
+	tag.add_theme_constant_override("outline_size", 3)
+	panel.add_child(tag)
 
 
 func _process(delta: float) -> void:

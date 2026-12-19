@@ -22,6 +22,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 MusicManager="*res://autoload/music_manager.gd"
+GameSession="*res://autoload/game_session.gd"
+PauseMenu="*res://autoload/pause_menu.gd"
 
 [display]
 
