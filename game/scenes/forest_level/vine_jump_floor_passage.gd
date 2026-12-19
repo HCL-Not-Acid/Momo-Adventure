@@ -11,6 +11,9 @@ extends Node
 ##      并临时移除玩家1的第 8 层 mask，形成只针对玩家1的局部洞口；
 ##   3) 通行结束且玩家已离开洞口后，把瓦片和 mask 一起还原。
 ##
+## 运行时会把普通跳台的物理形状同时登记到第 8 层：
+## 藤蔓的“台面确认”射线只查第 8 层，而场景里的普通瓦片原本只在第 2 层；
+## 不补这一下，藤蔓只能锁到平台下沿，玩家1不会发出 vine_passage_requested。
 ## 场景里的 JumpFloor 不用预先改成备选图块，全部保持原样即可。
 
 @export_range(1, 32) var jump_floor_layer: int = 8
@@ -40,13 +43,27 @@ var _passage_bottom_y: float = INF
 var _gate_platform: TileMapLayer = null
 var _saved_cells: Array[Dictionary] = []
 
+var _jump_floor_tile_set: TileSet = null
+var _saved_jump_floor_layer_bits: int = 0
+var _jump_floor_tile_set_patched: bool = false
+
 
 func _ready() -> void:
 	set_process(true)
+	_prepare_jump_floor_tileset()
+	var p := _find_player()
+	if p != null:
+		_player = p
+		_connected_id = p.get_instance_id()
+		if not _passage_open:
+			_set_layer(_player, jump_floor_layer, true)
+		_connect_signals(p)
+	_configure_pet_mask()
 
 
 func _exit_tree() -> void:
 	_close_passage()
+	_restore_jump_floor_tileset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -118,6 +135,88 @@ func _find_player() -> CharacterBody2D:
 		if fallback == null:
 			fallback = body
 	return fallback
+
+
+## 把普通跳台瓦片的物理形状同时挂到第 8 层，使藤蔓的台面确认射线能命中同一 shape。
+## 只改运行时 TileSet 资源，不写回任何场景或资源文件。
+func _prepare_jump_floor_tileset() -> void:
+	var tiles := _find_jump_floor_tile_map()
+	if tiles == null or tiles.tile_set == null:
+		if debug_print:
+			print("[藤蔓通行] 未找到 JumpFloor TileMapLayer，跳过物理层预处理")
+		return
+
+	var tile_set := tiles.tile_set
+	if tile_set.get_physics_layers_count() < 2:
+		if debug_print:
+			print("[藤蔓通行] JumpFloor TileSet 物理层不足 2 层，跳过预处理")
+		return
+
+	var bit := 1 << clampi(jump_floor_layer - 1, 0, 31)
+	var layer0 := tile_set.get_physics_layer_collision_layer(0)
+	_jump_floor_tile_set = tile_set
+	if (layer0 & bit) != 0:
+		return
+
+	if debug_print:
+		print("[藤蔓通行] 普通跳台物理层 ", layer0, " -> ", layer0 | bit)
+	_saved_jump_floor_layer_bits = layer0
+	tile_set.set_physics_layer_collision_layer(0, layer0 | bit)
+	if tiles.has_method("update_internals"):
+		tiles.call("update_internals")
+	_jump_floor_tile_set_patched = true
+
+
+func _restore_jump_floor_tileset() -> void:
+	if not _jump_floor_tile_set_patched or not is_instance_valid(_jump_floor_tile_set):
+		return
+	_jump_floor_tile_set.set_physics_layer_collision_layer(0, _saved_jump_floor_layer_bits)
+	_jump_floor_tile_set_patched = false
+	if debug_print:
+		print("[藤蔓通行] 已恢复普通跳台物理层 -> ", _saved_jump_floor_layer_bits)
+
+
+func _find_jump_floor_tile_map() -> TileMapLayer:
+	var root := get_tree().current_scene
+	if root == null:
+		root = get_tree().root
+	if root == null:
+		return null
+	var found := _find_jump_floor_tile_map_recursive(root, true)
+	if found != null:
+		return found
+	return _find_jump_floor_tile_map_recursive(root, false)
+
+
+func _find_jump_floor_tile_map_recursive(n: Node, by_name: bool) -> TileMapLayer:
+	if n is TileMapLayer:
+		var tiles := n as TileMapLayer
+		var name_match := str(tiles.name).to_lower().find("jumpfloor") >= 0
+		if (by_name and name_match) or (not by_name and _tile_set_supports_vine_gate(tiles.tile_set)):
+			return tiles
+	for c in n.get_children():
+		var found := _find_jump_floor_tile_map_recursive(c, by_name)
+		if found != null:
+			return found
+	return null
+
+
+func _tile_set_supports_vine_gate(tile_set: TileSet) -> bool:
+	if tile_set == null or tile_set.get_physics_layers_count() < 2:
+		return false
+	var bit := 1 << clampi(jump_floor_layer - 1, 0, 31)
+	if (tile_set.get_physics_layer_collision_layer(0) & 2) == 0:
+		return false
+	if (tile_set.get_physics_layer_collision_layer(1) & bit) == 0:
+		return false
+	for i in range(tile_set.get_source_count()):
+		var source := tile_set.get_source(tile_set.get_source_id(i)) as TileSetAtlasSource
+		if source == null:
+			continue
+		for j in range(source.get_tiles_count()):
+			if source.has_alternative_tile(source.get_tile_id(j), gate_alternative_id):
+				return true
+	return false
 
 
 func _configure_pet_mask() -> void:
@@ -221,7 +320,9 @@ func _open_vine_cells(tiles: TileMapLayer, vine_x: float, top_y: float) -> void:
 		return
 
 	var tile_w := float(maxi(tiles.tile_set.tile_size.x, 1))
-	var probe_y := top_y - 1.0
+	var tile_h := float(maxi(tiles.tile_set.tile_size.y, 1))
+	# top_y 是瓦片上表面；探测点要落进该瓦片内部，不能取上表面之上。
+	var probe_y := top_y + maxf(1.0, tile_h * 0.25)
 	# 以藤蔓命中的格子为中心，左右各扩 side_cells 格，保证洞口不会只剩一格。
 	var center_cell := tiles.local_to_map(tiles.to_local(Vector2(vine_x, probe_y)))
 	var side_cells := maxi(1, int(round(gate_width / tile_w / 2.0)))
