@@ -33,7 +33,6 @@ var _connected_id: int = -1
 var _passage_open: bool = false
 var _passage_ending: bool = false
 var _saved_mask: int = 0
-var _diagnosed: bool = false
 
 # -1=向上穿越，1=向下穿越，0=未知
 var _passage_direction: int = 0
@@ -70,7 +69,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if debug_print and event.is_action_pressed("ui_accept"):
 		_set_layer(_player, jump_floor_layer, true)
 		_configure_pet_mask()
-		_dump_state()
 
 
 func _process(_delta: float) -> void:
@@ -89,7 +87,6 @@ func _process(_delta: float) -> void:
 		if not _passage_open:
 			_set_layer(_player, jump_floor_layer, true)
 		_connect_signals(p)
-		_diagnosed = false
 
 	# 宠物后期动态生成，每帧幂等补配，否则藤蔓探测不到第 8 层跳台。
 	_configure_pet_mask()
@@ -97,28 +94,6 @@ func _process(_delta: float) -> void:
 	# 玩家已发结束信号但身体还在洞口里时，继续保留洞口。
 	if _passage_open and _passage_ending and _should_close_passage():
 		_close_passage()
-
-	if debug_print and not _diagnosed:
-		_diagnosed = true
-		_dump_state()
-
-
-func _dump_state() -> void:
-	if not debug_print:
-		return
-	var pet := _find_moss_pet()
-	var raw_pet: Object = null
-	if _player != null:
-		var pm := _player.get_node_or_null("PetManager")
-		if pm != null:
-			raw_pet = pm.get("active_pet")
-	print("[藤蔓通行] 玩家=", _player,
-		" 玩家mask=", (_player.collision_mask if _player != null else -1),
-		" active_pet=", raw_pet,
-		" 宠物mask=", (pet.collision_mask if pet != null else -1),
-		" 跳台层=", jump_floor_layer,
-		" 洞口格数=", _saved_cells.size(),
-		" 通行中=", _passage_open)
 
 
 ## 玩家1和玩家2都在 players 组，优先取带藤蔓信号的那个，并排除玩家2。
