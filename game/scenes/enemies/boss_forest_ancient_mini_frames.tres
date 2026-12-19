@@ -1,0 +1,187 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" uid="uid://dinmnepmgqqhk" path="res://assets/sprites/enemies/level2_bossmini_idel.png" id="sheet_1"]
+[ext_resource type="Texture2D" uid="uid://djhr5g7kp83rf" path="res://assets/sprites/enemies/level2_bossmini_walk.png" id="sheet_2"]
+[ext_resource type="Texture2D" uid="uid://drrbywrxmh6p" path="res://assets/sprites/enemies/level2_bossmini_attack.png" id="sheet_3"]
+[ext_resource type="Texture2D" uid="uid://lu5bxw6x30cv" path="res://assets/sprites/enemies/level2_bossmini_hurt.png" id="sheet_4"]
+[ext_resource type="Texture2D" uid="uid://sgwmj3gvomq5" path="res://assets/sprites/enemies/level2_bossmini_death.png" id="sheet_5"]
+
+[sub_resource type="AtlasTexture" id="at_mini_idle_0"]
+atlas = ExtResource("sheet_1")
+region = Rect2(44, 45, 88, 105)
+
+[sub_resource type="AtlasTexture" id="at_mini_idle_1"]
+atlas = ExtResource("sheet_1")
+region = Rect2(152, 56, 80, 97)
+
+[sub_resource type="AtlasTexture" id="at_mini_idle_2"]
+atlas = ExtResource("sheet_1")
+region = Rect2(251, 58, 80, 95)
+
+[sub_resource type="AtlasTexture" id="at_mini_idle_3"]
+atlas = ExtResource("sheet_1")
+region = Rect2(351, 48, 84, 101)
+
+[sub_resource type="AtlasTexture" id="at_mini_idle_4"]
+atlas = ExtResource("sheet_1")
+region = Rect2(454, 51, 85, 99)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_0"]
+atlas = ExtResource("sheet_2")
+region = Rect2(33, 56, 85, 101)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_1"]
+atlas = ExtResource("sheet_2")
+region = Rect2(130, 69, 80, 88)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_2"]
+atlas = ExtResource("sheet_2")
+region = Rect2(231, 62, 79, 97)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_3"]
+atlas = ExtResource("sheet_2")
+region = Rect2(328, 51, 80, 103)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_4"]
+atlas = ExtResource("sheet_2")
+region = Rect2(419, 63, 78, 95)
+
+[sub_resource type="AtlasTexture" id="at_mini_walk_5"]
+atlas = ExtResource("sheet_2")
+region = Rect2(507, 63, 83, 95)
+
+[sub_resource type="AtlasTexture" id="at_mini_attack_0"]
+atlas = ExtResource("sheet_3")
+region = Rect2(134, 49, 79, 100)
+
+[sub_resource type="AtlasTexture" id="at_mini_attack_1"]
+atlas = ExtResource("sheet_3")
+region = Rect2(219, 57, 77, 96)
+
+[sub_resource type="AtlasTexture" id="at_mini_attack_2"]
+atlas = ExtResource("sheet_3")
+region = Rect2(310, 51, 77, 97)
+
+[sub_resource type="AtlasTexture" id="at_mini_attack_3"]
+atlas = ExtResource("sheet_3")
+region = Rect2(405, 51, 83, 98)
+
+[sub_resource type="AtlasTexture" id="at_mini_hurt_0"]
+atlas = ExtResource("sheet_4")
+region = Rect2(204, 48, 86, 94)
+
+[sub_resource type="AtlasTexture" id="at_mini_hurt_1"]
+atlas = ExtResource("sheet_4")
+region = Rect2(306, 32, 87, 108)
+
+[sub_resource type="AtlasTexture" id="at_mini_death_0"]
+atlas = ExtResource("sheet_5")
+region = Rect2(116, 37, 91, 108)
+
+[sub_resource type="AtlasTexture" id="at_mini_death_1"]
+atlas = ExtResource("sheet_5")
+region = Rect2(226, 60, 81, 85)
+
+[sub_resource type="AtlasTexture" id="at_mini_death_2"]
+atlas = ExtResource("sheet_5")
+region = Rect2(318, 86, 80, 59)
+
+[sub_resource type="AtlasTexture" id="at_mini_death_3"]
+atlas = ExtResource("sheet_5")
+region = Rect2(406, 86, 82, 59)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_mini_idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_idle_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_idle_4")
+}
+],
+"loop": 1,
+"name": &"idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_walk_5")
+}
+],
+"loop": 1,
+"name": &"walk",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_mini_attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_attack_3")
+}
+],
+"loop": 0,
+"name": &"attack",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_mini_hurt_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_hurt_1")
+}
+],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("at_mini_death_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_death_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_death_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("at_mini_death_3")
+}
+],
+"loop": 0,
+"name": &"death",
+"speed": 8.0
+}]

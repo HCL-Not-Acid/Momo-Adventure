@@ -880,6 +880,12 @@ texture = ExtResource("2_ynh21")
 6:10/0 = 0
 7:10/0 = 0
 8:10/0 = 0
+3:1/0 = 0
+9:5/0 = 0
+10:5/0 = 0
+11:6/0 = 0
+10:6/0 = 0
+9:6/0 = 0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_50ris"]
 texture = ExtResource("3_1p5yq")

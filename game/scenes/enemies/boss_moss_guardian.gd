@@ -5,23 +5,24 @@ extends CharacterBody2D
 ## 战斗循环（位移收紧版）：
 ##   IDLE →(玩家进 420px)→ CHASE（唯一常态移动状态，速度 60）→(玩家进停步 96px 停车)
 ##   → OBSERVE(1.0~1.3s 站定观察，x 锁死) → Pattern 出招 → REST(分级硬直) → OBSERVE → ...
-##   除 CHASE 追击与前冲砸地的单次冲刺（前 0.35s 冲 70px，结束立即锁速）外，所有状态 x 坐标锁死；
+##   除 CHASE 追击与前冲砸地的单次冲刺（前 0.30s 冲 60px，结束立即锁速）外，所有状态 x 坐标锁死；
 ##   出招不含前踏/后退/滑步。朝向每 0.3s 检查一次，翻转后 0.25s 冷却，出招期间方向锁定。
-## Pattern 表（招式/判定/伤害/冷却不变）：
-##   P1 单砸地        d≤160   权重 25  CD 3
-##   P2 单横扫        d≤160   权重 30  CD 3
+## Pattern 表（招式/判定/伤害不变）：
+##   P1 单砸地        d≤160   权重 25  CD 1（近身招间隔）
+##   P2 单横扫        d≤160   权重 30  CD 1（近身招间隔）
 ##   P3 砸地→横扫     d≤160   权重 25  CD 6（两招间不留硬直直接接；二阶段变砸地→地刺→横扫三连）
 ##   P4 横扫          160~240 权重 30  CD 6（原后撤步骤因位移锁死移除，只保留横扫）
-##   P5 前冲砸地      120~240 权重 30  CD 6（起势前 0.35s 冲刺 70px 后立即锁速，砸下急停）
-##   P6 地刺→横扫     d>240   权重 40  CD 5.5（撞见玩家后前 3s 禁用）
+##   P5 前冲砸地      120~240 权重 30  CD 6（起势前 0.30s 冲刺 60px 后立即锁速，砸下急停）
+##   P6 地刺→横扫     d>240   权重 40  CD 5.5（撞见玩家后前 1.8s 禁用）
 ##   P7 假动作→横扫   任意    权重 15  CD 5（后拉蓄力不接招 → OBSERVE 后立刻横扫）
-##   P8 怒吼→全场地刺 二阶段   权重 20  CD 12（1.2s 全场预警 + 震屏，不可瞬发）
+##   P8 怒吼→全场地刺 二阶段   权重 20  CD 4（0.9s 全场预警 + 震屏，不可瞬发）
 ##   冷却全部未好 → 进 CHASE 继续走位，下一轮 OBSERVE 强制 0.3s 后重选。
-## 数值：停步距离 96 / chase 60 / 砸地半径 130 / 横扫判定 110×80、前伸 105。
-## 时长：砸地身体下沉 0.15s（早于预警圈）→ 预警圈显示 1.4s 挥下前全程保持 → 挥下 0.12s；
-##   横扫起手 0.30s（补偿无地面预警）→ 命中 0.40s → 收势至 0.77s；
+## 数值：停步距离 96 / chase 60 / 砸地半径 160 / 横扫判定 140×100、前伸 130。
+## 时长：砸地身体下沉 0.15s（早于裂纹预警）→ 裂纹预警显示 1.15s 挥下前全程保持 → 挥下 0.12s；
+##   横扫起手 0.27s（补偿无地面预警）→ 命中 0.37s → 收势至 0.77s；
 ##   REST 分级：砸地/前冲砸地 1.5~1.9 / 横扫 1.3~1.6 / 组合技 1.6~2.0（二阶段各 -0.2s）。
-## 预警圈（只砸地有）：alpha 0.35~0.75 正弦呼吸，周期 0.7s 渐快至 0.45s，禁止高频闪烁。
+## 裂纹预警：ground-crack-warn 16 帧地面裂纹动画（砸地单个 + P8 怒吼全场多个），
+##   素材里自带的虚线圆环已逐帧抹掉；播速按各自预警时长缩放，全程保持到挥下/地刺落下；判定数值不变。
 ## 不变项：招式判定、伤害、冷却、二阶段、死亡、受击规则全部保留（HURT 0.22s、
 ##   0.15s 结算一次、闪白 0.1s、无击退、二阶段 1.5s 无敌+清弹幕+CHASE +15%）。
 ## 对接（§8.1 李雨润）：血量变化 health_changed / 阶段变化 phase_changed / 已被击败 boss_defeated。
@@ -44,8 +45,18 @@ const BODY_HALF_W := 48.0
 const BODY_HEIGHT := 96.0
 const FOOT_OFFSET := 48.0
 const FLOOR_MASK := 3
-# 待机帧内容最高 203px → 0.47 显示成 95px（96×96 画布）；改体型只改 tscn 里的 scale
+# 待机帧内容最高 203px → 0.47 显示成 95px（96×96 画布）。
+# 视觉整体放大 BOSS_SCALE 倍（96×96 画布 → 144px），碰撞体/受击框/招式半径/距离判定均不变。
 const SPRITE_SCALE := 0.47
+const BOSS_SCALE := 1.5
+const FOOT_Y := 50.0   # 脚底在节点局部的目标 y（= 脚底 48 + 2px 下压）
+
+## 统一设置精灵缩放与脚底偏移：放大 BOSS_SCALE 倍，同时按锚点补偿 offset 保持脚底贴地。
+## offset 是缩放前本地像素、会被 scale 再乘，故补偿量 = (FOOT_Y/base)*(1/BOSS_SCALE - 1)。
+func _set_visual(base_scl: float, off_px: float) -> void:
+	var s := base_scl * BOSS_SCALE
+	sprite.scale = Vector2(s, s)
+	sprite.offset.y = off_px + (FOOT_Y / base_scl) * (1.0 / BOSS_SCALE - 1.0)
 
 enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 		SWEEP, CAST, FEINT, ROAR, HURT, PHASE, DEATH }
@@ -54,25 +65,25 @@ enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var slam_damage: int = 10        # Boss 单次伤害 10
 @export var sweep_damage: int = 10       # 横扫伤害
 @export var spikes_damage: int = 10      # 地刺伤害（每根）
-@export var engage_distance: float = 48.0   # 停步距离：贴到 48px（≈本体半宽，几乎贴脸）才停（砸地 130 / 横扫 105 都罩得住玩家身体）
+@export var engage_distance: float = 48.0   # 停步距离：贴到 48px（≈本体半宽，几乎贴脸）才停（砸地 160 / 横扫 130 都罩得住玩家身体）
 @export var melee_distance: float = 160.0   # P1/P2/P3 近战距离带上限
 @export var cast_distance: float = 240.0    # P5/P6 组合技的距离线
-@export var slam_radius: float = 130.0      # 砸地爆炸半径（以 Boss 脚底为圆心）
+@export var slam_radius: float = 160.0      # 砸地爆炸半径（以 Boss 脚底为圆心，原 130→160 扩大判定）
 @export var spikes_count: int = 3           # 一阶段地刺数（面前一排）
 @export var phase2_spikes_count: int = 5    # 二阶段地刺变 5 根
 @export var spikes_spacing: float = 240.0   # 地刺间距
-@export var spike_interval: float = 0.3     # 地刺一根一根冒的间隔（留躲避空间）
+@export var spike_interval: float = 0.25    # 地刺一根一根冒的间隔（留躲避空间）
 @export var chase_speed: float = 60.0    # CHASE 追击速度（唯一常态移动，二阶段 ×1.15）
 @export var aggro_distance: float = 420.0  # 玩家走进这个距离才算"撞见"Boss，此前一直待机不动
 # 出招节奏
-@export var telegraph_slam_time: float = 0.15   # 砸地前预兆：身体下沉帧（早于预警圈出现）
-@export var telegraph_roar_time: float = 1.2    # P8 怒吼：全场预警 + 震屏时长
-@export var windup_duration: float = 1.4   # 砸地起势+高举（预警圈 1.3~1.5 档，挥下前全程保持）
+@export var telegraph_slam_time: float = 0.15   # 砸地前预兆：身体下沉帧（早于裂纹预警出现）
+@export var telegraph_roar_time: float = 0.9    # P8 怒吼：全场预警 + 震屏时长
+@export var windup_duration: float = 1.15  # 砸地起势+高举（裂纹预警全程保持，挥下前走完）
 @export var swing_time: float = 0.12     # 砸地挥下（站定，无前踏）
-@export var impact_time: float = 0.22    # 迸溅停留
-@export var dash_time: float = 0.35      # 前冲砸地：起势前段冲刺时长（唯一允许改 x 的出招位移）
-@export var dash_speed: float = 200.0    # 前冲速度（0.35s ≈ 70px，结束立即锁速）
-@export var sweep_windup: float = 0.30   # 横扫起手时长（补偿无地面预警，命中 0.40s）
+@export var impact_time: float = 0.18    # 迸溅停留
+@export var dash_time: float = 0.30      # 前冲砸地：起势前段冲刺时长（唯一允许改 x 的出招位移）
+@export var dash_speed: float = 200.0    # 前冲速度（0.30s ≈ 60px，结束立即锁速）
+@export var sweep_windup: float = 0.27   # 横扫起手时长（补偿无地面预警，命中 0.37s）
 @export var sweep_total: float = 0.77    # 横扫全程
 # REST 分级硬直（基准值，实际取基准±幅度随机；二阶段 -0.2s）——已缩短，出招节奏更快
 @export var rest_sweep: float = 0.8      # 横扫后 0.65~0.95
@@ -82,16 +93,16 @@ enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var observe_max: float = 0.7
 @export var observe_forced: float = 0.3  # 冷却全空时的强制观察（重选）
 @export var think_after_hurt: float = 0.2 # 受击硬直结束后回 OBSERVE 的最短间隔
-# Pattern 独立冷却（缩短一半，让 Boss 连招更频繁）
-@export var cd_p1: float = 1.5
-@export var cd_p2: float = 1.5
+# Pattern 独立冷却（近身招间隔 1.0s，让 Boss 连招更频繁）
+@export var cd_p1: float = 1.0
+@export var cd_p2: float = 1.0
 @export var cd_p3: float = 3.0
 @export var cd_p4: float = 3.0
 @export var cd_p5: float = 3.0
 @export var cd_p6: float = 2.75
 @export var cd_p7: float = 2.5
-@export var cd_p8: float = 6.0
-@export var combo_lock_time: float = 3.0  # 开局保护：撞见玩家后前 3s 不出 P6 地刺组合
+@export var cd_p8: float = 4.0
+@export var combo_lock_time: float = 1.8  # 开局保护：撞见玩家后前 1.8s 不出 P6 地刺组合
 @export var phase2_hp: int = 75
 
 const PAT_WEIGHTS := {"P1": 25, "P2": 30, "P3": 25, "P4": 30, "P5": 30, "P6": 40, "P7": 15, "P8": 20}
@@ -162,25 +173,26 @@ const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
 
 var _hp_bar = null                               # BossHpBar 实例（血条根 Control）
 
-# --- 出招预警圈（boss_warn_ground.png 扁椭圆，只有砸地有，横扫无地面预警）---
-# 预警画在地面上（低于本体绘制）；alpha 0.35~0.75 正弦呼吸，周期 0.7s 渐快至 0.45s（禁止高频闪烁）。
+# --- 出招预警（ground-crack-warn 16 帧地面裂纹动画：砸地单个 + P8 怒吼全场多个）---
+# 原来用 aoe-circle-warn 红色虚线圈，圈正好以 Boss 脚下为圆心、半径 160，
+# 看上去等于给本体套了一圈环；改成从落点向四周炸开的地面裂纹：
+# 同样表达"这里要炸开"，但不再有任何东西环绕本体。
+# 裂纹画在地面上（低于本体绘制）；动画自带「裂纹扩散→中心爆闪→淡出」的倒计时过程，
+# 播速按预警可见时长缩放，使整个动画恰好在挥下前走完。
 # 以下全部 @export：可在 Godot Inspector 里按实例人工调整（选中 Boss 节点改数值即可）。
-@export_group("预警圈")
-@export var warn_texture: Texture2D = preload("res://assets/sprites/enemies/boss_warn_ground.png")
-@export_range(0.0, 2.0, 0.001) var warn_circle_scale := 0.508  # 横向缩放（同时决定宽度）：0.508 → 宽 260 = 砸地直径 2×半径 130
-@export_range(0.05, 2.0, 0.01) var warn_circle_squash := 1.0   # 纵向压扁系数：只作用于高度，<1 更扁平贴地（1.0 = 原始比例）
-@export_range(0.0, 64.0, 0.5) var warn_circle_sink := 16.0     # 垂直位置：中心 = 地面线 + 该值，越大越往下压
-@export_range(0.0, 1.0, 0.01) var warn_alpha_base := 0.55      # 呼吸中心透明度（0.35~0.75 → 0.55±0.20）
-@export_range(0.0, 0.5, 0.01) var warn_alpha_amp := 0.20       # 呼吸幅度（= 振荡半径）
-@export_range(0.1, 2.0, 0.05) var warn_breath_from := 0.7      # 呼吸起始周期（秒）
-@export_range(0.05, 2.0, 0.05) var warn_breath_to := 0.45      # 命中前的最终周期（秒，应 ≤ warn_breath_from）
+@export_group("预警裂纹")
+const WARN_FRAMES := preload("res://scenes/combat/ground_crack_warn_frames.tres")
+const WARN_ANIM := &"crack"
+# 清单 pivot (42,34) vs 纹理中线 (42,28)：偏移 6px，把"裂纹爆点"对齐到节点原点
+const WARN_PIVOT_OFFSET := Vector2(0, -6)
+@export_range(0.0, 6.0, 0.01) var warn_crack_scale := 3.81   # 横向缩放：帧源 84 宽 × 3.81 ≈ 320 = 砸地直径 2×半径 160（随判定扩大）
+@export_range(0.05, 2.0, 0.01) var warn_crack_squash := 0.30 # 纵向压扁：只作用于高度，贴合地面扁椭圆
+@export_range(0.0, 64.0, 0.5) var warn_crack_sink := 4.0     # 垂直位置：裂纹爆点 = 地面线 + 该值
 
-var _warn_circle: Sprite2D = null
-var _warn_elapsed := 0.0          # 砸地预警已显示时长（控制呼吸渐快）
-var _warn_total := 1.4            # 砸地预警可见总时长（= 起势 windup_duration，挥下前全程保持）
-var _warn_phase := 0.0
+var _warn_crack: AnimatedSprite2D = null
+var _warn_total := 1.15           # 砸地预警可见总时长（= 起势 windup_duration，挥下前全程保持）
 # P8 全场预警标记
-var _roar_marks: Array[Sprite2D] = []
+var _roar_marks: Array[AnimatedSprite2D] = []
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
@@ -194,7 +206,8 @@ func _ready() -> void:
 	_build_warnings()
 	# 头顶血条 v2（纯 Control：TrailBar/FillBar/刻度线/两阶段表现，见 scenes/enemies/boss_hp_bar.gd）
 	_hp_bar = BOSS_BAR_SCRIPT.new()
-	_hp_bar.position = Vector2(-72.5, -95.0)     # 145 宽居中（恢复原版尺寸）：头顶（-48）上方
+	_hp_bar.show_name = false                    # 第一关 Boss 血条不显示名字（第二关血条仍显示）
+	_hp_bar.position = Vector2(-72.5, -124.0)    # 145 宽居中；BOSS_SCALE=1.5 后头顶升到约 -91，血条底边压在其上方
 	add_child(_hp_bar)
 	_hp_bar.update_hp(hp, max_hp)
 	health_changed.connect(_hp_bar.update_hp)
@@ -202,31 +215,41 @@ func _ready() -> void:
 		_pat_cd[id] = 0.0
 	print("[苔林遗迹守卫 %s] 苏醒（HP %d，两阶段，Pattern 制状态机）" % [name, max_hp])
 
-## --- 出招预警圈 ---
+## --- 出招预警（地面裂纹）---
 ## 画在地面上：节点插到子节点最前（先于本体 Sprite 绘制 → 在地面之上、Boss 本体之下）。
 func _build_warnings() -> void:
-	_warn_circle = _make_warning(warn_texture, warn_circle_scale, Vector2.ZERO)
+	_warn_crack = _make_warning(warn_crack_scale)
 
-func _make_warning(tex: Texture2D, scl: float, off: Vector2) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.scale = Vector2(scl, scl * warn_circle_squash)   # 宽由横向缩放定，高再乘压扁系数
-	s.offset = off
-	s.modulate = Color(1, 1, 1, warn_alpha_base)
+func _make_warning(scl: float) -> AnimatedSprite2D:
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = WARN_FRAMES
+	s.scale = Vector2(scl, scl * warn_crack_squash)   # 宽由横向缩放定，高再乘压扁系数
+	s.offset = WARN_PIVOT_OFFSET                     # 裂纹爆点对齐节点原点
 	s.visible = false
 	add_child(s)
 	move_child(s, 0)     # 排在 Sprite 之前：盖住地面、不遮 Boss 本体
 	return s
 
-func _show_warning_circle() -> void:
-	# 椭圆整体铺在地面草皮上，不悬在空中；挥下前全程保持
-	_warn_circle.position = Vector2(0, FOOT_OFFSET + warn_circle_sink)
-	_warn_elapsed = 0.0
-	_warn_phase = 0.0
-	_warn_circle.visible = true
+## 把预警动画播速调到在 dur 秒内正好走完（帧表 19 帧 / 15.38fps ≈ 1.235s）
+func _play_warn_anim(s: AnimatedSprite2D, dur: float, from: int = 0) -> void:
+	var frames_dur := float(WARN_FRAMES.get_frame_count(WARN_ANIM)) / WARN_FRAMES.get_animation_speed(WARN_ANIM)
+	s.speed_scale = frames_dur / maxf(dur, 0.01)
+	s.visible = true
+	s.play(WARN_ANIM)
+	s.frame = clampi(from, 0, WARN_FRAMES.get_frame_count(WARN_ANIM) - 1)
+
+func _show_warning_crack() -> void:
+	# 裂纹整体铺在地面草皮上，不悬在空中；挥下前全程保持
+	_warn_crack.position = Vector2(0, FOOT_OFFSET + warn_crack_sink)
+	_play_warn_anim(_warn_crack, _warn_total)
 
 func _hide_warnings() -> void:
-	_warn_circle.visible = false
+	_warn_crack.visible = false
+	_warn_crack.stop()
+	for m in _roar_marks:
+		if is_instance_valid(m):
+			m.visible = false
+			m.stop()
 
 ## --- 震屏（P8 怒吼用）：抖玩家相机 offset，结束归零 ---
 func _start_cam_shake(dur: float) -> void:
@@ -248,13 +271,13 @@ func _on_frame_changed() -> void:
 	match sprite.animation:
 		"walk":
 			var fi: int = clampi(sprite.frame, 0, OFFSET_WALK.size() - 1)
-			sprite.offset.y = float(OFFSET_WALK[fi])
+			_set_visual(WALK_SCALE, float(OFFSET_WALK[fi]))
 		"sweep":
 			var fs: int = clampi(sprite.frame, 0, OFFSET_SWEEP.size() - 1)
-			sprite.offset.y = float(OFFSET_SWEEP[fs])
+			_set_visual(SWEEP_SCALE, float(OFFSET_SWEEP[fs]))
 		"cast":
 			var fc: int = clampi(sprite.frame, 0, OFFSET_CAST.size() - 1)
-			sprite.offset.y = float(OFFSET_CAST[fc])
+			_set_visual(CAST_SCALE, float(OFFSET_CAST[fc]))
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEATH:
@@ -269,13 +292,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	# 砸地预警：呼吸周期 0.7s → 0.45s 渐快（倒计时感），alpha 0.35~0.75，禁止高频闪烁
-	if _warn_circle.visible:
-		_warn_elapsed += delta
-		var period := lerpf(warn_breath_from, warn_breath_to,
-				clampf(_warn_elapsed / _warn_total, 0.0, 1.0))
-		_warn_phase += TAU * delta / period
-		_warn_circle.modulate.a = warn_alpha_base + warn_alpha_amp * sin(_warn_phase)
+	# 砸地预警的倒计时由动画帧本身表现（虚线圈逐格填充→闪→淡出），无需再叠加 alpha 呼吸。
 	# 横扫命中后本体 3px 抖动
 	if _shake_t > 0.0:
 		_shake_t -= delta
@@ -312,7 +329,8 @@ func _physics_process(delta: float) -> void:
 			_play_anim("idle")
 			# 见到玩家之前（未进入警觉距离）只原地待机，不走来走去也不出招
 			if not _aggro:
-				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance:
+				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance \
+						and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0):
 					_aggro = true
 					print("[苔林遗迹守卫 %s] 撞见玩家，开始追击" % name)
 					_enter_chase()
@@ -351,7 +369,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0     # 预兆帧站定（方向已锁定）
 			_run_telegraph()
 		State.WINDUP:
-			# 起势高举 1.4s 站定（预警圈全程保持）；P5 前冲变体：仅前 0.35s 单次冲刺 70px，
+			# 起势高举 1.15s 站定（裂纹预警全程保持）；P5 前冲变体：仅前 0.30s 单次冲刺 60px，
 			# 冲刺结束立即锁速（velocity 回默认 0），剩余起势时间站定，禁止惯性滑行
 			_show_attack_frame(0 if _state_timer < windup_duration * 0.35 else 1)
 			if _dash_mode and _state_timer < dash_time:
@@ -380,7 +398,7 @@ func _physics_process(delta: float) -> void:
 				else:
 					_enter_think(randf_range(observe_min, observe_max))
 		State.SWEEP:
-			# 起手 0.30s（补偿无地面预警）→ 后拉 → 挥出（判定）→ 弧光 → 收势；全程站定不滑步
+			# 起手 0.27s（补偿无地面预警）→ 后拉 → 挥出（判定）→ 弧光 → 收势；全程站定不滑步
 			var st := _state_timer
 			var fi := 0
 			if st < sweep_windup:
@@ -483,13 +501,13 @@ func _run_next_step() -> void:
 		"roar":
 			_begin_roar()
 
-## 砸地预兆：身体下沉 0.15s（早于预警圈出现）→ 预警圈 + 起势（朝向沿用当前锁定方向）
+## 砸地预兆：身体下沉 0.15s（早于裂纹预警出现）→ 裂纹预警 + 起势（朝向沿用当前锁定方向）
 func _begin_slam(dash: bool) -> void:
 	_dash_mode = dash
 	_telegraph_kind = "slam"
 	state = State.TELEGRAPH
 	_state_timer = 0.0
-	_show_hurt_frame(0)      # 身体下沉帧（预兆，早于预警圈）
+	_show_hurt_frame(0)      # 身体下沉帧（预兆，早于裂纹预警）
 	velocity.x = 0.0
 
 ## 横扫起手：无地面预警，直接进入挥扫（方向沿用当前锁定方向）
@@ -511,13 +529,14 @@ func _begin_spikes() -> void:
 	velocity.x = 0.0
 	print("[苔林遗迹守卫 %s] 捶地施法，地面隆起石刺" % name)
 
-## P8 怒吼：全场预警标记 + 震屏，1.2s 后全场地刺
+## P8 怒吼：全场预警标记 + 震屏，0.9s 后全场地刺
 func _begin_roar() -> void:
 	_telegraph_kind = "roar"
 	state = State.ROAR
 	_state_timer = 0.0
 	velocity.x = 0.0
 	_play_anim("phase")
+	SfxManager.play("boss_roar", global_position)
 	_start_cam_shake(telegraph_roar_time)
 	_spawn_roar_marks()
 	print("[苔林遗迹守卫 %s] 怒吼！全场预警 %.1fs（震屏）" % [name, telegraph_roar_time])
@@ -532,14 +551,14 @@ func _enter_feint() -> void:
 func _run_telegraph() -> void:
 	match _telegraph_kind:
 		"slam":
-			# 0.15s 下沉帧结束 → 预警圈出现（1.4s 挥下前全程保持）+ 起势高举
+			# 0.15s 下沉帧结束 → 地面裂纹预警出现（1.15s 挥下前全程保持）+ 起势高举
 			if _state_timer >= telegraph_slam_time:
-				_show_warning_circle()
-				_warn_total = windup_duration
+				_warn_total = windup_duration   # 先设时长，_show_warning_crack 据此定动画播速
+				_show_warning_crack()
 				state = State.WINDUP
 				_state_timer = 0.0
 				_show_attack_frame(0)
-				print("[苔林遗迹守卫 %s] 起手：%s砸地（起势 %.2fs，预警圈全程保持）" % [
+				print("[苔林遗迹守卫 %s] 起手：%s砸地（起势 %.2fs，地面裂纹预警全程保持）" % [
 					name, "前冲" if _dash_mode else "", windup_duration])
 		"roar":
 			pass     # ROAR 状态自带计时
@@ -605,10 +624,10 @@ func _spawn_all_field_spikes() -> void:
 func _spike_blocked(x: float, plane: float) -> bool:
 	var space := get_world_2d().direct_space_state
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(44, 92)                            # 单根地刺全开占位（略收窄留缝隙）
+	shape.size = Vector2(34, 52)                            # 单根地刺全开占位（随影刺缩小同步收窄）
 	var q := PhysicsShapeQueryParameters2D.new()
 	q.shape = shape
-	q.transform = Transform2D(0.0, Vector2(x, plane - 48))  # 覆盖 plane-94 ~ plane-2，不碰地面体
+	q.transform = Transform2D(0.0, Vector2(x, plane - 28))  # 覆盖 plane-54 ~ plane-2，不碰地面体
 	q.collision_mask = 2                                    # 只查静态障碍层
 	q.collide_with_areas = false
 	q.collide_with_bodies = true
@@ -631,22 +650,23 @@ func _spawn_spikes_seq(order: Array[float], plane: float) -> void:
 		parent.add_child(spikes)
 		spikes.setup(Vector2(order[i], plane), spikes_damage, i % 3)
 
-## P8 全场预警标记：每个落点铺一小圈预警椭圆
+## P8 全场预警标记：每个落点铺一小片地面裂纹
 func _spawn_roar_marks() -> void:
-	var plane_y: float = FOOT_OFFSET + warn_circle_sink
+	var plane_y: float = FOOT_OFFSET + warn_crack_sink
 	for i in range(-2, 3):
 		if i == 0:
 			continue
 		if _spike_blocked(global_position.x + 240.0 * i, global_position.y + FOOT_OFFSET):
 			continue     # 落点被障碍物占据：标记与地刺一并不出
-		var m := Sprite2D.new()
-		m.texture = warn_texture
-		m.scale = Vector2(0.3, 0.3 * warn_circle_squash)
-		m.modulate = Color(1, 1, 1, 0.8)
+		var m := AnimatedSprite2D.new()
+		m.sprite_frames = WARN_FRAMES
+		m.scale = Vector2(0.3, 0.3 * warn_crack_squash)
+		m.offset = WARN_PIVOT_OFFSET
 		m.position = Vector2(240.0 * i, plane_y)
 		add_child(m)
 		move_child(m, 0)
 		_roar_marks.append(m)
+		_play_warn_anim(m, telegraph_roar_time)
 
 func _clear_roar_marks() -> void:
 	for m in _roar_marks:
@@ -801,6 +821,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 	_last_settle_at = now
 	hp = maxi(0, hp - amount)
 	health_changed.emit(hp, max_hp)
+	SfxManager.play("boss_hurt", global_position)
 	# 不击退；闪白 0.1s（不打断出招）
 	sprite.modulate = Color(1.6, 1.6, 1.6)
 	var t := get_tree().create_timer(0.1)
@@ -828,6 +849,7 @@ func _enter_phase2() -> void:
 	_pending.clear()
 	_hide_warnings()         # 转换打断出招，预警一并收掉
 	_play_anim("phase")      # 熔岩发光 5 帧，loop=false
+	SfxManager.play("boss_phase_shift", global_position)
 	phase_changed.emit(2)
 	_clear_bullets()
 	_start_cam_shake(0.6)    # 界面震荡：抖玩家相机，配合血条变色/闪白
@@ -846,6 +868,7 @@ func _die() -> void:
 	_state_timer = 0.0
 	_show_death_frame(0)     # 7 帧碎裂，loop=false
 	_clear_bullets()
+	SfxManager.play("boss_death", global_position)
 	boss_defeated.emit()
 	print("[苔林遗迹守卫 %s] 被击败" % name)
 	# 死亡动画开始 0.15s 后发掉落与死亡信号（is_boss = true）
@@ -873,47 +896,43 @@ func _play_anim(anim: String) -> void:
 			scl = SWEEP_SCALE
 		"cast":
 			scl = CAST_SCALE
-	sprite.scale = Vector2(scl, scl)
 	match anim:
 		"walk":
 			var fi: int = clampi(sprite.frame, 0, OFFSET_WALK.size() - 1)
-			sprite.offset.y = float(OFFSET_WALK[fi])
+			_set_visual(scl, float(OFFSET_WALK[fi]))
 		"sweep":
 			var fs: int = clampi(sprite.frame, 0, OFFSET_SWEEP.size() - 1)
-			sprite.offset.y = float(OFFSET_SWEEP[fs])
+			_set_visual(scl, float(OFFSET_SWEEP[fs]))
 		"cast":
 			var fc: int = clampi(sprite.frame, 0, OFFSET_CAST.size() - 1)
-			sprite.offset.y = float(OFFSET_CAST[fc])
+			_set_visual(scl, float(OFFSET_CAST[fc]))
 		"hurt":
-			sprite.offset.y = float(OFFSET_HURT[0])
+			_set_visual(scl, float(OFFSET_HURT[0]))
 		"phase":
-			sprite.offset.y = OFFSET_PHASE
+			_set_visual(scl, OFFSET_PHASE)
 		_:
-			sprite.offset.y = OFFSET_IDLE
+			_set_visual(scl, OFFSET_IDLE)
 
 func _show_attack_frame(i: int) -> void:
 	if sprite.animation != "attack":
 		sprite.play("attack")
-	sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)   # 本体图集帧：恢复本体缩放（防行走/横扫缩放残留）
 	var fi: int = clampi(i, 0, OFFSET_ATTACK.size() - 1)
 	sprite.frame = fi
-	sprite.offset.y = float(OFFSET_ATTACK[fi])
+	_set_visual(SPRITE_SCALE, float(OFFSET_ATTACK[fi]))
 
 func _show_hurt_frame(i: int) -> void:
 	if sprite.animation != "hurt":
 		sprite.play("hurt")
-	sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	var fi: int = clampi(i, 0, OFFSET_HURT.size() - 1)
 	sprite.frame = fi
-	sprite.offset.y = float(OFFSET_HURT[fi])
+	_set_visual(SPRITE_SCALE, float(OFFSET_HURT[fi]))
 
 func _show_death_frame(i: int) -> void:
 	if sprite.animation != "death":
 		sprite.play("death")
-	sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	var fi: int = clampi(i, 0, OFFSET_DEATH.size() - 1)
 	sprite.frame = fi
-	sprite.offset.y = float(OFFSET_DEATH[fi])
+	_set_visual(SPRITE_SCALE, float(OFFSET_DEATH[fi]))
 
 ## 横扫/施放（attacks2 图集）逐帧控制：切帧 + 对应缩放与脚底对齐
 func _show_atk2_frame(anim: String, i: int) -> void:
@@ -921,10 +940,9 @@ func _show_atk2_frame(anim: String, i: int) -> void:
 		sprite.play(anim)
 	var arr: Array = OFFSET_SWEEP if anim == "sweep" else OFFSET_CAST
 	var scl: float = SWEEP_SCALE if anim == "sweep" else CAST_SCALE
-	sprite.scale = Vector2(scl, scl)
 	var fi: int = clampi(i, 0, arr.size() - 1)
 	sprite.frame = fi
-	sprite.offset.y = float(arr[fi])
+	_set_visual(scl, float(arr[fi]))
 
 func get_behavior_name() -> String:
 	match state:

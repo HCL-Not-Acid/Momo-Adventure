@@ -69,6 +69,8 @@ const SPRITE_SCALE := 0.23
 const SPRITE_SINK := 4.0    # 精灵下压量：贴住可视草地上边缘（碰撞顶面比草地高约 4px）
 const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1）
 const PLATFORM_TOLERANCE := 16.0
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起或站在斜坡上也要追
+const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
 
 enum State { IDLE, WINDUP, ROLL_ATK, RETURN, FACE_WAIT, SKID, HURT, DEATH }
 
@@ -130,8 +132,17 @@ func _physics_process(delta: float) -> void:
 			# 中速滚动；滚向玩家时追踪修正每 0.3s 才偏一次方向，弹道不能被完全预判
 			velocity.x = _roll_dir * roll_speed
 		_:
-			# IDLE / WINDUP / SKID / HURT / FACE_WAIT：站定
-			velocity.x = 0.0
+			if state == State.IDLE and not _chasing:
+				# 跨平台/无目标：待机间隔走一段、停一段，到边界折返，不进攻击态
+				if not EnemySlope.has_floor_ahead(self, _facing, 24.0, FOOT_OFFSET, FLOOR_MASK) \
+						or (is_on_wall() and signf(get_wall_normal().x) == -_facing):
+					_facing = -_facing
+					velocity.x = 0.0
+				else:
+					velocity.x = EnemySlope.patrol_velocity(self, delta, _facing, 14.0)
+			else:
+				# WINDUP / SKID / HURT / FACE_WAIT：站定
+				velocity.x = 0.0
 
 	sprite.flip_h = _facing < 0.0
 
@@ -163,6 +174,11 @@ func _physics_process(delta: float) -> void:
 			if _state_timer >= skid_time:
 				_enter_idle()
 
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
+
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
@@ -186,6 +202,12 @@ func _physics_process(delta: float) -> void:
 			pass
 		State.SKID, State.HURT:
 			_advance_anim(delta)
+
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
 
 ## 玩家/灵宠/其他伤害统一入口（enemy-rules.md §1 / §8.1）；受击可打断滚动
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -444,11 +466,15 @@ func _update_chase_state(p: Node2D, d: float) -> void:
 	if p == null or d > aggro_range:
 		_chasing = false
 		return
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+		_chasing = false
+		return
 	var dy := _foot_y(p) - _self_foot_y()
 	if _chasing:
-		_chasing = dy <= PLATFORM_TOLERANCE
+		_chasing = dy <= CHASE_KEEP_HEIGHT
 	else:
-		_chasing = absf(dy) <= PLATFORM_TOLERANCE
+		_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
 
 func _self_foot_y() -> float:
 	return global_position.y + FOOT_OFFSET

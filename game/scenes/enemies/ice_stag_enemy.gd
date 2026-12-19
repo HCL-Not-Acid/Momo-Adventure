@@ -4,12 +4,13 @@ extends CharacterBody2D
 ## 画布 48×48、生命 45、冲锋 20 / 接触 10、同屏 2–3；只沿地面平台移动，不跳平台。
 ##
 ## 动画：idle 4 / walk 6 / attack 4（帧0=低头刨雪前摇，帧1-2=冲锋，帧3=急停后摇）
-##       / hurt 2 / death 4，五张独立素材图，每状态统一画布后按同一显示高度缩放。
+##       / hurt 2 / death 4，五张独立素材图；各状态按视觉体量（轮廓面积）分别缩放，
+##       体型统一到和走路一样大，再逐帧把蹄底压到地面线上。
 ##
 ## 状态机：IDLE(巡逻待机) → WALK(发现玩家后沿地面靠近对位；冷却期小范围走位)
 ##   → WINDUP(attack 帧0 低头刨雪 0.45s，身体微起伏/摆动，锁方向，不移动、可被受击打断)
 ##   → CHARGE(attack 帧1-2 直线猛冲，ChargeHitbox 只此时开、命中一次即关；
-##            沿途留 2s 冰面，玩家踩上减速 ×0.6、持续 1.5s)
+##            沿途身后留荆棘地刺(27帧动画)，踩到造成 5 伤、无减速)
 ##   → RECOVER(attack 帧3 急停回头 0.6s，不开判定) → 冷却 3s(walk/idle 走位) → 重复。
 ## 优先级：hurt 可打断前摇/冲锋（本次冲锋不放出）> death 屏蔽一切 > attack > walk > idle。
 ## 受击 0.3s 闪烁硬直（锤击 20 伤额外 +0.25s），单次攻击只结算一次；受击结束回 walk/idle。
@@ -30,7 +31,7 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 @export var charge_speed: float = 250.0      # 直线冲锋速度
 @export var charge_distance: float = 230.0   # 一次冲锋最多冲多远
 @export var charge_max_time: float = 1.4     # 冲锋兜底时长
-@export var ice_interval: float = 0.18       # 冲锋途中的冰面铺设间隔
+@export var thorn_step: float = 42.0         # 荆棘地刺分段长度：每跑过这么远铺一块，总长不超过实际冲锋距离
 @export var recover_time: float = 0.6        # 急停后摇
 @export var attack_cooldown: float = 3.0     # 后摇结束后的冷却
 @export var hurt_stun: float = 0.3           # 受击硬直
@@ -47,22 +48,40 @@ const DROP_TABLE_ID := "drop_stag_ice_01"
 const BODY_HALF_W := 24.0
 const BODY_HEIGHT := 48.0
 const FOOT_OFFSET := 24.0
-# 精灵下压量：草地上边缘比碰撞顶面低约 4px，素材切图底部还有约 1.2px 留白，
-# 所以 4 + 1.2 ≈ 5 让鹿脚正好落在地面上边缘（原 9 会陷进地板约 4px）。
-const SPRITE_SINK := 5.0
-const SPRITE_BASE_Y := FOOT_OFFSET - 26.0 + SPRITE_SINK   # 统一画布显示高52 → 精灵底边压脚底
-const DEATH_SINK := 0.0                                   # 基准已整体下压贴地，死亡帧不再额外下沉（避免陷进草地）
-const CANVAS_DISPLAY_H := 52.0              # 各状态画布统一映射到 52px 高 → 鹿本体约 48px
-const FRAME_H := {
-	"idle": 486.0, "walk": 332.0, "attack": 357.0, "hurt": 667.0, "death": 375.0
+# 精灵下压量：贴住可视草地上边缘（碰撞底比草地高约 4px），所以下压 4px。
+# 贴地直接对齐"墨迹底边"（逐帧算，见 _ground_y），不再有素材留白的额外补偿。
+const SPRITE_SINK := 4.0
+# 各状态按"视觉体量"归一（轮廓面积），让待机/攻击/受击/死亡的鹿看起来和走路一样大。
+# 归一基准 = walk 第 0 帧的墨迹面积（62603 源像素）→ 显示面积约 1027px²。
+# 各状态第 0 帧墨迹面积（源像素，测量自 ice_stag_*_spritesheet.png）：
+#   walk 62603 / idle 109244 / attack 87760 / hurt 212464 / death 92447
+# 为什么必须按状态分别缩放：素材本身各状态的鹿画得大小不同（idle/attack/hurt/death
+# 的躯干比走路粗 29%~35%、面积大 38%~240%），只统一画布高只能对齐画布、没对齐体型，
+# 于是"攻击时看起来突然变大一号"。面积归一后各状态躯干粗细只差 5%。
+const STATE_SCALE := {
+	"idle": 0.0970, "walk": 0.1281, "attack": 0.1082, "hurt": 0.0695, "death": 0.1054
 }
-# 攻击切图统一画布高 357，但鹿脚在帧 0/1/2 内偏高（实测脚底显示比 walk 高约 4px），
-# 这几帧额外下沉 4px 让脚底与行走齐平；帧 3（急停）切图脚底已对齐，不下沉。
-const ATTACK_FRAME_SINK := [4.0, 4.0, 4.0, 0.0]
+# 各状态 region 高度（= ice_stag_frames.tres 里该状态所有帧共用的 region 高度，源像素）。
+const FRAME_H := {
+	"idle": 556.0, "walk": 406.0, "attack": 409.0, "hurt": 725.0, "death": 482.0
+}
+# 每帧 region 内的底部留白（源像素，region 底边到墨迹底边的距离）。
+# region 是"内容垂直居中"切出来的，同状态各帧留白不同（death 逐帧 5→93），
+# 贴地要按每帧自己的留白换算，否则脚底忽上忽下（死亡帧曾整只悬空 5px）。
+# 留白取"可靠底边"：忽略 1~3px 的尖刺（鹿角/尾尖），只认宽度 ≥6px 的蹄底。
+const FRAME_BOTTOM_PAD := {
+	"idle": [10, 10, 5, 12],
+	"walk": [5, 9, 6, 22, 9, 8],
+	"attack": [16, 5, 23, 11],
+	"hurt": [5, 72],
+	"death": [5, 31, 67, 93],
+}
 const EDGE_PROBE_X := 30.0
 const EDGE_PROBE_DOWN := 20.0
 const FLOOR_MASK := 2 # 只打地形层：兼容 StaticBody2D 与 new_forest 的 TileMapLayer，避免误判断崖
 const PLATFORM_TOLERANCE := 16.0
+const CHASE_HEIGHT_RANGE := 160.0   # 玩家跳起或站在斜坡上也要追
+const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
 
 const ICE_SCENE := preload("res://scenes/combat/ice_stag_icefloor.tscn")
 const FRAMES := preload("res://scenes/enemies/ice_stag_frames.tres")
@@ -86,7 +105,7 @@ var _facing: float = 1.0
 var _turn_timer: float = 0.0
 var _charge_start_x: float = 0.0
 var _charge_hit_done: bool = false
-var _ice_timer: float = 0.0
+var _thorn_spawned: int = 0           # 本次冲锋已铺地刺段数（每段 thorn_step，按实际位移推进）
 var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
@@ -148,7 +167,7 @@ func _physics_process(delta: float) -> void:
 					_turn_timer = patrol_pause
 					velocity.x = 0.0
 				else:
-					velocity.x = _patrol_dir * patrol_speed
+					velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
 				_facing = _patrol_dir
 		State.WALK:
 			# 冷却期小范围走位：朝玩家慢慢靠近，但不过度贴脸，不跳平台
@@ -185,20 +204,23 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			_state_timer += delta
 			# 低头刨雪：保持帧0但身体小幅起伏/摆动，不再一帧定死
-			# 微动基准要叠加帧0下沉量，保证刨雪脚底同样与行走齐平
+			# 微动基准用 attack 帧0 的贴地位置，保证刨雪时脚底同样与行走齐平
 			sprite.position.x = sin(_state_timer * 20.0) * 0.6
-			sprite.position.y = SPRITE_BASE_Y + float(ATTACK_FRAME_SINK[0]) + sin(_state_timer * 28.0) * 0.8
+			sprite.position.y = _ground_y("attack", 0) + sin(_state_timer * 28.0) * 0.8
 			sprite.rotation_degrees = sin(_state_timer * 22.0) * 0.4
 			if _state_timer >= windup_time:
 				_start_charge()
 		State.CHARGE:
 			_state_timer += delta
 			_show_frame("attack", 1 if fmod(_state_timer, 0.3) < 0.15 else 2)
-			# 冲锋沿途铺冰面（2s 寿命，贴地）
-			_ice_timer += delta
-			if _ice_timer >= ice_interval:
-				_ice_timer = 0.0
-				_spawn_ice()
+			# 按「实际跑过的距离」分段铺荆棘地刺：每跑过 thorn_step 铺一段、各自贴地，
+			# 总覆盖长度 = 已铺段数×thorn_step ≤ 实际位移，不超出冲锋距离、彼此不重叠。
+			var travelled := absf(global_position.x - _charge_start_x)
+			while (_thorn_spawned + 1) * thorn_step <= travelled \
+					and (_thorn_spawned + 1) * thorn_step <= charge_distance:
+				# 第 n 段覆盖 [起点+n*step, 起点+(n+1)*step]，中心放在中点，首尾不超出跑过距离
+				_spawn_ice(_charge_start_x + _facing * ((_thorn_spawned + 0.5) * thorn_step))
+				_thorn_spawned += 1
 			if absf(global_position.x - _charge_start_x) >= charge_distance \
 					or _state_timer >= charge_max_time or _blocked_ahead():
 				_enter_recover()
@@ -210,6 +232,11 @@ func _physics_process(delta: float) -> void:
 				_enter_walk()
 		State.HURT:
 			pass
+
+	# 根缚定身：压制主动水平移动（巡逻/追击/冲锋不再横冲）。
+	# 放在 move_and_slide() 之前、且在所有速度写入之后，
+	# 这样重力与竖直速度不受影响——空中的敌人中招后仍会正常落地。
+	EnemyRoot.clamp_movement(self)
 
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
@@ -256,10 +283,10 @@ func _start_charge() -> void:
 	_state_timer = 0.0
 	_charge_start_x = global_position.x
 	_charge_hit_done = false
-	_ice_timer = ice_interval     # 出手瞬间就铺第一块冰
+	_thorn_spawned = 0            # 从起点开始按跑过距离逐段铺
 	_set_charge_hitbox(true)
 	_show_frame("attack", 1)
-	print("[霜角鹿 %s] 直线冲锋（%d 伤，朝%s，留冰面）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
+	print("[霜角鹿 %s] 直线冲锋（%d 伤，朝%s，身后留荆棘地刺5伤）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
 
 func _enter_recover() -> void:
 	state = State.RECOVER
@@ -287,9 +314,14 @@ func _enter_hurt(extra_stun: float) -> void:
 
 ## 受击结束回 walk/idle：冷却继续走，不立即补冲锋
 func _enter_recover_after_hurt() -> void:
-	_state_timer = 0.0
-	_face_nearest()
-	_play("walk")
+	# 关键：必须把 state 切出 HURT。原来只调 _play("walk") 改了动画，
+	# state 仍停在 HURT → 状态推进走进 `State.HURT: pass`，既不前进也不再出招，
+	# 只剩走路动画在原地播（即"挨打后原地走路不再进攻"的 bug）。
+	# 沿用 _cooldown_left 不重置，由 WALK/IDLE 自行决定继续对位还是等冷却后再冲锋。
+	if _chasing:
+		_enter_walk()
+	else:
+		_enter_idle()
 
 func _die() -> void:
 	_alive = false
@@ -309,6 +341,12 @@ func _die() -> void:
 	await get_tree().create_timer(0.6).timeout
 	queue_free()
 
+## 根缚定身（苔藓玩家2 / 苔藓伙伴的根须命中效果）：定住 duration 秒，期间不能主动移动。
+## 只压制水平速度：重力、落地判定、受伤与死亡流程都照常，空中的敌人中招后仍会落地。
+func apply_root(duration: float) -> void:
+	EnemyRoot.apply(self, duration)
+
+
 ## 玩家伤害统一入口；同一次攻击只结算一次，锤击(≥20)额外打断 0.25s
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
 	if not _alive or state == State.DEATH or _hurt_guard > 0.0:
@@ -321,7 +359,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		return
 	_enter_hurt(hammer_extra_stun if amount >= 20 else 0.0)
 
-# --- 攻击判定 / 冰面 ---
+# --- 攻击判定 / 荆棘地刺 ---
 func _on_charge_body_entered(body: Node) -> void:
 	if not _alive or state != State.CHARGE or _charge_hit_done:
 		return
@@ -336,12 +374,27 @@ func _on_charge_body_entered(body: Node) -> void:
 		body.call("take_damage", charge_damage)
 	print("[霜角鹿 %s] 冲锋命中玩家（%d 伤）" % [name, charge_damage])
 
-func _spawn_ice() -> void:
+## 在冲锋路径上的 x 处铺一段荆棘地刺：宽度=thorn_step（缩小且不超跑过距离），
+## y 用射线取该点正下方地面顶边（沿坡/平台逐段贴各自地面），只放在玩家/鹿脚踩地平线。
+func _spawn_ice(at_x: float) -> void:
 	var ice := ICE_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(ice)
-	# 冰面下移 13px：顶边落在玩家/鹿走路脚踩线上，与脚底齐平、贴合地面（不再悬在脚边上方）
-	ice.global_position = Vector2(global_position.x, _self_foot_y() + 13.0)
+	ice.call("setup", thorn_step)
+	# 从该 x 上方往下打射线取地形顶边，地形缺失时退回鹿当前脚底高度
+	var ground_y := _ground_y_at(at_x)
+	ice.global_position = Vector2(at_x, ground_y)
+
+func _ground_y_at(x: float) -> float:
+	var space := get_world_2d().direct_space_state
+	var from := Vector2(x, global_position.y - 60.0)
+	var to := Vector2(x, global_position.y + 400.0)
+	var q := PhysicsRayQueryParameters2D.create(from, to, FLOOR_MASK)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or not hit.has("position"):
+		return _self_foot_y()
+	return (hit["position"] as Vector2).y
 
 func _set_charge_hitbox(on: bool) -> void:
 	charge_box.set_deferred("monitoring", on)
@@ -372,11 +425,15 @@ func _update_chase_state(p: Node2D, d: float) -> void:
 	if p == null or d > aggro_range:
 		_chasing = false
 		return
+	# 玩家/灵宠在另一层平台：只待机巡逻、边界折返，不追也不进入攻击状态
+	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+		_chasing = false
+		return
 	var dy := _foot_y(p) - _self_foot_y()
 	if _chasing:
-		_chasing = dy <= PLATFORM_TOLERANCE
+		_chasing = dy <= CHASE_KEEP_HEIGHT
 	else:
-		_chasing = absf(dy) <= PLATFORM_TOLERANCE
+		_chasing = absf(dy) <= CHASE_HEIGHT_RANGE
 
 func _self_foot_y() -> float:
 	return global_position.y + FOOT_OFFSET
@@ -422,7 +479,7 @@ func _nearest_player() -> Node2D:
 				best = n
 	return best
 
-# --- 帧动画（脚本控制，统一画布按同一显示高度缩放，底边压脚底）---
+# --- 帧动画（脚本控制，按状态缩放体型，逐帧墨迹底边压脚底）---
 func _play(anim: String, restart := false) -> void:
 	if not FRAMES.has_animation(anim):
 		return
@@ -446,20 +503,27 @@ func _show_frame(anim: String, idx: int) -> void:
 	sprite.pause()
 	_apply_frame()
 
+## 某帧的"蹄底"位置（sprite 节点的 y）：让该帧墨迹底边落在脚底 + SPRITE_SINK。
+## region 是内容垂直居中切出来的，同状态各帧底部留白不同（death 逐帧 5→93px），
+## 所以必须按每帧自己的留白换算，否则脚底忽上忽下（死亡帧曾整只悬空 5px）。
+func _ground_y(anim: String, frame: int) -> float:
+	var s := float(STATE_SCALE.get(anim, 0.1281))
+	var h := float(FRAME_H.get(anim, 406.0))
+	var pads: Array = FRAME_BOTTOM_PAD.get(anim, [])
+	var pad := 0.0
+	if frame >= 0 and frame < pads.size():
+		pad = float(pads[frame])
+	return FOOT_OFFSET + SPRITE_SINK - (h * 0.5 - pad) * s
+
 func _apply_frame() -> void:
 	sprite.frame = _anim_frame
-	var s := CANVAS_DISPLAY_H / float(FRAME_H.get(_anim, 486.0))
+	# 各状态按视觉体量（面积）分别缩放，体型和走路一致
+	var s := float(STATE_SCALE.get(_anim, 0.1281))
 	sprite.scale = Vector2(s, s)
 	sprite.offset = Vector2.ZERO
-	# 统一画布高度 → 底边始终压在脚底；SPRITE_SINK 贴住可视草地上边缘
-	sprite.position = Vector2.ZERO
-	# 死亡帧整体下沉贴地；攻击帧 0/1/2 额外下沉让脚底与行走齐平
-	var sink := 0.0
-	if state == State.DEATH:
-		sink = DEATH_SINK
-	elif _anim == "attack" and _anim_frame < ATTACK_FRAME_SINK.size():
-		sink = float(ATTACK_FRAME_SINK[_anim_frame])
-	sprite.position.y = SPRITE_BASE_Y + sink
+	sprite.position.x = 0.0
+	# 蹄底压脚底：墨迹底边落在 FOOT_OFFSET + SPRITE_SINK（草地可见上边缘）
+	sprite.position.y = _ground_y(_anim, _anim_frame)
 	sprite.rotation_degrees = 0.0
 
 func _advance_anim(delta: float) -> void:

@@ -9,6 +9,13 @@
 [ext_resource type="SpriteFrames" path="res://scenes/player/rainbow_shield_frames.tres" id="7_shield"]
 [ext_resource type="Shader" path="res://scenes/player/rainbow_shield_transparency.gdshader" id="8_transparency"]
 [ext_resource type="PackedScene" path="res://scenes/ui/buff_intro_card.tscn" id="9_buff_intro"]
+[ext_resource type="Script" path="res://scenes/player/rainbow_shield_barrier.gd" id="10_barrier"]
+[ext_resource type="Shader" path="res://scenes/player/player_hurt_flash.gdshader" id="11_hurt_flash"]
+
+[sub_resource type="ShaderMaterial" id="HurtFlashMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("11_hurt_flash")
+shader_parameter/flash = 0.0
 
 [sub_resource type="ShaderMaterial" id="ShieldTransparencyMaterial"]
 resource_local_to_scene = true
@@ -104,6 +111,7 @@ shape = SubResource("PlayerBodyShape")
 [node name="GiantVisualRoot" type="Node2D" parent="."]
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="GiantVisualRoot" unique_id=696712235]
+material = SubResource("HurtFlashMaterial")
 texture_filter = 1
 position = Vector2(0, -8.1)
 scale = Vector2(0.07, 0.07)
@@ -160,6 +168,10 @@ scale = Vector2(1.1, 0.68)
 modulate = Color(1, 1, 1, 1)
 sprite_frames = ExtResource("7_shield")
 animation = &"rainbow_shield"
+
+[node name="Barrier" type="Node2D" parent="GiantVisualRoot/RainbowShieldAura"]
+process_physics_priority = 50
+script = ExtResource("10_barrier")
 
 [node name="BuffIntroCard" parent="." instance=ExtResource("9_buff_intro")]
 
