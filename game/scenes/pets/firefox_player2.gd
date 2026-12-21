@@ -18,6 +18,11 @@ const FRAME_BOTTOM_GAPS := {
 }
 
 var _attack_facing := 1
+const TRAIL := preload("res://scenes/pets/fox_dash_trail.gd")
+const DASH_DISTANCE := 112.0
+const DASH_SPEED := 400.0
+var _dash_left := 0.0
+var _trail: TRAIL
 
 
 func _ready() -> void:
@@ -66,7 +71,7 @@ func _align_sprite() -> void:
 
 
 func _try_attack() -> void:
-	if dead or _action_lock > 0.0 or _attack_cooldown > 0.0:
+	if dead or _dash_left > 0.0 or _action_lock > 0.0 or _attack_cooldown > 0.0:
 		return
 	_attack_facing = facing
 	_attack_cooldown = VOLLEY_INTERVAL
@@ -103,6 +108,7 @@ func _update_locomotion_animation(horizontal: float) -> void:
 func take_damage(amount: int) -> bool:
 	if not super.take_damage(amount):
 		return false
+	_dash_left = 0.0
 	if not dead:
 		_play("hurt", true)
 	return true
@@ -131,5 +137,37 @@ func play_evolution(_next_stage_index: int) -> void:
 
 
 func _try_skill() -> void:
-	# 焰环暂待后续制作。
-	pass
+	if dead or _dash_left > 0.0 or _action_lock > 0.0 or not is_on_floor():
+		return
+	_dash_left = DASH_DISTANCE
+	_trail = null
+	_play("move", true)
+
+
+func _physics_process(delta: float) -> void:
+	if _dash_left <= 0.0:
+		super._physics_process(delta)
+		return
+	_update_timers(delta)
+	var start := global_position
+	var step := minf(_dash_left, DASH_SPEED * delta)
+	if is_instance_valid(player):
+		var camera := get_viewport().get_camera_2d()
+		var width := get_viewport_rect().size.x / (camera.zoom.x if camera else 1.0)
+		var gap := (start.x - player.global_position.x) * facing
+		step = clampf(maxf(160.0, width - 64.0) - gap, 0.0, step)
+	velocity.x = facing * step / delta
+	_apply_gravity(delta)
+	move_and_slide()
+	var distance := (global_position.x - start.x) * facing
+	if is_on_floor() and distance > 0.1:
+		if not is_instance_valid(_trail):
+			_trail = TRAIL.new()
+			_trail.recipient = player
+			get_parent().add_child(_trail)
+			_trail.global_position = start
+		_trail.extend_to(start, global_position)
+	_dash_left -= distance
+	if _dash_left < 0.1 or is_on_wall() or not is_on_floor() or distance < 0.1:
+		_dash_left = 0.0
+		velocity.x = 0.0

@@ -21,8 +21,8 @@ position = Vector2(12, 12)
 
 [node name="LevelLabel" type="Label" parent="PlayerPanel" unique_id=1305126627]
 z_index = 3
-offset_left = 81.0
-offset_top = 31.0
+offset_left = 68.0
+offset_top = 28.0
 offset_right = 129.0
 offset_bottom = 49.0
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
@@ -52,7 +52,7 @@ offset_bottom = 35.0
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 10
 text = "20s"
 horizontal_alignment = 1
 
@@ -77,7 +77,7 @@ offset_bottom = 35.0
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 10
 text = "20s"
 horizontal_alignment = 1
 
@@ -102,13 +102,9 @@ offset_bottom = 35.0
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 10
 text = "20s"
 horizontal_alignment = 1
-
-[node name="PetPanel" type="Node2D" parent="." unique_id=69001650]
-visible = false
-position = Vector2(12, 94)
 
 [node name="RainbowShieldBuff" type="TextureRect" parent="PlayerPanel" unique_id=943649271]
 visible = false
@@ -131,10 +127,10 @@ offset_bottom = 35.0
 theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 10
 text = "20s"
 horizontal_alignment = 1
 
 [node name="PetPanel" type="Node2D" parent="." unique_id=69001650]
 visible = false
-position = Vector2(12, 82)
+position = Vector2(144, 12)

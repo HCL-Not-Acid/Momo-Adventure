@@ -27,7 +27,7 @@ shader_parameter/edge_opacity = 0.6
 size = Vector2(18, 40)
 
 [sub_resource type="RectangleShape2D" id="AttackShape"]
-size = Vector2(64, 36)
+size = Vector2(94, 64)
 
 [sub_resource type="RectangleShape2D" id="ClimbDetectorShape"]
 size = Vector2(28, 44)
@@ -119,6 +119,7 @@ sprite_frames = ExtResource("2")
 animation = &"idle"
 
 [node name="AttackArea" type="Area2D" parent="." unique_id=836380132]
+position = Vector2(47, -8)
 collision_layer = 0
 collision_mask = 4
 monitoring = false
@@ -150,7 +151,7 @@ frame_progress = 1.0
 visible = false
 texture_filter = 1
 position = Vector2(0, 0)
-scale = Vector2(2.25, 2.25)
+scale = Vector2(2.625, 2.625)
 offset = Vector2(-2, -2.5)
 sprite_frames = ExtResource("5_spin_slash")
 animation = &"spin-slash"

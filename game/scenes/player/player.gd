@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal health_changed(current: int, maximum: int)
 signal stamina_changed(current: int, maximum: int)
+signal stamina_insufficient(required: int, maximum: int)
 signal notice_requested(message: String)
 signal died
 signal death_animation_finished
@@ -14,18 +15,26 @@ signal vine_passage_requested(player: CharacterBody2D, platform: Node2D, shape_i
 signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
+const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
+const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
 const ATTACK_PER_LEVEL := 2
 const MAX_HEALTH_PER_LEVEL := 15
 const MAX_STAMINA := 100
-const STAMINA_REGEN_AMOUNT := 20
-const STAMINA_REGEN_INTERVAL := 10.0
+const STAMINA_REGEN_AMOUNT := 10
+const STAMINA_REGEN_INTERVAL := 5.0
 const HEDGEHOG_DURATION := 20.0
 const GIANT_DURATION := 20.0
 const GUARD_DURATION := 20.0
 const RAINBOW_SHIELD_DURATION := 20.0
-const HURT_FLASH_DURATION := 0.08
+const HURT_FLASH_DURATION := 0.10
+const ATTACK_BUFFER_TIME := 0.10
+const ATTACK_COMBO_WINDOW := 0.70
+const THIRD_HIT_PAUSE := 0.05
+const ATTACK_SPARK_SCALES := [0.48, 0.67, 0.92]
+const ATTACK_HIT_PITCHES := [1.12, 1.0, 0.85]
+const ATTACK_HIT_VOLUMES := [-9.0, -6.0, -3.0]
 const RainbowShieldBarrier := preload("res://scenes/player/rainbow_shield_barrier.gd")
 const GIANT_SCALE := 2.0
 const GIANT_WAVE_SCENE := preload("res://scenes/player/giant_stomp_wave.tscn")
@@ -35,7 +44,6 @@ const VINE_PASSAGE_ALIGN_TOLERANCE := 6.0
 const VINE_PASSAGE_VERTICAL_MARGIN := 4.0
 const BODY_FEET_OFFSET := 20.0
 const SKILL_ONE_COST := 30
-const SKILL_TWO_COST := 40
 const COOP_CAMERA_FOLLOW_RATE := 2.5
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 
@@ -54,17 +62,15 @@ const COOP_VERTICAL_VIEW_MARGIN := 120.0
 @export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
 
-## 冲刺四帧画布高度不同（160/170），内容以画布中心对齐，脚底会上下跳；
-## 这里记录每帧“鞋底”到画布中心的距离（像素，已排除比鞋底更低的尘土/阴影），
-## 播放时逐帧补偿，保证脚贴地不悬空、不跳动。
-const DASH_FRAME_BOOT_OFFSET: Array[float] = [66.0, 61.0, 60.0, 54.0]
+## 四格均为 256×256，鞋底统一在 y=224。
+const DASH_BOOT_OFFSET := 224.0 - 128.0
 ## 玩家根节点到脚底的距离（碰撞体高 40，根节点居中）；略大一点让尘土贴地不悬空
 const FEET_OFFSET := 21.5
 ## 新版旋风斩精灵表的8帧内容底边（播放顺序与 WhirlwindSprite 的 SpriteFrames 一致）。
 const CLEAN_WHIRLWIND_FRAME_BOTTOMS: Array[float] = [457.0, 460.0, 453.0, 461.0, 457.0, 446.0, 454.0, 448.0]
 const CLEAN_WHIRLWIND_FRAME_CANVAS_CENTER_Y := 260.0
 const CLEAN_WHIRLWIND_VISUAL_SCALE := 0.14
-const SKILL_ONE_RANGE := 90.0
+const SKILL_ONE_RANGE := 105.0
 const DEATH_FRAME_BOTTOMS: Array[float] = [577.0, 577.0, 577.0, 577.0, 577.0, 578.0]
 const DEATH_FRAME_CONTENT_CENTERS_X: Array[float] = [180.5, 182.0, 181.5, 173.5, 184.0, 186.5]
 const DEATH_FRAME_CANVAS_CENTERS_X: Array[float] = [184.0, 170.5, 175.0, 170.0, 184.0, 194.0]
@@ -92,6 +98,17 @@ const UPGRADE_FRAME_DURATION := 0.13
 @onready var climb_detector: Area2D = $ClimbDetector
 @onready var pet_manager: Node2D = $PetManager
 var slash_visual: Sprite2D
+const EMBER_SLASH := preload("res://assets/sprites/player/fox_dash_ember_slash_v2.png")
+const EMBER_HIT := preload("res://assets/sprites/player/fox_dash_ember_hit.png")
+const EMBER_BONUS := 8
+var _trail_speed_left := 0.0
+const MAX_EMBER_CHARGES := 3
+var _ember_charges := 0
+var _swing_released := false
+var _ember_swing := false
+var _ember_marker: Node2D
+var _fox_ember_marker: Node2D
+var _impact_frames: SpriteFrames
 var upgrade_visual: Sprite2D
 var upgrade_frame_textures: Array[Texture2D] = []
 var upgrade_effect_remaining := 0.0
@@ -109,6 +126,8 @@ var _has_stood_on_floor := false
 var stamina := MAX_STAMINA
 var stamina_regen_elapsed := 0.0
 var skill_one_active := false
+var _whirlwind_hit_ids: Dictionary = {}
+var _whirlwind_hit_shape := CircleShape2D.new()
 var coins := 0
 var xp := 0
 var potions_used := 0
@@ -122,6 +141,10 @@ var attack_cooldown_remaining := 0.0
 var empty_swing_lock_remaining := 0.0
 var is_attacking := false
 var attacked_target_ids: Dictionary = {}
+var _attack_buffer_left := 0.0
+var _combo_window_left := 0.0
+var _combo_step := 0
+var _attack_hit_pause_left := 0.0
 var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
 var _hurt_flash_remaining := 0.0
@@ -135,6 +158,7 @@ var _coop_camera_offset_y := NAN
 
 
 func _ready() -> void:
+	_whirlwind_hit_shape.radius = SKILL_ONE_RANGE
 	add_to_group("players")
 	health = max_health
 	body_visual.animation_finished.connect(_on_sprite_animation_finished)
@@ -161,6 +185,8 @@ func _ready() -> void:
 	slash_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	slash_visual.visible = false
 	add_child(slash_visual)
+	_impact_frames = _ember_frames(EMBER_HIT)
+	_ember_marker = _make_ember_marker(self, -56.0)
 	upgrade_visual = Sprite2D.new()
 	upgrade_visual.name = "UpgradeEffect"
 	upgrade_visual.centered = true
@@ -200,11 +226,19 @@ func _physics_process(delta: float) -> void:
 	_update_stamina(delta)
 	attack_cooldown_remaining = maxf(0.0, attack_cooldown_remaining - delta)
 	empty_swing_lock_remaining = maxf(0.0, empty_swing_lock_remaining - delta)
+	_attack_buffer_left = maxf(0.0, _attack_buffer_left - delta)
+	_combo_window_left = maxf(0.0, _combo_window_left - delta)
+	if _attack_hit_pause_left > 0.0:
+		_attack_hit_pause_left = maxf(0.0, _attack_hit_pause_left - delta)
+		if is_zero_approx(_attack_hit_pause_left) and is_attacking:
+			body_visual.play("attack")
 	hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
 	hurt_animation_remaining = maxf(0.0, hurt_animation_remaining - delta)
 	dash_cooldown_remaining = maxf(0.0, dash_cooldown_remaining - delta)
 	dash_end_lag_remaining = maxf(0.0, dash_end_lag_remaining - delta)
 
+	_trail_speed_left = maxf(0.0, _trail_speed_left - delta)
+	var run_speed := move_speed * (1.25 if _trail_speed_left > 0.0 else 1.0)
 	var horizontal := Input.get_axis("move_left", "move_right")
 	if skill_one_active:
 		horizontal = 0.0
@@ -216,10 +250,10 @@ func _physics_process(delta: float) -> void:
 			view_width /= active_camera.zoom.x
 		var max_player_gap := maxf(160.0, view_width - 64.0)
 		if (controlled_pet.global_position.x < global_position.x and horizontal > 0.0
-				and global_position.x + move_speed * delta - controlled_pet.global_position.x > max_player_gap):
+				and global_position.x + run_speed * delta - controlled_pet.global_position.x > max_player_gap):
 			horizontal = 0.0
 		elif (controlled_pet.global_position.x > global_position.x and horizontal < 0.0
-				and controlled_pet.global_position.x - (global_position.x - move_speed * delta) > max_player_gap):
+				and controlled_pet.global_position.x - (global_position.x - run_speed * delta) > max_player_gap):
 			horizontal = 0.0
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
@@ -246,12 +280,12 @@ func _physics_process(delta: float) -> void:
 				var top_y := _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET)
 				velocity.y = maxf(velocity.y, minf(0.0, (top_y - global_position.y) / delta))
 	else:
-		velocity.x = horizontal * move_speed
+		velocity.x = horizontal * run_speed
 		_apply_gravity(delta)
 
 	if is_on_floor():
 		jumps_used = 0
-	if Input.is_action_just_pressed("jump") and jumps_used < 2 and not is_climbing_ladder and dash_remaining <= 0.0 and not skill_one_active:
+	if Input.is_action_just_pressed("jump") and not $BuffIntroCard.consumed_jump() and jumps_used < 2 and not is_climbing_ladder and dash_remaining <= 0.0 and not skill_one_active:
 		var next_jump_speed := jump_speed if jumps_used == 0 else jump_speed * second_jump_speed_multiplier
 		var jump_would_split := is_instance_valid(controlled_pet) and _would_jump_exceed_coop_gap(controlled_pet, next_jump_speed, gravity)
 		if not jump_would_split:
@@ -260,18 +294,17 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
+		if get_tree().paused:
+			return
 	if Input.is_action_just_pressed("player_skill_one"):
 		_try_use_skill_one()
-	if Input.is_action_just_pressed("player_skill_two"):
-		_try_use_skill_two()
 
 	if dash_queued and dash_remaining <= 0.0:
 		dash_queued = false
 		_try_start_dash(horizontal)
 	elif Input.is_action_just_pressed("dash"):
 		_try_start_dash(horizontal)
-	if Input.is_action_just_pressed("attack"):
-		_try_start_attack(is_climbing_ladder)
+	_update_attack_input()
 	_update_attack()
 	# 只有玩家确实站过地面、离开地面后才准备踩踏，出生落地不触发。
 	if is_on_floor():
@@ -283,9 +316,12 @@ func _physics_process(delta: float) -> void:
 	var falling_before_move := velocity.y > 0.0
 	_update_vine_passage(delta)
 	move_and_slide()
-	if is_climbing_ladder and is_instance_valid(_climbing_vine):
+	if skill_one_active and whirlwind_slash_visual.is_playing():
+		_update_whirlwind_hits()
+	if climb_axis < 0.0 and is_climbing_ladder and is_instance_valid(_climbing_vine):
 		if _climbing_vine.reaches_platform() and global_position.y <= _climbing_vine.get_climb_top_y(BODY_FEET_OFFSET) + 0.1:
 			is_climbing_ladder = false
+			pet_manager.complete_cooperation("moss")
 			_climbing_vine = null
 			velocity.y = 0.0
 			_end_vine_passage()
@@ -312,16 +348,21 @@ func _update_vine_passage(delta: float) -> void:
 		if _vine_passage_platform != vine.platform_body:
 			_end_vine_passage()
 		else:
+			# 下穿时等头部也离开台底，恢复碰撞才不会夹住角色。
 			if velocity.y > 0.0 and head_y > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
 				_end_vine_passage()
 			return
 
-	if velocity.y >= 0.0 or absf(global_position.x - vine.global_position.x) > VINE_PASSAGE_ALIGN_TOLERANCE:
+	if is_zero_approx(velocity.y) or absf(global_position.x - vine.global_position.x) > VINE_PASSAGE_ALIGN_TOLERANCE:
 		return
-	if head_y + velocity.y * delta > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
-		return
-	if global_position.y + BODY_FEET_OFFSET <= vine.platform_top_y:
-		return
+	if velocity.y > 0.0:
+		if not is_on_floor() or not vine.can_descend_from_platform(global_position, BODY_FEET_OFFSET):
+			return
+	else:
+		if head_y + velocity.y * delta > vine.platform_bottom_y + VINE_PASSAGE_VERTICAL_MARGIN:
+			return
+		if global_position.y + BODY_FEET_OFFSET <= vine.platform_top_y:
+			return
 
 	vine.lock_platform_contact()
 	_vine_passage_platform = vine.platform_body
@@ -371,6 +412,7 @@ func _apply_gravity(delta: float) -> void:
 
 func _update_giant_visual() -> void:
 	var factor := GIANT_SCALE if giant_time_remaining > 0.0 and not dead else 1.0
+	_ember_marker.position.y = FEET_OFFSET - (56.0 + FEET_OFFSET) * factor
 	giant_visual_root.scale = Vector2.ONE * factor
 	giant_visual_root.position.y = FEET_OFFSET * (1.0 - factor)
 
@@ -429,12 +471,19 @@ func _update_coop_camera(delta: float) -> void:
 		return
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
 	var active_camera := get_viewport().get_camera_2d()
-	if not is_instance_valid(controlled_pet) or active_camera == null:
+	if active_camera == null:
+		return
+	var partner := global_position
+	if is_instance_valid(controlled_pet):
+		partner = controlled_pet.global_position
+	elif pet_manager.is_hatching():
+		partner = pet_manager.hatch_camera_target()
+	else:
 		return
 	if is_nan(_coop_camera_offset_y):
 		_coop_camera_offset_y = active_camera.global_position.y - global_position.y
-	var target_x := (global_position.x + controlled_pet.global_position.x) * 0.5
-	var target_y := (global_position.y + controlled_pet.global_position.y) * 0.5 + _coop_camera_offset_y
+	var target_x := (global_position.x + partner.x) * 0.5
+	var target_y := (global_position.y + partner.y) * 0.5 + _coop_camera_offset_y
 	var camera_blend := 1.0 - exp(-COOP_CAMERA_FOLLOW_RATE * delta)
 	active_camera.global_position = Vector2(
 		lerpf(active_camera.global_position.x, target_x, camera_blend),
@@ -472,10 +521,16 @@ func _would_jump_exceed_coop_gap(partner: Node2D, jump_velocity: float, gravity_
 
 
 func _update_stamina(delta: float) -> void:
+	if stamina >= MAX_STAMINA:
+		return
 	stamina_regen_elapsed += delta
-	while stamina_regen_elapsed >= STAMINA_REGEN_INTERVAL:
+	while stamina < MAX_STAMINA and stamina_regen_elapsed >= STAMINA_REGEN_INTERVAL:
 		stamina_regen_elapsed -= STAMINA_REGEN_INTERVAL
 		_set_stamina(stamina + STAMINA_REGEN_AMOUNT)
+
+
+func get_stamina_recovery_progress() -> float:
+	return stamina_regen_elapsed / STAMINA_REGEN_INTERVAL if not dead and stamina < MAX_STAMINA else 0.0
 
 
 func _set_stamina(value: int) -> void:
@@ -483,6 +538,8 @@ func _set_stamina(value: int) -> void:
 	if stamina == next_value:
 		return
 	stamina = next_value
+	if stamina == MAX_STAMINA:
+		stamina_regen_elapsed = 0.0
 	stamina_changed.emit(stamina, MAX_STAMINA)
 
 
@@ -490,10 +547,12 @@ func _try_use_skill_one() -> void:
 	if dead or skill_one_active or is_attacking or hurt_animation_remaining > 0.0 or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
 		return
 	if stamina < SKILL_ONE_COST:
-		notice_requested.emit("精力不足")
+		stamina_insufficient.emit(SKILL_ONE_COST, MAX_STAMINA)
 		return
 	_set_stamina(stamina - SKILL_ONE_COST)
+	_reset_attack_combo()
 	skill_one_active = true
+	_whirlwind_hit_ids.clear()
 	velocity.x = 0.0
 	body_visual.visible = false
 	whirlwind_visual.visible = true
@@ -505,43 +564,33 @@ func _try_use_skill_one() -> void:
 	whirlwind_slash_visual.flip_h = facing < 0
 	whirlwind_slash_visual.frame = 0
 	whirlwind_slash_visual.play("spin-slash")
-	for candidate in get_tree().get_nodes_in_group("enemies"):
-		if not candidate is Node2D or not is_instance_valid(candidate):
-			continue
-		var enemy := candidate as Node2D
-		if not enemy.has_method("take_damage") or _is_defeated(enemy):
-			continue
-		if global_position.distance_to(enemy.global_position) > SKILL_ONE_RANGE or _is_attack_blocked(enemy):
-			continue
-		if enemy.has_method("take_damage"):
-			enemy.call("take_damage", 20)
-			_apply_skill_knockback(enemy, 24.0)
 
 
-func _try_use_skill_two() -> void:
-	if dead or skill_one_active or is_climbing_ladder or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
-		return
-	if stamina < SKILL_TWO_COST:
-		notice_requested.emit("精力不足")
-		return
-	_set_stamina(stamina - SKILL_TWO_COST)
-	var hit_ids: Dictionary = {}
-	for candidate in get_tree().get_nodes_in_group("enemies"):
-		if not candidate is Node2D or not is_instance_valid(candidate):
+func _update_whirlwind_hits() -> void:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _whirlwind_hit_shape
+	query.transform = Transform2D(0.0, global_position)
+	query.collision_mask = attack_area.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for hit in get_world_2d().direct_space_state.intersect_shape(query, 64):
+		var hurtbox := hit["collider"] as Area2D
+		if not is_instance_valid(hurtbox):
 			continue
-		var enemy := candidate as Node2D
-		if not enemy.has_method("take_damage") or _is_defeated(enemy):
+		var enemy := hurtbox.get_parent() as Node2D
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
 			continue
-		var offset := enemy.global_position - global_position
-		if signf(offset.x) != float(facing) or absf(offset.x) > 160.0 or absf(offset.y) > 24.0:
-			continue
-		if _is_attack_blocked(enemy):
+		if not enemy.is_in_group("attack_targets") or not enemy.has_method("take_damage"):
 			continue
 		var target_id := enemy.get_instance_id()
-		if hit_ids.has(target_id):
+		if _whirlwind_hit_ids.has(target_id) or _is_defeated(enemy) or _is_attack_blocked(enemy):
 			continue
-		hit_ids[target_id] = true
-		enemy.call("take_damage", 15)
+		_whirlwind_hit_ids[target_id] = true
+		_show_hit_sparks(hurtbox.global_position, 0.65)
+		enemy.call("take_damage", 20)
+		_apply_skill_knockback(enemy, 24.0)
+		if not skill_one_active:
+			break
 
 
 func _apply_skill_knockback(enemy: Node2D, force: float) -> void:
@@ -550,7 +599,7 @@ func _apply_skill_knockback(enemy: Node2D, force: float) -> void:
 
 
 func _try_start_dash(horizontal: float) -> void:
-	if skill_one_active or dash_cooldown_remaining > 0.0:
+	if dead or hurt_animation_remaining > 0.0 or skill_one_active or dash_cooldown_remaining > 0.0:
 		dash_queued = false
 		return
 	if dash_remaining > 0.0:
@@ -560,6 +609,7 @@ func _try_start_dash(horizontal: float) -> void:
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
 	dash_remaining = dash_duration
 	dash_cooldown_remaining = dash_cooldown
+	_reset_attack_combo()
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
@@ -577,11 +627,91 @@ func player_dash_step(delta: float, horizontal: float) -> void:
 		dash_end_lag_remaining = 0.1
 
 
-func _try_start_attack(climbing: bool) -> void:
-	if skill_one_active or attack_cooldown_remaining > 0.0 or empty_swing_lock_remaining > 0.0 or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0 or hurt_animation_remaining > 0.0 or climbing:
+func receive_fox_trail() -> void:
+	if dead:
 		return
+	pet_manager.complete_cooperation("firefox")
+	_trail_speed_left = 1.5
+	var fox := pet_manager.get("active_pet") as FirefoxPlayer2
+	if is_instance_valid(fox) and not is_instance_valid(_fox_ember_marker):
+		_fox_ember_marker = _make_ember_marker(fox, -50.0)
+	_set_ember_charges(MAX_EMBER_CHARGES)
+
+
+func _make_ember_marker(host: Node2D, height: float) -> Node2D:
+	var marker := Node2D.new()
+	marker.name = "EmberCharges"
+	marker.position.y = height
+	marker.z_index = 12
+	marker.hide()
+	host.add_child(marker)
+	marker.draw.connect(_draw_embers.bind(marker))
+	return marker
+
+
+func _set_ember_charges(count: int) -> void:
+	_ember_charges = count
+	for marker in [_ember_marker, _fox_ember_marker]:
+		if is_instance_valid(marker):
+			marker.visible = count > 0
+			marker.queue_redraw()
+
+
+func _draw_embers(marker: Node2D) -> void:
+	# 固定三个位置，由右向左熄灭。深色轮廓让火星在亮背景上也清楚。
+	for i in range(_ember_charges):
+		var p := Vector2((i - 1) * 11, 0)
+		for layer in 3:
+			var tint := [Color("532014"), Color("ff7722"), Color("fff3a6")][layer] as Color
+			var width := 4 - layer
+			var height := 10 - layer * 2
+			marker.draw_rect(Rect2(p - Vector2(width, height) * 0.5, Vector2(width, height)), tint)
+			marker.draw_rect(Rect2(p - Vector2(height, width) * 0.5, Vector2(height, width)), tint)
+
+
+func _ember_frames(sheet: Texture2D) -> SpriteFrames:
+	var frames := SpriteFrames.new()
+	frames.set_animation_loop(&"default", false)
+	frames.set_animation_speed(&"default", 24.0)
+	var side := sheet.get_height()
+	for i in range(4):
+		var tile := AtlasTexture.new()
+		tile.atlas = sheet
+		tile.region = Rect2(i * side, 0, side, side)
+		frames.add_frame(&"default", tile)
+	return frames
+
+
+func _show_hit_sparks(at: Vector2, size_multiplier := 1.0) -> void:
+	var sparks := AnimatedSprite2D.new()
+	sparks.sprite_frames = _impact_frames
+	sparks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sparks.z_index = 4
+	sparks.scale = Vector2.ONE * size_multiplier
+	get_parent().add_child(sparks)
+	sparks.global_position = at
+	sparks.animation_finished.connect(sparks.queue_free)
+	sparks.play()
+
+
+func _update_attack_input() -> void:
+	if dead or hurt_animation_remaining > 0.0 or skill_one_active or dash_remaining > 0.0 or dash_end_lag_remaining > 0.0 or is_climbing_ladder:
+		_reset_attack_combo()
+		return
+	if Input.is_action_just_pressed("attack"):
+		_attack_buffer_left = ATTACK_BUFFER_TIME
+	if _attack_buffer_left <= 0.0 or is_attacking or attack_cooldown_remaining > 0.0 or empty_swing_lock_remaining > 0.0:
+		return
+	_attack_buffer_left = 0.0
+	_try_start_attack()
+
+
+func _try_start_attack() -> void:
 	attack_cooldown_remaining = attack_interval
 	is_attacking = true
+	_combo_step = (_combo_step + 1) % ATTACK_SPARK_SCALES.size() if _combo_window_left > 0.0 else 0
+	_swing_released = false
+	_ember_swing = false
 	attacked_target_ids.clear()
 	body_visual.scale = Vector2(0.136, 0.136) * visual_scale_multiplier
 	body_visual.position.y = -7.7
@@ -590,12 +720,20 @@ func _try_start_attack(climbing: bool) -> void:
 
 func _update_attack() -> void:
 	var hit_frame_active := is_attacking and body_visual.animation == "attack" and body_visual.frame == 1
+	# 只在进入出剑帧时结算一次，挥空也消耗，后续踩火留给下一刀。
+	if hit_frame_active and not _swing_released:
+		_swing_released = true
+		_ember_swing = _ember_charges > 0
+		if _ember_swing:
+			_set_ember_charges(_ember_charges - 1)
+		# 按两张图的可见刃口对齐，主弧约 102×64，攻击判定仍共用 AttackArea。
+		slash_visual.texture = EMBER_SLASH if _ember_swing else SWORD_SLASH_TEXTURE
+		slash_visual.scale = Vector2(1.23, 1.18) if _ember_swing else Vector2.ONE * 0.085
 	attack_area.monitoring = hit_frame_active
 	if is_instance_valid(slash_visual):
 		slash_visual.visible = hit_frame_active
 		slash_visual.flip_h = facing < 0
 		slash_visual.position = Vector2(43.0 * facing, -8.0)
-		slash_visual.scale = Vector2(0.085, 0.085)
 	if not hit_frame_active:
 		return
 	for hitbox in attack_area.get_overlapping_areas():
@@ -604,8 +742,19 @@ func _update_attack() -> void:
 			continue
 		var target_id := target.get_instance_id()
 		if target.is_in_group("attack_targets") and not attacked_target_ids.has(target_id) and target.has_method("take_damage") and not _is_attack_blocked(target):
+			var first_hit := attacked_target_ids.is_empty()
 			attacked_target_ids[target_id] = true
-			target.call("take_damage", current_attack_damage())
+			var spark_scale: float = ATTACK_SPARK_SCALES[_combo_step]
+			_show_hit_sparks(hitbox.global_position, spark_scale if not _ember_swing else spark_scale * 1.3)
+			if first_hit:
+				_combo_window_left = ATTACK_COMBO_WINDOW
+				SfxManager.play("player_sword_hit", hitbox.global_position, ATTACK_HIT_PITCHES[_combo_step], ATTACK_HIT_VOLUMES[_combo_step])
+				if _combo_step == ATTACK_SPARK_SCALES.size() - 1:
+					_attack_hit_pause_left = THIRD_HIT_PAUSE
+					body_visual.pause()
+			target.call("take_damage", current_attack_damage() + (EMBER_BONUS if _ember_swing else 0))
+			if not is_attacking:
+				break
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
@@ -630,10 +779,9 @@ func _update_locomotion_animation(horizontal: float) -> void:
 	if dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
 		if body_visual.animation != "dash":
 			body_visual.play("dash")
-		var dash_scale := 0.4 * visual_scale_multiplier
+		var dash_scale := 0.29 * visual_scale_multiplier
 		body_visual.scale = Vector2(dash_scale, dash_scale)
-		var dash_frame := clampi(body_visual.frame, 0, DASH_FRAME_BOOT_OFFSET.size() - 1)
-		body_visual.position.y = FEET_OFFSET - DASH_FRAME_BOOT_OFFSET[dash_frame] * dash_scale
+		body_visual.position.y = BODY_FEET_OFFSET - DASH_BOOT_OFFSET * dash_scale
 		return
 	if skill_one_active:
 		return
@@ -675,6 +823,7 @@ func _on_sprite_animation_finished() -> void:
 	if body_visual.animation == "attack":
 		if attacked_target_ids.is_empty():
 			empty_swing_lock_remaining = 0.15
+			_combo_window_left = 0.0
 		_cancel_attack()
 		_update_locomotion_animation(Input.get_axis("move_left", "move_right"))
 
@@ -730,8 +879,14 @@ func _stop_clean_whirlwind() -> void:
 	body_visual.visible = true
 
 
+func _reset_attack_combo() -> void:
+	_attack_buffer_left = 0.0
+	_combo_window_left = 0.0
+
+
 func _cancel_attack() -> void:
 	is_attacking = false
+	_attack_hit_pause_left = 0.0
 	attack_area.monitoring = false
 	if is_instance_valid(slash_visual):
 		slash_visual.visible = false
@@ -739,7 +894,7 @@ func _cancel_attack() -> void:
 
 func _update_attack_position() -> void:
 	if is_instance_valid(attack_area):
-		attack_area.position.x = 38.0 * facing
+		attack_area.position.x = absf(attack_area.position.x) * facing
 
 
 func take_damage(amount: int) -> bool:
@@ -764,6 +919,7 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	hurt_invulnerability_remaining = hurt_invulnerability
 	skill_one_active = false
 	_stop_clean_whirlwind()
+	_reset_attack_combo()
 	_cancel_attack()
 	# 冲刺不提供无敌：受击立即打断冲刺（含硬直与排队），播放受伤动画
 	dash_remaining = 0.0
@@ -779,6 +935,8 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
+		_set_ember_charges(0)
+		_trail_speed_left = 0.0
 		_end_vine_passage()
 		hedgehog_time_remaining = 0.0
 		giant_time_remaining = 0.0
@@ -809,35 +967,7 @@ func heal(amount: int) -> int:
 
 
 func _try_pickup_nearby() -> void:
-	var nearest: Node2D
-	var nearest_distance_squared := 32.0 * 32.0
-	for candidate in get_tree().get_nodes_in_group("pickups"):
-		if not candidate is Node2D or candidate.is_queued_for_deletion():
-			continue
-		if candidate.has_method("try_pickup") and bool(candidate.get("_picked")):
-			continue
-		var distance_squared := global_position.distance_squared_to(candidate.global_position)
-		if distance_squared <= nearest_distance_squared:
-			nearest = candidate
-			nearest_distance_squared = distance_squared
-	if not is_instance_valid(nearest):
-		return
-	# 敌方火狐掉落的蛋通过 try_pickup 提供物品 ID 和蛋的落点。
-	if nearest is FoxEggPickup:
-		nearest.try_pickup(self)
-		return
-	var item_id := str(nearest.get("item_id"))
-	var amount := int(nearest.get("amount"))
-	# 彩虹瓶沿用组员的拾取反馈与单次领取保护，不直接销毁拾取物。
-	if item_id == "rainbow_potion" and nearest.has_method("try_pickup"):
-		nearest.call("try_pickup", self)
-		return
-	if receive_pickup(item_id, amount, nearest.global_position):
-		nearest.queue_free()
-		if item_id == "pet_moss_egg":
-			notice_requested.emit("拾取苔团蛋：开始孵化")
-		else:
-			notice_requested.emit("拾取：%s × %d" % [item_id, amount])
+	PickupInteraction.collect(self, global_position + Vector2.DOWN * BODY_FEET_OFFSET, false)
 
 
 func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vector2.ZERO) -> bool:
@@ -852,15 +982,18 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 		"xp_shard":
 			_gain_player_exp(20 * amount)
 		"health_potion":
+			var restored := heal(30 * amount)
+			PickupFeedback.potion(self, restored)
+			if restored == 0:
+				return false
 			potions_used += amount
-			health = mini(max_health, health + 30 * amount)
-			health_changed.emit(health, max_health)
 		"pet_moss_egg":
 			if amount != 1 or not pet_manager.has_method("start_moss_hatching"):
 				return false
 			var egg_position := pickup_position if pickup_position != Vector2.ZERO else global_position
 			if not bool(pet_manager.call("start_moss_hatching", egg_position)):
 				return false
+			notice_requested.emit("拾取苔团蛋：开始孵化")
 		"pet_firefox_egg":
 			if amount != 1 or not pet_manager.has_method("start_firefox_hatching"):
 				return false
@@ -896,10 +1029,17 @@ func _gain_player_exp(amount: int) -> void:
 	if level >= MAX_LEVEL:
 		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
 		return
+	var previous_level := level
+	var previous_hp := health
+	var previous_energy := stamina
 	xp += amount
 	while level < MAX_LEVEL and xp >= LEVEL_XP_REQUIRED[level - 1]:
 		xp -= LEVEL_XP_REQUIRED[level - 1]
 		_apply_level_up()
+	var gained := level - previous_level
+	if gained > 0:
+		PickupFeedback.level_up(self, level, gained * ATTACK_PER_LEVEL, gained * MAX_HEALTH_PER_LEVEL,
+				health - previous_hp, stamina - previous_energy)
 	if level >= MAX_LEVEL:
 		xp = 0
 		notice_requested.emit("已达到最高等级 Lv.%d" % MAX_LEVEL)
