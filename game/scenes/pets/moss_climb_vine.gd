@@ -8,7 +8,8 @@ const RETRACT_SPEED := 640.0
 const GRAB_HALF_WIDTH := 16.0
 const PLATFORM_CLEARANCE := 1.0
 const TILE_PROBE_MARGIN := 0.1
-const JUMP_FLOOR_MASK := 1 << 7
+const JUMP_FLOOR_MASK := (1 << 1) | (1 << 7)
+const PLATFORM_GRAB_MARGIN := 4.0
 
 @export var maximum_length := 192.0
 
@@ -60,10 +61,18 @@ func get_climb_top_y(feet_offset: float) -> float:
 
 
 func can_grab_at(world_position: Vector2, feet_offset: float, climb_axis: float) -> bool:
+	if climb_axis > 0.0 and can_descend_from_platform(world_position, feet_offset):
+		return true
 	if not can_hold_at(world_position, feet_offset):
 		return false
 	var top_margin := 2.0 if reaches_platform() else 0.1
 	return climb_axis > 0.0 or world_position.y > get_climb_top_y(feet_offset) + top_margin
+
+
+func can_descend_from_platform(world_position: Vector2, feet_offset: float) -> bool:
+	var feet_y := world_position.y + feet_offset
+	return reaches_platform() and absf(feet_y - platform_top_y) <= PLATFORM_GRAB_MARGIN \
+			and absf(world_position.x - global_position.x) <= GRAB_HALF_WIDTH
 
 
 func can_hold_at(world_position: Vector2, feet_offset: float) -> bool:
