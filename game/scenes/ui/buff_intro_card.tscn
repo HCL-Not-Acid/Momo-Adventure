@@ -103,17 +103,30 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Description" type="Label" parent="Overlay/Card/Front"]
+[node name="Description" type="RichTextLabel" parent="Overlay/Card/Front"]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 111.0
-offset_right = 160.0
-offset_bottom = 217.0
-theme_override_colors/font_color = Color(0.25, 0.16, 0.09, 1)
-theme_override_font_sizes/font_size = 12
-horizontal_alignment = 1
+offset_left = 14.0
+offset_top = 110.0
+offset_right = 162.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.25, 0.16, 0.09, 1)
+theme_override_font_sizes/normal_font_size = 12
+theme_override_constants/line_separation = 2
+bbcode_enabled = true
+scroll_active = false
 vertical_alignment = 1
-autowrap_mode = 3
+
+[node name="KeyboardHint" type="Label" parent="Overlay/Card/Front"]
+offset_top = 266.0
+offset_right = 176.0
+offset_bottom = 286.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "回车 / 空格 继续"
+horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="Overlay/Card/Front"]
 layout_mode = 0

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/p2_key_settings.gd" id="1_keys"]
+[ext_resource type="Texture2D" path="res://momo_ui/buttons/blank_normal.png" id="2_normal"]
+[ext_resource type="Texture2D" path="res://momo_ui/buttons/blank_focus.png" id="3_hover"]
+[ext_resource type="Texture2D" path="res://momo_ui/buttons/blank_pressed.png" id="4_pressed"]
+
+[sub_resource type="StyleBoxTexture" id="style_normal"]
+texture = ExtResource("2_normal")
+
+[sub_resource type="StyleBoxTexture" id="style_hover"]
+texture = ExtResource("3_hover")
+
+[sub_resource type="StyleBoxTexture" id="style_pressed"]
+texture = ExtResource("4_pressed")
+
+[node name="P2KeySettings" type="Control"]
+texture_filter = 1
+custom_minimum_size = Vector2(280, 56)
+offset_right = 280.0
+offset_bottom = 56.0
+script = ExtResource("1_keys")
+
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 88.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.32, 0.18, 0.07, 1)
+theme_override_font_sizes/font_size = 15
+text = "玩家二键位"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PreviousButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 1.0
+offset_right = 128.0
+offset_bottom = 27.0
+theme_override_colors/font_color = Color(0.32, 0.18, 0.07, 1)
+theme_override_font_sizes/font_size = 12
+text = "◀"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.05, 1)
+theme_override_colors/font_focus_color = Color(0.24, 0.13, 0.05, 1)
+theme_override_styles/normal = SubResource("style_normal")
+theme_override_styles/hover = SubResource("style_hover")
+theme_override_styles/focus = SubResource("style_hover")
+theme_override_styles/pressed = SubResource("style_pressed")
+
+[node name="ModeLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 0.0
+offset_right = 242.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.32, 0.18, 0.07, 1)
+theme_override_font_sizes/font_size = 14
+text = "数字小键盘"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 242.0
+offset_top = 1.0
+offset_right = 280.0
+offset_bottom = 27.0
+theme_override_colors/font_color = Color(0.32, 0.18, 0.07, 1)
+theme_override_font_sizes/font_size = 12
+text = "▶"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_hover_color = Color(0.24, 0.13, 0.05, 1)
+theme_override_colors/font_focus_color = Color(0.24, 0.13, 0.05, 1)
+theme_override_styles/normal = SubResource("style_normal")
+theme_override_styles/hover = SubResource("style_hover")
+theme_override_styles/focus = SubResource("style_hover")
+theme_override_styles/pressed = SubResource("style_pressed")
+
+[node name="KeyDescription" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 29.0
+offset_right = 280.0
+offset_bottom = 55.0
+theme_override_colors/font_color = Color(0.32, 0.18, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+text = "拾取  4       攻击  5       合作  6"
+horizontal_alignment = 1
+vertical_alignment = 1

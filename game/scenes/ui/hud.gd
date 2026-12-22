@@ -7,7 +7,8 @@ const EXP_FILL := preload("res://assets/ui/yellow bar.png")
 const PET_VOLLEY_ICON := preload("res://assets/ui/hud_buff_pet_volley.png")
 const PET_SPLASH_ICON := preload("res://assets/ui/hud_buff_pet_splash.png")
 const PET_ORB_SIZE := Vector2(54.0, 54.0)
-const PET_ORB_OFFSET := Vector2(30.0, -7.0)
+const PET_ORB_OFFSET := Vector2(30, -7)
+const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
 const ENERGY_SEGMENT_COUNT := 10
 const BUFF_ICON_GAP := 6.0
 const BUFF_TIMERS := {
@@ -26,6 +27,7 @@ uniform bool rear_orb = false;
 uniform bool orange_liquid = false;
 uniform vec2 rear_orb_size;
 uniform vec2 rear_orb_offset;
+
 
 vec4 draw_pet_orb(vec2 pixel, float surface) {
 	vec2 uv = pixel / rear_orb_size;
@@ -64,15 +66,14 @@ vec4 draw_pet_orb(vec2 pixel, float surface) {
 void fragment() {
 	float surface = 1.0 - fill_ratio;
 	if (rear_orb) {
-		// 宠物血球从内沿开始填满，下限对应露出的部分。
-		surface = mix(0.08, 0.67, surface);
+		// 火狐血球藏在主角血球后方，按露出的高度显示液面。
+		surface = mix(0.08, orange_liquid ? 0.67 : 0.92, surface);
 	}
 	if (fill_ratio < 0.999) {
 		surface += sin(UV.x * 10.0 + wave_phase) * wave_strength;
 	}
 	if (rear_orb) {
 		vec2 pixel = floor(UV * rear_orb_size) + vec2(0.5);
-		// 遮住后球，即使前方红球的空腔是透明的。
 		if (distance(pixel + rear_orb_offset, vec2(32.0)) < 31.0) {
 			discard;
 		}
@@ -100,7 +101,8 @@ void fragment() {
 
 var player_bars: Dictionary
 var pet_bars: Dictionary
-var _pet_status: Node2D
+var _pickup_prompts: Array[Label] = []
+var _prompt_interval := 0.0
 var _player: Node
 var _pet_manager: Node
 var _buff_pet: MossPlayer2
@@ -110,20 +112,22 @@ var _health_fills: Array[Dictionary] = []
 var _wave_phase := 0.0
 var _active_buff_order: Array[StringName] = []
 var _liquid_shader := Shader.new()
+var _energy_feedback: Node2D
+var _energy_hint: Label
+var _energy_flash_left := 0.0
+var _energy_required := 0
+var _energy_maximum := 100
 
 
 func _ready() -> void:
 	_liquid_shader.code = HEALTH_LIQUID_SHADER
 	player_bars = _create_status_panel(player_panel)
+	_create_energy_feedback(player_bars["energy"])
 	_add_player_tag(player_panel, "P1")
-	_pet_status = Node2D.new()
-	_pet_status.name = "PetStatus"
-	# 宠物血球接在主角红球的右上方。
-	_pet_status.position = player_panel.position - pet_panel.position
-	pet_panel.add_child(_pet_status)
-	pet_bars = _create_pet_status_panel(_pet_status)
-	# P2 标识跟着宠物血球走（血球本身接在主角血球右侧）
-	_add_player_tag(_pet_status, "P2")
+	pet_panel.position = player_panel.position
+	pet_bars = _create_pet_status_panel(pet_panel)
+	_add_player_tag(pet_panel, "P2")
+	_create_pickup_prompts()
 	_pet_volley_icon = _create_pet_buff_icon("VolleyBuff", PET_VOLLEY_ICON)
 	_pet_splash_icon = _create_pet_buff_icon("SplashBuff", PET_SPLASH_ICON)
 	_health_fills = [player_bars["health"], pet_bars["health"]]
@@ -132,22 +136,70 @@ func _ready() -> void:
 	call_deferred("_bind_existing_player")
 
 
-## 双人 HUD 的玩家标识：贴在血球右侧空白处，明确哪一行是谁的状态
+## 双人 HUD 的玩家标识：伙伴加入时 P2 跟随右上方的小球
 func _add_player_tag(panel: Node2D, text: String) -> void:
 	var tag := Label.new()
 	tag.name = "PlayerTag"
 	tag.text = text
-	tag.position = Vector2(118.0, 2.0)
+	tag.position = Vector2(19, 36) if panel == player_panel else Vector2(55, 10)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.z_index = 3
 	tag.size = Vector2(24.0, 14.0)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_theme_font_size_override("font_size", 9)
+	tag.add_theme_font_size_override("font_size", 10)
 	tag.add_theme_color_override("font_color", Color(1, 0.95, 0.78, 1))
 	tag.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 1))
 	tag.add_theme_constant_override("outline_size", 3)
 	panel.add_child(tag)
 
 
+func _create_pickup_prompts() -> void:
+	for i in 2:
+		var hint := Label.new()
+		hint.name = "PickupPrompt%d" % (i + 1)
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.add_theme_font_size_override("font_size", 12)
+		hint.add_theme_color_override("font_color", Color("ffe6a3") if i == 0 else Color("b8ffe2"))
+		hint.add_theme_color_override("font_outline_color", Color("20141a"))
+		hint.add_theme_constant_override("outline_size", 4)
+		hint.hide()
+		add_child(hint)
+		_pickup_prompts.append(hint)
+
+
+func _physics_process(delta: float) -> void:
+	_prompt_interval -= delta
+	if _prompt_interval > 0:
+		return
+	_prompt_interval = 0.08
+	var hero := _player as CharacterBody2D
+	var first: Node2D
+	var second: Node2D
+	if is_instance_valid(hero):
+		first = PickupInteraction.nearest(hero, hero.global_position + Vector2.DOWN * hero.BODY_FEET_OFFSET, false)
+	if is_instance_valid(_buff_pet):
+		second = PickupInteraction.nearest(_buff_pet, _buff_pet.global_position, true)
+	var pickup_key := Player2Keys.key_text(&"p2_pickup")
+	_place_prompt(_pickup_prompts[0], first, "[E/%s] 拾取" % pickup_key if first == second else "[E] 拾取")
+	_place_prompt(_pickup_prompts[1], second if first != second else null, "[%s] 拾取" % pickup_key)
+	if first and second and first != second and _pickup_prompts[0].get_rect().intersects(_pickup_prompts[1].get_rect()):
+		_pickup_prompts[1].position.y = _pickup_prompts[0].position.y + (20 if _pickup_prompts[0].position.y + 40 < size.y else -20)
+
+
+func _place_prompt(hint: Label, item: Node2D, message: String) -> void:
+	hint.visible = item != null
+	if not item:
+		return
+	hint.text = message
+	hint.reset_size()
+	var point := get_global_transform_with_canvas().affine_inverse() * item.get_global_transform_with_canvas().origin
+	hint.position = Vector2(clampf(point.x - hint.size.x * 0.5, 4, size.x - hint.size.x - 4), clampf(point.y + 23, 4, size.y - hint.size.y - 4)).round()
+
+
 func _process(delta: float) -> void:
+	_energy_flash_left = maxf(0.0, _energy_flash_left - delta)
+	_energy_hint.visible = _energy_flash_left > 0.0 and is_instance_valid(_player) and not bool(_player.get("dead"))
+	_energy_feedback.queue_redraw()
 	_update_buff_status()
 	_update_pet_buff_status()
 	_wave_phase += delta * 13.0
@@ -195,6 +247,45 @@ func _create_status_panel(panel: Node2D) -> Dictionary:
 	}
 
 
+func _create_energy_feedback(bar: TextureProgressBar) -> void:
+	_energy_feedback = Node2D.new()
+	_energy_feedback.name = "EnergyFeedback"
+	_energy_feedback.position = bar.position
+	_energy_feedback.z_index = 2
+	_energy_feedback.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_energy_feedback.draw.connect(_draw_energy_feedback)
+	player_panel.add_child(_energy_feedback)
+	_energy_hint = Label.new()
+	_energy_hint.position = Vector2(-2, -39)
+	_energy_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energy_hint.add_theme_font_size_override("font_size", 10)
+	_energy_hint.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	_energy_hint.add_theme_constant_override("outline_size", 3)
+	_energy_hint.hide()
+	_energy_feedback.add_child(_energy_hint)
+
+
+func _draw_energy_feedback() -> void:
+	if not is_instance_valid(_player) or bool(_player.get("dead")) or not _player.has_method("get_stamina_recovery_progress"):
+		return
+	var bar: TextureProgressBar = player_bars["energy"]
+	var texture_size := ENERGY_FILL.get_size()
+	if bar.value < bar.max_value:
+		var recovery := float(_player.call("get_stamina_recovery_progress"))
+		var track := Rect2(0, texture_size.y + 1, texture_size.x, 1)
+		_energy_feedback.draw_rect(track, Color(0.1, 0.19, 0.26))
+		track.size.x = floorf(texture_size.x * recovery)
+		if track.size.x > 0:
+			_energy_feedback.draw_rect(track, Color(0.47, 0.85, 1.0))
+	if not _energy_hint.visible or fmod(_energy_flash_left, 0.25) < 0.08:
+		return
+	var start_x := roundf(texture_size.x * bar.value / bar.max_value)
+	var end_x := roundf(texture_size.x * float(_energy_required) / _energy_maximum)
+	if start_x < end_x:
+		var missing := Rect2(start_x, 0, end_x - start_x, texture_size.y)
+		_energy_feedback.draw_texture_rect_region(ENERGY_FILL, missing, missing, Color(0.95, 0.89, 0.7, 0.75))
+
+
 func _create_pet_status_panel(panel: Node2D) -> Dictionary:
 	var orb := _create_health_liquid(panel, HEALTH_FILL, Rect2(PET_ORB_OFFSET, PET_ORB_SIZE), "PetOrb")
 	orb.z_index = -1
@@ -239,10 +330,17 @@ func bind_player(player: Node) -> void:
 		return
 	if is_instance_valid(_player) and _player.is_connected("rainbow_effect_acquired", _on_rainbow_effect_acquired):
 		_player.disconnect("rainbow_effect_acquired", _on_rainbow_effect_acquired)
+	if is_instance_valid(_player):
+		if _player.is_connected("stamina_insufficient", _on_stamina_insufficient):
+			_player.disconnect("stamina_insufficient", _on_stamina_insufficient)
+		if _player.is_connected("stamina_changed", _update_player_energy):
+			_player.disconnect("stamina_changed", _update_player_energy)
+	_energy_flash_left = 0.0
 	_active_buff_order.clear()
 	_player = player
 	_connect_if_available(player, "health_changed", _update_player_health)
 	_connect_if_available(player, "stamina_changed", _update_player_energy)
+	_connect_if_available(player, "stamina_insufficient", _on_stamina_insufficient)
 	_connect_if_available(player, "inventory_changed", _on_inventory_changed)
 	_connect_if_available(player, "level_changed", _on_level_changed)
 	_connect_if_available(player, "rainbow_effect_acquired", _on_rainbow_effect_acquired)
@@ -294,7 +392,7 @@ func _set_bar(bar: TextureProgressBar, current: float, maximum: float) -> void:
 
 func _set_energy(bar: TextureProgressBar, current: float, maximum: float) -> void:
 	var ratio := clampf(current / maxf(1.0, maximum), 0.0, 1.0)
-	var filled_cells := ceili(ratio * ENERGY_SEGMENT_COUNT)
+	var filled_cells := floori(ratio * ENERGY_SEGMENT_COUNT)
 	bar.max_value = ENERGY_SEGMENT_COUNT
 	bar.value = filled_cells
 
@@ -305,6 +403,20 @@ func _update_player_health(current: int, maximum: int) -> void:
 
 func _update_player_energy(current: float, maximum: float) -> void:
 	_set_energy(player_bars["energy"], current, maximum)
+	if _energy_flash_left > 0.0:
+		if current >= _energy_required:
+			_energy_flash_left = 0.0
+			_energy_hint.hide()
+		else:
+			_energy_hint.text = "精力差 %d" % (_energy_required - current)
+
+
+func _on_stamina_insufficient(required: int, maximum: int) -> void:
+	_energy_required = required
+	_energy_maximum = maximum
+	_energy_flash_left = 0.8
+	_energy_hint.text = "精力差 %d" % (required - int(_player.get("stamina")))
+	_energy_hint.show()
 
 
 func _on_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
@@ -334,6 +446,7 @@ func _on_pet_spawned(pet: Node2D) -> void:
 		return
 	_buff_pet = pet
 	var orb := pet_bars["health"]["node"] as TextureRect
+	_energy_hint.position = Vector2(56, -5)
 	(orb.material as ShaderMaterial).set_shader_parameter("orange_liquid", pet is FirefoxPlayer2)
 	pet_panel.show()
 	_connect_if_available(pet, "health_changed", _update_pet_health)
@@ -351,13 +464,13 @@ func _create_pet_buff_icon(icon_name: String, texture: Texture2D) -> TextureRect
 	icon.z_index = 4
 	var timer := Label.new()
 	timer.name = "TimeLabel"
-	timer.position = Vector2(-5.0, 16.0)
+	timer.position = Vector2(-5.0, 19.0)
 	timer.size.x = 28.0
 	timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	timer.add_theme_color_override("font_color", Color(1.0, 0.95, 0.78))
 	timer.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04))
-	timer.add_theme_font_size_override("font_size", 8)
+	timer.add_theme_font_size_override("font_size", 10)
 	timer.add_theme_constant_override("outline_size", 3)
 	icon.add_child(timer)
 	pet_panel.add_child(icon)
@@ -371,9 +484,9 @@ func _update_pet_buff_status() -> void:
 	_pet_splash_icon.visible = active and _buff_pet.splash_remaining > 0.0
 	if not active:
 		return
-	var origin := _pet_status.position + Vector2(91.0, 2.0)
+	var origin := Vector2(91, 2)
 	_pet_volley_icon.position = origin
-	_pet_splash_icon.position = origin + Vector2(30.0, 0.0) if _pet_volley_icon.visible else origin
+	_pet_splash_icon.position = origin + Vector2(18 + BUFF_ICON_GAP, 0) if _pet_volley_icon.visible else origin
 	if _pet_volley_icon.visible:
 		(_pet_volley_icon.get_node("TimeLabel") as Label).text = "%ds" % ceili(_buff_pet.volley_remaining)
 	if _pet_splash_icon.visible:

@@ -13,6 +13,11 @@ var _layer: CanvasLayer
 var _overlay: Control
 var _anim_tween: Tween
 var _visible := false
+var _column: VBoxContainer
+var _controls: TextureRect
+var _key_button: Button
+const KEY_SETTINGS := preload("res://scenes/ui/p2_key_settings.tscn")
+const PANEL_TEXTURE := preload("res://momo_meadow/full/ui/panel.png")
 
 
 func _ready() -> void:
@@ -48,6 +53,7 @@ func _build() -> void:
 	_overlay.add_child(box)
 
 	var column := VBoxContainer.new()
+	_column = column
 	column.name = "Column"
 	column.add_theme_constant_override("separation", 10)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -76,8 +82,40 @@ func _build() -> void:
 	column.add_child(_make_gap(6))
 	column.add_child(_make_button("继续", _resume))
 	column.add_child(_make_button("重新开始", _restart_level))
+	_key_button = _make_button("玩家二键位", _show_controls)
+	column.add_child(_key_button)
 	column.add_child(_make_button("返回选关", _back_to_select))
 	column.add_child(_make_button("返回主菜单", _back_to_menu))
+
+
+	_controls = TextureRect.new()
+	_controls.name = "KeyPanel"
+	_controls.texture = PANEL_TEXTURE
+	_controls.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_controls.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_controls.custom_minimum_size = Vector2(380, 239)
+	box.add_child(_controls)
+	var keys := KEY_SETTINGS.instantiate() as Control
+	_controls.add_child(keys)
+	keys.position = Vector2(50, 62)
+	var back := _make_button("返回暂停菜单", _hide_controls)
+	back.name = "Back"
+	_controls.add_child(back)
+	back.size = Vector2(122, 32)
+	back.position = Vector2(129, 145)
+	_controls.hide()
+
+
+func _show_controls() -> void:
+	_column.hide()
+	_controls.show()
+	_controls.get_node("P2KeySettings/PreviousButton").grab_focus()
+
+
+func _hide_controls() -> void:
+	_controls.hide()
+	_column.show()
+	_key_button.grab_focus()
 
 
 func _make_gap(height: int) -> Control:
@@ -118,7 +156,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
 	if _visible:
-		_resume()
+		if _controls.visible:
+			_hide_controls()
+		else:
+			_resume()
 		get_viewport().set_input_as_handled()
 		return
 	if get_tree().paused:
@@ -147,6 +188,8 @@ func _fade_in() -> void:
 
 
 func _resume() -> void:
+	_controls.hide()
+	_column.show()
 	_visible = false
 	_overlay.visible = false
 	get_tree().paused = false
