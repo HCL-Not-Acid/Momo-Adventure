@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://c1wnt3rch3st"]
+
+[ext_resource type="Script" uid="uid://b8qk4ti08ivw" path="res://scenes/winter-level/chest_normal.gd" id="1_ii6ii"]
+[ext_resource type="Texture2D" uid="uid://b2slwsta6f3ih" path="res://assets/backgrounds/chest.png" id="2_7hlm0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7vhhs"]
+
+[node name="ChestNormal" type="Node2D" unique_id=1693349430]
+script = ExtResource("1_ii6ii")
+
+[node name="Area2D" type="Area2D" parent="." unique_id=636048279]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1092172612]
+shape = SubResource("RectangleShape2D_7vhhs")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1917654987]
+scale = Vector2(0.10286456, 0.101562485)
+texture = ExtResource("2_7hlm0")
