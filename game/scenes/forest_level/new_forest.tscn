@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="5_xua56"]
 [ext_resource type="Texture2D" uid="uid://diimh7ajgcuif" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
 [ext_resource type="PackedScene" uid="uid://ba6hxw3rfv1ah" path="res://scenes/forest_level/river.tscn" id="8_2v4xf"]
+[ext_resource type="Script" uid="uid://dgjifosnngq6d" path="res://scenes/forest_level/enemy_spawner.gd" id="9_ypumc"]
+[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="10_ypumc"]
 [ext_resource type="Texture2D" uid="uid://xwqro7a7gnde" path="res://momo_meadow/full/ui/panel.png" id="12_go3ga"]
 
 [sub_resource type="GDScript" id="GDScript_go3ga"]
@@ -328,6 +330,7 @@ position = Vector2(5104, 136)
 position = Vector2(8304, 40)
 
 [node name="Enemy" type="Node2D" parent="." unique_id=607583465]
+script = ExtResource("9_ypumc")
 
 [node name="Single" type="Node2D" parent="Enemy" unique_id=1282601825]
 
@@ -358,7 +361,7 @@ position = Vector2(8256, 16)
 [node name="Group" type="Node2D" parent="Enemy" unique_id=2091790805]
 
 [node name="G01" type="Marker2D" parent="Enemy/Group" unique_id=410000535]
-position = Vector2(672, 288)
+position = Vector2(704, 288)
 
 [node name="G02" type="Marker2D" parent="Enemy/Group" unique_id=2038278434]
 position = Vector2(1904, 288)
@@ -391,6 +394,9 @@ position = Vector2(9088, 96)
 
 [node name="BossBorn" type="Marker2D" parent="Enemy/Boss" unique_id=747688106]
 position = Vector2(9904, 96)
+
+[node name="Player2" type="Marker2D" parent="Enemy" unique_id=198200904]
+position = Vector2(512, 288)
 
 [node name="Signs" type="Node2D" parent="." unique_id=1867311948]
 
@@ -585,3 +591,10 @@ offset_right = 430.0
 offset_bottom = 158.0
 focus_mode = 0
 flat = true
+
+[node name="Node2D" type="Node2D" parent="." unique_id=1045518552]
+
+[node name="Player" parent="Node2D" unique_id=971601796 instance=ExtResource("10_ypumc")]
+position = Vector2(64, 320)
+
+[node name="Camera2D" type="Camera2D" parent="Node2D/Player" unique_id=1088765436]
