@@ -35,6 +35,19 @@ func _ready() -> void:
 			ui.call("refresh")
 		ui.connect("action_requested", _on_action_requested)
 	_play_menu_music()
+	get_viewport().size_changed.connect(_center_ui)
+	_center_ui()
+
+
+## 整体等比缩放并居中：背景、卡牌、标题、按钮共用一个缩放系数，构图比例永远不变；
+## 窗口不是 16:9 时多出来的部分留深绿底色，不拉伸、不裁切
+func _center_ui() -> void:
+	if ui == null:
+		return
+	var vp := get_viewport_rect().size
+	var s: float = minf(vp.x / 640.0, vp.y / 360.0)
+	ui.scale = Vector2(s, s)
+	ui.position = ((vp - Vector2(640.0, 360.0) * s) * 0.5).round()
 
 
 func _load_progress() -> void:
@@ -68,9 +81,11 @@ func _on_action_requested(action: String, level: int) -> void:
 		"start":
 			if level == 2 and unlocked < 2:
 				return
+			_set_session_level(level)
 			_play_level_music(level)
 			_goto_level(level)
 		"next":
+			_set_session_level(2)
 			_play_level_music(2)
 			_goto_level(2)
 
@@ -79,6 +94,13 @@ func _on_action_requested(action: String, level: int) -> void:
 func _goto_level(level: int) -> void:
 	var path: String = LEVEL_SCENES.get(level, LEVEL_SCENES[1])
 	get_tree().change_scene_to_file(path)
+
+
+## 把关卡编号记到全局，失败页 / 结算页据此选对应版本
+func _set_session_level(level: int) -> void:
+	var session := get_node_or_null("/root/GameSession")
+	if session != null:
+		session.call("set_level", level)
 
 
 func _play_menu_music() -> void:

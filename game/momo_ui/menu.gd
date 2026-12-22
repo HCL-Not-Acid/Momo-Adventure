@@ -5,6 +5,7 @@ signal action_requested(action: String, level: int)
 var selected := 1
 var hovered := 0
 var cards: Array[TextureButton] = []
+var _lock_hint: Label
 
 func tex(path: String) -> Texture2D:
 	return load("res://momo_ui/" + path + ".png")
@@ -36,10 +37,13 @@ func refresh() -> void:
 			cards[i].texture_hover = cards[i].texture_normal
 			cards[i].texture_pressed = cards[i].texture_normal
 		else:
-			# 平时一律用 normal 图，只有鼠标移上去（TextureButton 自动切 hover）才变亮
-			cards[i].texture_normal = tex("cards/"+key+"_normal")
+			# 选中的卡常亮（亮框 focus 图），不再依赖鼠标悬停；其余保持 normal
+			var lit: bool = selected == level or hovered == level
+			cards[i].texture_normal = tex("cards/"+key+("_focus" if lit else "_normal"))
 			cards[i].texture_hover = tex("cards/"+key+"_focus")
 			cards[i].texture_pressed = tex("cards/"+key+"_focus")
+	if _lock_hint != null:
+		_lock_hint.visible = not second_unlocked
 
 func pick(level: int) -> void:
 	if level == 2 and not second_unlocked:
@@ -64,7 +68,7 @@ func _ready() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.size = Vector2(640, 360)
 	add_child(bg)
-	var actions := ["retry","exit"]
+	var actions := ["retry","select"]
 	selected = 2 if page in ["final","defeat_mist"] else 1
 	if page == "choose":
 		actions = ["back","start"]
@@ -75,11 +79,23 @@ func _ready() -> void:
 			card.focus_entered.connect(pick.bind(i+1))
 			card.mouse_entered.connect(_on_card_hover.bind(i+1, true))
 			card.mouse_exited.connect(_on_card_hover.bind(i+1, false))
+		_lock_hint = Label.new()
+		_lock_hint.name = "LockHint"
+		_lock_hint.text = "通关「月影墓园」后解锁"
+		_lock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lock_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lock_hint.add_theme_font_size_override("font_size", 10)
+		_lock_hint.add_theme_color_override("font_color", Color(0.93, 0.88, 0.72, 1))
+		_lock_hint.add_theme_color_override("font_outline_color", Color(0.07, 0.11, 0.07, 1))
+		_lock_hint.add_theme_constant_override("outline_size", 3)
+		_lock_hint.size = Vector2(262, 14)
+		_lock_hint.position = Vector2(42 + 294 + 0, 286)
+		add_child(_lock_hint)
 		refresh()
 	elif page == "first":
-		actions[0] = "next"
+		actions = ["next","select"]
 	elif page == "final":
-		actions[0] = "select"
+		actions = ["select","exit"]
 	for i in range(2):
 		var b := button_at(208+120*i,302)
 		var path = "buttons/"+actions[i]+"_"

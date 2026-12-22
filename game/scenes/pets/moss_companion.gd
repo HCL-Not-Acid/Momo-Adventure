@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _is_vine_key_held() -> bool:
-	return Input.is_action_pressed("p2_skill") or Input.is_physical_key_pressed(KEY_KP_6)
+	return Input.is_action_pressed("p2_skill")
 
 
 func _is_movement_locked() -> bool:

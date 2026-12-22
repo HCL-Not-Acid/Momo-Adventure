@@ -32,6 +32,17 @@ func _ready() -> void:
 	_start_menu_music()
 	_setup_animations()
 	_setup_button_hovers()
+	get_viewport().size_changed.connect(_layout_to_viewport)
+	_layout_to_viewport()
+
+
+## 整体等比缩放：背景、logo、按钮共用一个缩放系数并居中，画面构图比例永远不变；
+## 窗口比例不是 16:9 时，多出来的部分留深绿底色（与画面外框同色），不做拉伸也不裁切。
+func _layout_to_viewport() -> void:
+	var vp := get_viewport_rect().size
+	var s: float = minf(vp.x / 640.0, vp.y / 360.0)
+	scale = Vector2(0.5, 0.5) * s
+	position = ((vp - Vector2(640.0, 360.0) * s) * 0.5).round()
 
 
 ## 菜单 BGM 交给 MusicManager 自动加载，切场景不会中断。

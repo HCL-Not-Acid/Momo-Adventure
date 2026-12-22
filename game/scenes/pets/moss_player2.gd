@@ -8,11 +8,14 @@ signal notice_requested(message: String)
 signal rainbow_effect_acquired(effect: StringName)
 signal died
 
+const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
+const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const PREBUILT_SPRITE_FRAMES := preload("res://scenes/pets/moss_player2_frames.tres")
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 const MAX_STAMINA := 100
 const PET_BUFF_DURATION := 20.0
 const SPLASH_RADIUS := 90.0
+const SPLASH_DAMAGE := 5
 const PET_BOLT := preload("res://scenes/pets/firefox_projectile.tscn")
 const SPLASH_TEXTURE := preload("res://assets/sprites/enemies/pet_splash_impact.png")
 const STAMINA_REGEN_AMOUNT := 20
@@ -44,6 +47,7 @@ var stamina := MAX_STAMINA
 var stage := 1
 var pet_exp := 0
 var jumps_used := 0
+var _pickup_pending := false
 var facing := 1
 var dead := false
 var volley_remaining := 0.0
@@ -113,6 +117,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	if _pickup_pending:
+		_pickup_pending = false
+		_try_pickup_nearby()
+		if get_tree().paused:
+			return
 	_update_timers(delta)
 	if _evolving:
 		_evolve_elapsed += delta
@@ -167,19 +176,11 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
-	# 直接识别数字小键盘实体按键，同时保留 InputMap 动作，避免不同键盘布局
-	# 或 Godot 对 NumLock 状态的映射差异导致拾取/攻击输入丢失。
-	var pickup_pressed := key_event.is_action_pressed("p2_pickup") \
-			or key_event.keycode == KEY_KP_4 or key_event.physical_keycode == KEY_KP_4
-	var attack_pressed := key_event.is_action_pressed("p2_attack") \
-			or key_event.keycode == KEY_KP_5 or key_event.physical_keycode == KEY_KP_5
-	var skill_pressed := key_event.is_action_pressed("p2_skill") \
-			or key_event.keycode == KEY_KP_6 or key_event.physical_keycode == KEY_KP_6
-	if pickup_pressed:
-		_try_pickup_nearby()
-	elif attack_pressed:
+	if key_event.is_action_pressed("p2_pickup"):
+		_pickup_pending = true
+	elif key_event.is_action_pressed("p2_attack"):
 		_try_attack()
-	elif skill_pressed:
+	elif key_event.is_action_pressed("p2_skill"):
 		_try_skill()
 
 
@@ -322,17 +323,7 @@ func _is_defeated(enemy: Node) -> bool:
 
 
 func _try_pickup_nearby() -> void:
-	var nearest: Node2D
-	var nearest_distance := 48.0
-	for candidate in get_tree().get_nodes_in_group("pickups"):
-		if not candidate is Node2D or candidate is FoxEggPickup or str(candidate.get("item_id")) in ["pet_moss_egg", "pet_firefox_egg"]:
-			continue
-		var distance := global_position.distance_to(candidate.global_position)
-		if distance <= nearest_distance:
-			nearest = candidate
-			nearest_distance = distance
-	if is_instance_valid(nearest) and nearest.has_method("try_pickup"):
-		nearest.call("try_pickup", self)
+	PickupInteraction.collect(self, global_position, true)
 
 
 func receive_pickup(item_id: String, amount: int, _pickup_position: Vector2 = Vector2.ZERO) -> bool:
@@ -349,12 +340,9 @@ func receive_pickup(item_id: String, amount: int, _pickup_position: Vector2 = Ve
 			rainbow_effect_acquired.emit(&"pet_splash")
 		return true
 	if item_id == "health_potion":
-		var previous := health
-		health = mini(max_health, health + 30 * amount)
-		if health == previous:
-			return false
-		health_changed.emit(health, max_health)
-		return true
+		var restored := heal(30 * amount)
+		PickupFeedback.potion(self, restored)
+		return restored > 0
 	if item_id == "xp_shard":
 		return is_instance_valid(player) and player.has_method("receive_pickup") \
 			and bool(player.call("receive_pickup", item_id, amount))
@@ -373,6 +361,7 @@ func fire_pet_bolts(shot_facing: int, muzzle: Vector2, moss: bool, spread: Array
 	var host := get_tree().current_scene
 	if host == null:
 		host = get_parent()
+	# 同轮三枚弹共享直击记录，独立爆发的溅射不占用直击名额。
 	var hits: Dictionary = {}
 	for angle in spread:
 		var bolt := PET_BOLT.instantiate() as Node2D
@@ -394,14 +383,20 @@ func _resolve_pet_bolt(enemy: Node2D, damage: int, hits: Dictionary) -> void:
 
 func deal_pet_hit(enemy: Node2D, damage: int) -> void:
 	var center := enemy.global_position
-	enemy.call("take_damage", damage)
-	if dead or splash_remaining <= 0.0:
+	# 首领有受击间隔，中心加伤须与直击一起送达。
+	var splash := not dead and splash_remaining > 0.0
+	var hp_before: Variant = enemy.get("hp")
+	enemy.call("take_damage", damage + (SPLASH_DAMAGE if splash else 0))
+	if not splash:
+		return
+	# 无敌期或转阶段拒绝了直击时不触发爆发。
+	if is_instance_valid(enemy) and hp_before != null and enemy.get("hp") == hp_before:
 		return
 	for candidate in get_tree().get_nodes_in_group("attack_targets"):
 		var target := candidate as Node2D
-		if target != null and not target.is_queued_for_deletion() and target.has_method("take_damage") \
+		if target != null and target != enemy and not target.is_queued_for_deletion() and target.has_method("take_damage") \
 				and not _is_defeated(target) and center.distance_squared_to(target.global_position) <= SPLASH_RADIUS * SPLASH_RADIUS:
-			target.call("take_damage", 5)
+			target.call("take_damage", SPLASH_DAMAGE)
 	var frames := SpriteFrames.new()
 	frames.set_animation_speed("default", 20.0)
 	frames.set_animation_loop("default", false)
