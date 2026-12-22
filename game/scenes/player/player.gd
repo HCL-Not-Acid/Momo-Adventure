@@ -59,8 +59,22 @@ const COOP_VERTICAL_VIEW_MARGIN := 120.0
 @export var attack_interval := 0.35
 @export var dash_distance := 112.0
 @export var dash_duration := 0.35
+@export var air_dash_duration := 0.38
+@export var air_dash_gravity_ratio := 0.4
+@export var dash_snap_length := 8.0
 @export var dash_cooldown := 1.0
 @export var hurt_invulnerability := 0.8
+
+## 空中冲刺速度曲线：短暂加速、匀速巡航、末尾减速；按面积归一化以保持总距离接近 dash_distance。
+const AIR_DASH_ACCEL_END := 0.20
+const AIR_DASH_DECEL_START := 0.65
+const AIR_DASH_START_FACTOR := 0.35
+const AIR_DASH_END_FACTOR := 0.20
+const AIR_DASH_CURVE_AREA := (
+	AIR_DASH_ACCEL_END * (AIR_DASH_START_FACTOR + 1.0) * 0.5
+	+ (AIR_DASH_DECEL_START - AIR_DASH_ACCEL_END)
+	+ (1.0 - AIR_DASH_DECEL_START) * (1.0 + AIR_DASH_END_FACTOR) * 0.5
+)
 
 ## 四格均为 256×256，鞋底统一在 y=224。
 const DASH_BOOT_OFFSET := 224.0 - 128.0
@@ -149,7 +163,8 @@ var hurt_invulnerability_remaining := 0.0
 var hurt_animation_remaining := 0.0
 var _hurt_flash_remaining := 0.0
 var dash_remaining := 0.0
-var dash_queued := false
+var _dash_started_in_air := false
+var _air_dash_used := false
 var dash_cooldown_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
@@ -265,7 +280,8 @@ func _physics_process(delta: float) -> void:
 		if _would_vertical_action_exceed_coop_gap(controlled_pet, climb_axis * climb_speed, delta):
 			climb_axis = 0.0
 	_update_climb_state(controlled_pet, horizontal, climb_axis)
-	if dash_remaining > 0.0:
+	var moving_in_dash := dash_remaining > 0.0
+	if moving_in_dash:
 		player_dash_step(delta, horizontal)
 	elif dash_end_lag_remaining > 0.0:
 		velocity.x = 0.0
@@ -299,11 +315,11 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("player_skill_one"):
 		_try_use_skill_one()
 
-	if dash_queued and dash_remaining <= 0.0:
-		dash_queued = false
+	if Input.is_action_just_pressed("dash") and not moving_in_dash:
 		_try_start_dash(horizontal)
-	elif Input.is_action_just_pressed("dash"):
-		_try_start_dash(horizontal)
+		moving_in_dash = dash_remaining > 0.0
+		if moving_in_dash:
+			player_dash_step(delta, horizontal)
 	_update_attack_input()
 	_update_attack()
 	# 只有玩家确实站过地面、离开地面后才准备踩踏，出生落地不触发。
@@ -315,7 +331,17 @@ func _physics_process(delta: float) -> void:
 		_stomp_armed = true
 	var falling_before_move := velocity.y > 0.0
 	_update_vine_passage(delta)
+	var normal_snap := floor_snap_length
+	if moving_in_dash and is_on_floor() and velocity.y >= 0.0:
+		floor_snap_length = maxf(normal_snap, dash_snap_length)
 	move_and_slide()
+	floor_snap_length = normal_snap
+	if is_on_floor():
+		_air_dash_used = false
+	if moving_in_dash and is_on_wall() and get_wall_normal().x * dash_direction < 0.0:
+		dash_remaining = 0.0
+		dash_end_lag_remaining = 0.1
+		velocity.x = 0.0
 	if skill_one_active and whirlwind_slash_visual.is_playing():
 		_update_whirlwind_hits()
 	if climb_axis < 0.0 and is_climbing_ladder and is_instance_valid(_climbing_vine):
@@ -600,14 +626,15 @@ func _apply_skill_knockback(enemy: Node2D, force: float) -> void:
 
 func _try_start_dash(horizontal: float) -> void:
 	if dead or hurt_animation_remaining > 0.0 or skill_one_active or dash_cooldown_remaining > 0.0:
-		dash_queued = false
 		return
-	if dash_remaining > 0.0:
-		dash_queued = true
+	_dash_started_in_air = not is_on_floor() or velocity.y < 0.0
+	if _dash_started_in_air and _air_dash_used:
 		return
-	dash_queued = false
+	if _dash_started_in_air:
+		_air_dash_used = true
+		velocity.y = 0.0
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
-	dash_remaining = dash_duration
+	dash_remaining = air_dash_duration if _dash_started_in_air else dash_duration
 	dash_cooldown_remaining = dash_cooldown
 	_reset_attack_combo()
 	_cancel_attack()
@@ -616,15 +643,35 @@ func _try_start_dash(horizontal: float) -> void:
 
 
 func player_dash_step(delta: float, horizontal: float) -> void:
+	var duration := air_dash_duration if _dash_started_in_air else dash_duration
 	var previous_remaining := dash_remaining
-	dash_remaining = maxf(0.0, dash_remaining - delta)
+	var step := minf(previous_remaining, delta)
+	dash_remaining = maxf(0.0, previous_remaining - delta)
 	# 冲刺中按住反方向键立即掉头，冲刺总时长不变
 	if not is_zero_approx(horizontal):
 		dash_direction = 1 if horizontal > 0.0 else -1
-	velocity.x = dash_direction * dash_distance / dash_duration
-	velocity.y = 0.0
-	if previous_remaining > 0.0 and dash_remaining <= 0.0:
+	var speed := dash_distance / duration
+	if _dash_started_in_air:
+		var elapsed := duration - previous_remaining
+		var mid_progress := clampf((elapsed + step * 0.5) / duration, 0.0, 1.0)
+		speed = dash_distance / (duration * AIR_DASH_CURVE_AREA) * _get_air_dash_speed_factor(mid_progress)
+	velocity.x = dash_direction * speed * (step / delta)
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		var ratio := air_dash_gravity_ratio if _dash_started_in_air else 1.0
+		velocity.y = minf(velocity.y + gravity * ratio * delta, max_fall_speed)
+	if dash_remaining < 0.00001:
+		dash_remaining = 0.0
 		dash_end_lag_remaining = 0.1
+
+
+func _get_air_dash_speed_factor(progress: float) -> float:
+	if progress < AIR_DASH_ACCEL_END:
+		return lerpf(AIR_DASH_START_FACTOR, 1.0, progress / AIR_DASH_ACCEL_END)
+	if progress > AIR_DASH_DECEL_START:
+		return lerpf(1.0, AIR_DASH_END_FACTOR, (progress - AIR_DASH_DECEL_START) / (1.0 - AIR_DASH_DECEL_START))
+	return 1.0
 
 
 func receive_fox_trail() -> void:
@@ -777,12 +824,20 @@ func _is_defeated(target: Node) -> bool:
 
 func _update_locomotion_animation(horizontal: float) -> void:
 	if dash_remaining > 0.0 or dash_end_lag_remaining > 0.0:
-		if body_visual.animation != "dash":
-			body_visual.play("dash")
-		var dash_scale := 0.29 * visual_scale_multiplier
-		body_visual.scale = Vector2(dash_scale, dash_scale)
-		body_visual.position.y = BODY_FEET_OFFSET - DASH_BOOT_OFFSET * dash_scale
-		return
+		if is_on_floor():
+			if body_visual.animation != "dash":
+				body_visual.play("dash")
+			var dash_scale := 0.29 * visual_scale_multiplier
+			body_visual.scale = Vector2(dash_scale, dash_scale)
+			body_visual.position.y = BODY_FEET_OFFSET - DASH_BOOT_OFFSET * dash_scale
+			return
+		if _dash_started_in_air:
+			if body_visual.animation != "air_dash":
+				body_visual.play("air_dash")
+			var air_dash_scale := 0.29 * visual_scale_multiplier
+			body_visual.scale = Vector2(air_dash_scale, air_dash_scale)
+			body_visual.position.y = -7.7
+			return
 	if skill_one_active:
 		return
 	if is_attacking:
@@ -924,7 +979,6 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	# 冲刺不提供无敌：受击立即打断冲刺（含硬直与排队），播放受伤动画
 	dash_remaining = 0.0
 	dash_end_lag_remaining = 0.0
-	dash_queued = false
 	velocity.x = 0.0
 	hurt_animation_remaining = 0.25
 	body_visual.scale = Vector2(0.08, 0.08) * visual_scale_multiplier
