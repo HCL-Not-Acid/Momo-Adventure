@@ -8,7 +8,9 @@ signal notice_requested(message: String)
 signal rainbow_effect_acquired(effect: StringName)
 signal died
 
+const CoopMotion := preload("res://scenes/player/coop_motion.gd")
 const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
+const JumpPuff := preload("res://scenes/player/jump_puff.gd")
 const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const PREBUILT_SPRITE_FRAMES := preload("res://scenes/pets/moss_player2_frames.tres")
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
@@ -23,7 +25,7 @@ const STAMINA_REGEN_INTERVAL := 10.0
 const MAX_HEALTH_BY_STAGE: Array[int] = [120, 135, 150]
 const ATTACK_DAMAGE := 10
 const ATTACK_RANGE := 140.0
-const ATTACK_INTERVAL := 1.0
+const ATTACK_INTERVAL := 0.8
 const ROOT_DURATION := 1.0
 const SKILL_DAMAGE := 18
 const SKILL_RADIUS := 80.0
@@ -138,17 +140,6 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var horizontal := Input.get_axis("p2_left", "p2_right")
-	if is_instance_valid(player):
-		var view_width := get_viewport_rect().size.x
-		var active_camera := get_viewport().get_camera_2d()
-		if active_camera != null:
-			view_width /= active_camera.zoom.x
-		var max_gap := maxf(160.0, view_width - 64.0)
-		var player_gap := global_position.x - player.global_position.x
-		if player_gap > max_gap and horizontal > 0.0:
-			horizontal = 0.0
-		elif player_gap < -max_gap and horizontal < 0.0:
-			horizontal = 0.0
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
 		_sprite.flip_h = facing < 0
@@ -163,7 +154,11 @@ func _physics_process(delta: float) -> void:
 		if not jump_would_split:
 			velocity.y = next_jump_speed
 			jumps_used += 1
+			if jumps_used == 2:
+				var tint := Color("ffc78c") if get_scene_file_path().ends_with("/firefox_player2.tscn") else Color("bde99d")
+				JumpPuff.spawn(self, Vector2.ZERO, tint)
 	_update_attack_hit(delta)
+	velocity.x = CoopMotion.limit_x(self, player, velocity.x, delta)
 	move_and_slide()
 	_update_locomotion_animation(horizontal)
 

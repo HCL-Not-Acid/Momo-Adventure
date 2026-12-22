@@ -3,6 +3,12 @@ extends RefCounted
 const GOLD := Color("ffe391")
 const GREEN := Color("90ff97")
 const BLUE := Color("84e3ff")
+const IMMUNE := Color("a5f2ee")
+
+
+static func defense(actor: Node2D, reflected_damage: int) -> void:
+	var text := "反伤 %d" % reflected_damage if reflected_damage > 0 else "免疫"
+	_show(actor, [[text, GOLD if reflected_damage > 0 else IMMUNE]], 0.7)
 
 
 static func potion(actor: Node2D, restored: int) -> void:
