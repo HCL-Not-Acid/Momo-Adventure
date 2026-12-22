@@ -42,6 +42,13 @@ var xp: int = 0
 var potions: int = 0
 var eggs: int = 0
 
+## 贴地补偿微调：可站立地面的可视草丛厚度因关卡而异。
+## 第一关草丛绘制边缘比碰撞顶面低约 8px，ITEM_LIFT 已按此标定；
+## 第二关（winter_level）草丛更厚（可视顶面比碰撞顶低约 16px），
+## 由测试场景把本值设为 8，让掉落物再上抬 8px 坐到草丛顶，不陷进土里。
+## 默认 0 保持原有（第一关/正式关卡）行为不变。
+@export var ground_lift_extra: float = 0.0
+
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
 	# 死亡点贴地投影：敌人在空中死亡时，掉落物也要落到所处地面顶边，不悬空
@@ -66,7 +73,7 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_bo
 		parent.add_child(p)
 		var item_id := d["item_id"] as String
 		p.setup(item_id, d["amount"] as int)
-		var lift := float(ITEM_LIFT.get(item_id, PICKUP_LIFT))
+		var lift := float(ITEM_LIFT.get(item_id, PICKUP_LIFT)) + ground_lift_extra
 		p.global_position = at_pos + Vector2(randf_range(-SCATTER, SCATTER), -lift)
 		# 计数
 		match d["item_id"]:
