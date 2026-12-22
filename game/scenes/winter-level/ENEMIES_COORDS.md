@@ -9,9 +9,9 @@
 ```
 WinterLevel
 └── Enemies (Node2D)
-    ├── Group (Node2D)
-    │   └── G01 … G12   # Marker2D，12 个群体点位
-    └── Boss            # Marker2D，1 个 Boss 点位
+	├── Group (Node2D)
+	│   └── G01 … G12   # Marker2D，12 个群体点位
+	└── Boss            # Marker2D，1 个 Boss 点位
 ```
 
 ## Group 群体点位（G01–G12）
