@@ -11,7 +11,6 @@ const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
-const MAIN_MENU_SCENE := preload("res://scenes/ui/main_menu.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
@@ -53,64 +52,11 @@ var _world_started := false  # 点过第一关图标、开始搭测试世界
 
 
 func _ready() -> void:
-	_show_main_menu()
+	# 正式整合：本场景由选关界面直接进入，启动即搭建关卡世界，不再自带封面/选关。
+	_start_test()
 
 
-## 开局先展示游戏封面（原样实例化 main_menu.tscn），点"开始游戏"再进选关界面。
-func _show_main_menu() -> void:
-	var menu := _swap_ui(MAIN_MENU_SCENE)
-	var start := menu.find_child("StartBtn", true, false) as BaseButton
-	if start == null:
-		_show_level_select() # 找不到开始按钮就直接进选关，避免卡在封面
-		return
-	# 断开封面自带的跳选关处理（pressed → change_scene_to_file），改由本测试场景接管，
-	# 避免真实场景切换把整个测试场景替换掉。
-	for conn in start.get_signal_connection_list("pressed"):
-		start.disconnect("pressed", conn["callable"])
-	start.connect("pressed", _on_cover_start_pressed)
-
-
-func _on_cover_start_pressed() -> void:
-	_show_level_select()
-
-
-## 当前选关界面是 momo_ui/choose.tscn：卡片由 menu.gd 动态生成，没有 Level1/2/3 节点，
-## 真正进入关卡走的是 MomoUI 的 action_requested("start"/"next", level) 信号。
-## 这里接管该信号，触发本测试场景的 _start_test()，而不是跳到空的 main.tscn。
-func _show_level_select() -> void:
-	var screen := _swap_ui(LEVEL_SELECT_SCENE)
-	var ui: Node = screen.find_child("MomoUI", true, false)
-	if ui == null or not ui.has_signal("action_requested"):
-		push_warning("选关界面缺少 MomoUI/action_requested，无法进入第一关测试")
-		return
-	for conn in ui.get_signal_connection_list("action_requested"):
-		ui.disconnect("action_requested", conn["callable"])
-	ui.connect("action_requested", _on_level_action_requested)
-
-
-func _on_level_action_requested(action: String, _level: int) -> void:
-	match action:
-		"start", "next":
-			_start_test()
-		"back":
-			_show_main_menu()
-
-
-## 替换整块 UI 层（封面 / 选关共用），返回新界面根节点。
-func _swap_ui(scene: PackedScene) -> Control:
-	if is_instance_valid(_ui_layer):
-		_ui_layer.queue_free()
-		_ui_layer = null
-	_ui_layer = CanvasLayer.new()
-	_ui_layer.name = "StartScreenLayer"
-	_ui_layer.layer = 10 # 盖在游戏世界与 HUD 之上
-	add_child(_ui_layer)
-	var screen := scene.instantiate() as Control
-	_ui_layer.add_child(screen)
-	return screen
-
-
-## 点关卡图标后：收起选关界面，按原来的方式搭背景、地形、玩家、敌人和 HUD。
+## 搭建关卡世界：背景、地形、玩家、敌人和 HUD。
 func _start_test() -> void:
 	if _world_started:
 		return
@@ -458,7 +404,7 @@ func _on_player_died() -> void:
 		return
 	failure_screen = FAILURE_SCREEN_SCENE.instantiate() as CanvasLayer
 	failure_screen.restart_requested.connect(_restart_test)
-	failure_screen.home_requested.connect(_return_to_main_menu)
+	failure_screen.home_requested.connect(_return_to_level_select)
 	add_child(failure_screen)
 	get_tree().paused = true
 
@@ -559,6 +505,6 @@ func _restart_test() -> void:
 	call_deferred("_start_test")
 
 
-func _return_to_main_menu() -> void:
+func _return_to_level_select() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_packed(MAIN_MENU_SCENE)
+	get_tree().change_scene_to_packed(LEVEL_SELECT_SCENE)

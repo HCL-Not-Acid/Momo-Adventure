@@ -8,7 +8,12 @@ extends Control
 ## 旧版的 3 张卡片、锁提示弹窗、通关弹窗已由本页内置的卡片锁定态与结算页取代。
 
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
-const LEVEL_SCENE := "res://main.tscn"
+## 正式整合：选关直接进入对应的关卡运行器（关卡+玩家+敌人+HUD 已组装好）。
+## 旧的 res://main.tscn 只是空 Node2D，已不再作为关卡入口。
+const LEVEL_SCENES := {
+	1: "res://scenes/integration/forest_player_enemy_test.tscn",
+	2: "res://scenes/integration/winter_player_enemy_test.tscn",
+}
 const SAVE_PATH := "user://progress.cfg"
 
 ## 打开存档锁：为 true 时按 user://progress.cfg 的 unlocked 决定雾光菌林是否上锁；
@@ -64,10 +69,16 @@ func _on_action_requested(action: String, level: int) -> void:
 			if level == 2 and unlocked < 2:
 				return
 			_play_level_music(level)
-			get_tree().change_scene_to_file(LEVEL_SCENE)
+			_goto_level(level)
 		"next":
 			_play_level_music(2)
-			get_tree().change_scene_to_file(LEVEL_SCENE)
+			_goto_level(2)
+
+
+## 按关卡编号跳到对应关卡运行器；未知编号回退到第一关，避免再跳空壳场景。
+func _goto_level(level: int) -> void:
+	var path: String = LEVEL_SCENES.get(level, LEVEL_SCENES[1])
+	get_tree().change_scene_to_file(path)
 
 
 func _play_menu_music() -> void:
