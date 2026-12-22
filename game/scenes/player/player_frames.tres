@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://def8rtwqucxa8" path="res://assets/sprites/player/player_hurt.png" id="10_hurt"]
 [ext_resource type="Texture2D" uid="uid://b4a6i25t78bw8" path="res://assets/sprites/player/climb3.png" id="11_climb3"]
 [ext_resource type="Texture2D" uid="uid://ci2d2ft8bg6sv" path="res://assets/sprites/player/player_dash.png" id="12_dash"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/player_air_dash.png" id="13_air_dash"]
 [ext_resource type="Texture2D" uid="uid://d4hj6dmx48m53" path="res://assets/sprites/player/player_death_01.png" id="16_death_01"]
 [ext_resource type="Texture2D" uid="uid://m2pkwvvn42vt" path="res://assets/sprites/player/play_whirlwind_2.png" id="17_whirlwind"]
 [ext_resource type="Texture2D" uid="uid://b6jhhn1flfh4w" path="res://assets/sprites/player/player_death_02.png" id="18_death_02"]
@@ -94,6 +95,14 @@ region = Rect2(1869, 0, 269, 735)
 
 [resource]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_air_dash")
+}],
+"loop": 1,
+"name": &"air_dash",
+"speed": 1.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("6_attack_01")
