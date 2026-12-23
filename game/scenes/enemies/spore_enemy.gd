@@ -143,6 +143,10 @@ func _physics_process(delta: float) -> void:
 		moving = absf(dx) > stop_distance and _has_floor_ahead(_facing)
 		velocity.x = _facing * move_speed if moving else 0.0
 	else:
+		# 不在同一平面（玩家在另一层）：朝玩家 x 靠拢，到玩家附近后再来回走，
+		# 而不是在出生点原地打转（需求：一旦出现就追随玩家方向移动）。
+		_patrol_dir = EnemySlope.patrol_dir_toward(
+			self, p, _patrol_dir, FOOT_OFFSET, FLOOR_MASK, EDGE_PROBE_X)
 		# 巡逻：连续多帧确认才折返。瓦片接缝细缝、坡脚凸角会让某 1 帧的探测/撞墙
 		# 短暂异常，单帧就掉头会造成"在交界处频繁左右转向"。
 		var no_floor := not _has_floor_ahead(_patrol_dir)

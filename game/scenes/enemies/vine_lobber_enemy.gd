@@ -169,13 +169,16 @@ func _throw_ball(p: Node2D) -> void:
 	_show_frame("attack", 2)
 	sprite.modulate = Color.WHITE
 	var foot := p.global_position + Vector2(0, _foot_offset_of(p))
-	# 新关卡地形是 TileMapLayer，collider 不再是 StaticBody2D；旧 _ground_y_at 会把
-	# 命中当无效返回 NAN，导致每次投掷都取消。统一走 EnemySlope 的地形探测。
-	var from_y := foot.y - 60.0
-	var ground_y := EnemySlope.ground_y(self, foot.x, from_y,
-			from_y + GROUND_PROBE_DOWN, FLOOR_MASK)
+	# 落点必须是"真实地面"：从目标上方（同时高于投手与目标）向下只打地形层(layer2)。
+	# 玩家/苔藓团子本体都在 layer1，不会被误当成落点；斜坡/平台边缘用多点偏移跨瓦片缝。
+	# 旧版用 FLOOR_MASK=3 且只排除 2 次 CharacterBody2D，目标恰好叠在玩家/灵宠身上时
+	# 会打到角色本体或返回 NAN，导致团子落在空中甚至投掷取消。
+	# 起点只抬到目标脚底上方一点：起手点(投手)在更高的平台上，若从更高处往下打，
+	# 可能先命中目标头顶的另一块平台，落点就错了。地形层射线不受角色本体干扰。
+	var ray_top := foot.y - 60.0
+	var ground_y := _terrain_ground_y(foot.x, ray_top, ray_top + GROUND_PROBE_DOWN)
 	if is_nan(ground_y):
-		# 玩家站在坑/悬空处，下方没有可落地的地形：本次不投，直接进后摇（避免毒圈悬空）
+		# 目标悬空在坑上方，下方没有可落地的地形：本次不投，直接进后摇（避免毒圈悬空）
 		print("[苔蔓投手 %s] 落点下方 800px 内没有地面，本次投掷取消" % name)
 		return
 	var target := Vector2(foot.x, ground_y)   # 水平锁玩家，竖直锁地面
@@ -249,6 +252,26 @@ func _foot_offset_of(body: Node2D) -> float:
 		if cs.shape is RectangleShape2D:
 			return (cs.position.y + (cs.shape as RectangleShape2D).size.y * 0.5)
 	return 20.0
+
+## 只认地形层(layer2)的向下射线：从 from_y 找到 to_y 之间的第一条地面顶面。
+## 用多点 x 偏移跨过 TileMap 瓦片接缝；打不到返回 NAN。
+## 关键点：collision_mask 只给 layer2，玩家/灵宠/其它敌人(layer1/0)根本不会被命中，
+## 所以落点永远是地面，不会停在角色身上这种"半空"。
+func _terrain_ground_y(x: float, from_y: float, to_y: float) -> float:
+	var space := get_world_2d().direct_space_state
+	for off: float in [0.0, -4.0, 4.0, -8.0, 8.0]:
+		var query := PhysicsRayQueryParameters2D.create(
+			Vector2(x + off, from_y), Vector2(x + off, to_y), 2)
+		query.collide_with_areas = false
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			continue
+		var col: Object = hit.get("collider")
+		# 万一 layer2 上还有别的动态体，继续跳过；只要地形顶面
+		if col is CharacterBody2D:
+			continue
+		return (hit["position"] as Vector2).y
+	return NAN
 
 ## 玩家不能穿过投手：不做接触伤害，身体重叠时把玩家挤回自己这一侧（同孢子菇）
 func _block_player(p: Node2D) -> void:

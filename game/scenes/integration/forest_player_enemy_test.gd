@@ -4,11 +4,6 @@ extends Node2D
 
 const FOREST_SCENE := preload("res://scenes/forest_level/new_forest.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
-const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
-const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
-const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
-const PET_MOSS_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
@@ -18,13 +13,37 @@ const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
 var player: CharacterBody2D
 var pet_player: MossPlayer2
 var integration_camera: Camera2D
-var enemy: SporeEnemy
-var slime: SlimeEnemy
-var pet_moss: PetMossEnemy
-var boar: BoarEnemy
-var vine: VineLobberEnemy
 var drop_spawner: Node2D
 var game_hud: Control
+
+# --- 摄像头竖向：按"地形层次"平缓跟随；斜坡连续起伏忽略；跳跃只吃很小比例 ---
+const CAM_Y_DEADZONE := 28.0        # 站地高度死区：斜坡的连续小起伏(±28px)镜头不动
+const CAM_Y_LAYER_RATE := 2.2       # 跨到新平台层次时的竖向跟随速率（平缓、不突然）
+const CAM_Y_FALL_RATE := 5.0        # 玩家掉到镜头下方时的跟随速率（避免掉出画面）
+const CAM_JUMP_RATIO := 0.25        # 跳跃离地时相机只吃 25% 抬升，镜头基本不跟着蹦
+const CAM_X_DEADZONE := 96.0        # 水平死区：人物在此范围内左右移动，相机不动
+const CAM_X_FOLLOW_RATE := 2.5      # 水平缓随速度（画面只微微移动）
+const CAM_CLEAR_ADVANCE_RATE := 3.4 # 清怪后缓慢前移的速率：只比平时(2.5)快一点，不猛冲
+const CAM_CLEAR_ADVANCE_DISTANCE := 120.0 # 清怪后镜头缓慢前移的有限距离（像素）
+const CAM_SOLO_FREEZE_AFTER_CLEAR := true  # 清掉最后一个敌人后不猛冲，只缓慢前移一段距离
+const COOP_MARGIN := 40.0           # 双人同屏时每个角色距画面边缘的最小留白（两人须同时在画面）
+
+## 相机 y 上限（世界坐标，越小越高）：玩家跳到这个高度后镜头不再向上抬。
+## 【实测记录】关卡最高可站立平台顶面 y=0（x≈4224 宝箱高台），玩家站立中心 y≈-20，
+## 二段跳可达最高中心 y≈-126.6。原取 -20；按需求增大到 40，即"不动高度"再降低一截。
+@export var cam_y_ceiling := 40.0
+
+var _cam_ground_y := 0.0            # 相机跟随的"地面层次基准"（只在真正跨平台层次时更新）
+var _cam_x_locked := false          # 右侧来敌人时锁定相机 x（右边界固定）
+var _cam_lock_x := 0.0              # 锁定的相机中心 x
+var _cam_clear_advance_active := false  # 清怪后的缓慢前移期：玩家静止也会前移一段有限距离
+var _cam_clear_advance_target := 0.0    # 这段缓慢前移的目标相机 x（清怪瞬间位置 + 有限距离）
+
+# --- 清怪闸门：当前波次还有活敌人时，挡住玩家继续向右前进 ---
+const GATE_EDGE_INSET := 16.0       # 闸门放在可视区右缘内缩一点
+var _enemy_spawner: Node            # 关卡 Enemy 节点上的波次刷怪器，闸门据此判断
+var _advance_gate: StaticBody2D
+var _advance_gate_shape: CollisionShape2D
 
 var hp_label: Label
 var player_stamina_label: Label
@@ -41,12 +60,6 @@ var _player_level := 1
 var _player_xp := 0
 var _player_xp_required := 0
 
-# --- 随机补怪：四种小怪（孢子菇/史莱姆/棘背野猪/苔蔓投手）均匀轮流刷，覆盖整张地图的地面段 ---
-const RANDOM_ENEMIES_PER_SEGMENT := 1 # 每个可站立地面段至少尝试生成一只
-const RANDOM_ENEMY_MAX_COUNT := 24
-const RANDOM_ENEMY_MIN_GAP := 220.0
-
-var _random_enemy_serial := 0
 var _ui_layer: CanvasLayer   # 开局展示游戏正式选关界面用的图层
 var _world_started := false  # 点过第一关图标、开始搭测试世界
 
@@ -68,18 +81,25 @@ func _start_test() -> void:
 	_build_background()
 	_build_hud()
 
-	# 使用关卡原场景实例，不对地形节点或碰撞层做运行时修正。
-	add_child(FOREST_SCENE.instantiate())
+	# 关卡原场景实例：Enemy 节点上挂着 enemy_spawner.gd，按波次从屏幕外刷怪；
+	# 本脚本只负责玩家、相机、闸门与 HUD。
+	var forest := FOREST_SCENE.instantiate()
+	add_child(forest)
+	_enemy_spawner = forest.get_node_or_null("Enemy") # 波次刷怪器，闸门据此判断
 
 	drop_spawner = Node2D.new()
 	drop_spawner.name = "TestDropSpawner"
 	drop_spawner.set_script(DROP_SPAWNER_SCRIPT)
+	drop_spawner.add_to_group("drop_spawner") # 供 enemy_spawner.gd 自动连接掉落
 	add_child(drop_spawner)
 
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
 	player.position = Vector2(200.0, 252.0) # 森林测试地面顶面 y=272，玩家碰撞体高40
-	player.collision_mask = 3 # 测试中兼容地图第1、2层地形碰撞
+	# 第1、2 层地形碰撞 + 第8层（清怪闸门专用碰撞层，避免影响敌人/掉落/地面射线）
+	player.collision_mask = 3 | (1 << 7)
+	# 相机由本场景独占驱动（地形1:1跟随/跳跃30%/右边界锁定），禁用 player.gd 的中点抢相机
+	player.set("external_camera_control", true)
 	player.set("visual_scale_multiplier", 1.15) # 测试显示放大15%，不改变碰撞体
 	player.add_to_group("players")
 	player.health_changed.connect(_on_player_health_changed)
@@ -93,234 +113,198 @@ func _start_test() -> void:
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
 
+	# 清怪闸门：画面内还有活敌人时立起一道不可见墙，挡住玩家继续向右。
+	_advance_gate = StaticBody2D.new()
+	_advance_gate.name = "AdvanceGate"
+	_advance_gate.collision_layer = 1 << 7 # 第8层，只有玩家 mask 包含它
+	_advance_gate.collision_mask = 0
+	_advance_gate_shape = CollisionShape2D.new()
+	var gate_shape := RectangleShape2D.new()
+	gate_shape.size = Vector2(40.0, 4000.0) # 足够高，跳不过去
+	_advance_gate_shape.shape = gate_shape
+	_advance_gate.add_child(_advance_gate_shape)
+	add_child(_advance_gate)
+	_advance_gate_shape.disabled = true
+
+	# 相机不再挂在玩家身上（否则会紧贴人物）：本脚本在 _process 里单独驱动。
 	integration_camera = Camera2D.new()
 	integration_camera.name = "IntegrationCamera"
 	integration_camera.position_smoothing_enabled = false
 	integration_camera.offset = Vector2(0.0, -80.0)
 	integration_camera.zoom = Vector2(0.85, 0.85) # 稍微拉远：单屏视野约放大 1.18 倍，人物视觉略小但更易观察走位
-	# limit 限制的是"屏幕边缘"（含 offset 后的屏幕中心被夹在 limit 内圈）。
-	# 实测 level_forest 内容包围盒：x -500~6619、y -311~1163（含贴图），
-	# 视口 640x360（半宽320/半高180），offset 上移 80。
-	# 左/右/下限取内容边界：站在最左（x≈-407）/最右（x≈6550）/最底时人物不再被推出画面，
-	# 地图边缘内容也不再被裁掉；上限保持 -900：顶层平台脚底 y=-560，
-	# 人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
+	# limit 限制的是"屏幕边缘"：左/右/下限取内容边界，站在最左/最右/最底时人物不再被推出画面；
+	# 上限 -900：顶层平台脚底 y=-560，人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
 	integration_camera.limit_left = -500
 	integration_camera.limit_top = -900
 	integration_camera.limit_right = 10000 # 新关卡宽 9600px，右边界放宽让玩家走到最右侧时相机仍能跟随
 	integration_camera.limit_bottom = 1300
-	player.add_child(integration_camera)
+	add_child(integration_camera)
+	integration_camera.global_position = Vector2(player.global_position.x, player.global_position.y)
+	_cam_ground_y = player.global_position.y
 	integration_camera.make_current()
-
-	enemy = SPORE_SCENE.instantiate() as SporeEnemy
-	enemy.name = "SporeEnemy"
-	enemy.position = Vector2(1450.0, 272.0) # F05 地面（x1280~1680），离开局地面 F01 隔了两段
-	enemy.drop_requested.connect(drop_spawner.spawn)
-	add_child(enemy)
-
-	slime = SLIME_SCENE.instantiate() as SlimeEnemy
-	slime.name = "SlimeEnemy"
-	slime.position = Vector2(1800.0, 256.0) # F06 地面（x1680~1920），顶面 y=272
-	slime.drop_requested.connect(drop_spawner.spawn)
-	add_child(slime)
-
-	# 固定放置的苔藓敌人只生成一次；随机刷怪类型中不包含苔藓敌人。
-	pet_moss = PET_MOSS_SCENE.instantiate() as PetMossEnemy
-	pet_moss.name = "PetMossEnemy"
-	pet_moss.position = Vector2(800.0, 256.0) # F02 地面，脚底对齐 y=272
-	pet_moss.drop_requested.connect(drop_spawner.spawn)
-	add_child(pet_moss)
-
-	# 野猪与藤蔓投手也在靠前位置各固定放一只，方便开局直接验收这两种敌人。
-	var boar_x := 1120.0
-	var boar_y := _probe_top_ground_y(boar_x)
-	if not is_nan(boar_y):
-		boar = BOAR_SCENE.instantiate() as BoarEnemy
-		boar.name = "BoarEnemy"
-		boar.position = Vector2(boar_x, boar_y - 24.0) # 野猪碰撞体 48x48，脚底 = 节点 y + 24
-		boar.drop_requested.connect(drop_spawner.spawn)
-		add_child(boar)
-	var vine_x := 2080.0
-	var vine_y := _probe_top_ground_y(vine_x)
-	if not is_nan(vine_y):
-		vine = VINE_SCENE.instantiate() as VineLobberEnemy
-		vine.name = "VineLobberEnemy"
-		vine.position = Vector2(vine_x, vine_y - 24.0) # 投手碰撞体 48x48，脚底 = 节点 y + 24
-		vine.drop_requested.connect(drop_spawner.spawn)
-		add_child(vine)
 
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
 	var level_info: Dictionary = player.call("get_level_info")
 	_on_player_level_changed(int(level_info["level"]), int(level_info["xp"]), int(level_info["required"]))
 	_update_pet_exp_label()
-	# 等关卡碰撞进入物理空间后再按地面段刷怪。
-	await get_tree().physics_frame
-	_spawn_random_enemies()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _world_started:
 		return # 还在选关界面，测试世界尚未生成
 	_update_pet_exp_label()
 	_update_pet_hud()
+	# 先判定画面内是否有敌人（敌人从右缘外走入、进入画面才算），相机据此锁定右边界
+	var enemies_in_view := _count_enemies_in_view()
+	_update_camera(delta, enemies_in_view > 0)
+	_update_advance_gate(enemies_in_view > 0)
 
 
-## 在整张地图的地面段上随机撒怪，四种小怪按 i%4 轮换均匀分布。
-## 新关卡地面由 TileMapLayer（Sprite/Floor、Ground 等）生成，没有旧版的 Floors
-## 分组节点；改为等距竖直射线采样连续可站立地面段，再按段撒怪。
-func _spawn_random_enemies() -> void:
-	const STEP := 80.0
-	const LEFT := 160.0
-	const RIGHT := 9440.0
-	var spans: Array[Dictionary] = []
-	var last_x := NAN
-	var last_y := NAN
-	var sample_x := LEFT
-	while sample_x <= RIGHT:
-		var y := _probe_top_ground_y(sample_x)
-		if not is_nan(y) and (is_nan(last_y) or absf(y - last_y) <= 48.0):
-			if spans.is_empty() or is_nan(last_x):
-				spans.append({"x0": sample_x, "x1": sample_x})
-			else:
-				var seg: Dictionary = spans[spans.size() - 1]
-				seg["x1"] = sample_x
-		elif not is_nan(y):
-			spans.append({"x0": sample_x, "x1": sample_x})
-		last_x = sample_x
-		last_y = y
-		sample_x += STEP
-	# 太短的段（窄平台、断崖边）不放怪
-	var segments: Array[Dictionary] = []
-	for seg in spans:
-		if float(seg["x1"]) - float(seg["x0"]) >= 120.0:
-			segments.append(seg)
-	if segments.is_empty():
+## 画面内存活敌人数：由刷怪器统计（不含高台藤蔓投手）。
+func _count_enemies_in_view() -> int:
+	if _enemy_spawner != null and is_instance_valid(_enemy_spawner) \
+			and _enemy_spawner.has_method("live_enemies_in_view"):
+		return int(_enemy_spawner.call("live_enemies_in_view"))
+	return 0
+
+
+## 相机：
+##  - 竖向：人物站在地面（含上下坡）时 1:1 跟随其 y，坡高度变化多少画面就移动多少，
+##    地面占比不变；只有跳跃离地时才按起跳基准只上移跳跃高度的 30%。
+##  - 水平：死区缓随，画面只微微移动；画面内出现第一个敌人(enemies_in_view)时锁定 x，
+##    右边界固定，直到清空画面内敌人才继续前移。
+func _update_camera(delta: float, enemies_in_view: bool) -> void:
+	if not is_instance_valid(player) or integration_camera == null:
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	# 随机打乱地面段顺序，避免每次测试的敌人分布完全相同。
-	var order: Array[int] = []
-	for i in segments.size():
-		order.append(i)
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap := order[i]
-		order[i] = order[j]
-		order[j] = swap
+	var px := player.global_position.x
+	var py := player.global_position.y
+	var on_floor := player.is_on_floor()
 
-	var placed: Array[Vector2] = []
-	# 固定摆放的怪也算已占用，避免随机补怪和它们叠在一起。
-	if is_instance_valid(enemy):
-		placed.append(enemy.global_position + Vector2(0.0, 32.0))
-	if is_instance_valid(slime):
-		placed.append(slime.global_position + Vector2(0.0, 16.0))
-	if is_instance_valid(pet_moss):
-		placed.append(pet_moss.global_position + Vector2(0.0, 16.0))
-	if is_instance_valid(boar):
-		placed.append(boar.global_position + Vector2(0.0, 24.0))
-	if is_instance_valid(vine):
-		placed.append(vine.global_position + Vector2(0.0, 24.0))
-	var spawn_x := player.global_position.x if is_instance_valid(player) else 0.0
-	# 遍历所有可站立地面段，优先让每段至少有一只；长地面段可再补一只，最多 24 只。
-	# 类型按孢子菇/史莱姆/野猪/投手轮换。苔藓敌人仅由 _start_test() 固定生成一次。
-	var type_cursor := 0
-	var placed_count := 0
-	for si in order:
-		if placed_count >= RANDOM_ENEMY_MAX_COUNT:
-			break
-		var seg: Dictionary = segments[si]
-		var x0: float = float(seg["x0"]) + 40.0
-		var x1: float = float(seg["x1"]) - 40.0
-		if x1 <= x0:
-			continue
-		# 出生点所在地面留作安全区，其余地图区域都参与刷怪。
-		if x0 <= spawn_x and spawn_x <= x1:
-			continue
-		var segment_count := RANDOM_ENEMIES_PER_SEGMENT
-		if x1 - x0 >= 560.0:
-			segment_count += 1
-		for _slot in segment_count:
-			if placed_count >= RANDOM_ENEMY_MAX_COUNT:
-				break
-			var spawned := false
-			for _attempt in 40:
-				var px := rng.randf_range(x0, x1)
-				var ground_y := _probe_top_ground_y(px)
-				if is_nan(ground_y) or _has_enemy_near(placed, px, ground_y):
-					continue
-				_random_enemy_serial += 1
-				var node := _spawn_random_enemy(px, ground_y, type_cursor)
-				var landed := false
-				for _i in 12:
-					await get_tree().physics_frame
-					if not is_instance_valid(node):
-						break
-					if (node as CharacterBody2D).is_on_floor():
-						landed = true
-						break
-				if not landed:
-					if is_instance_valid(node):
-						node.queue_free()
-					continue
-				placed.append(Vector2(px, ground_y))
-				type_cursor += 1
-				placed_count += 1
-				spawned = true
-				break
-			if not spawned:
-				break
+	# --- 竖向：按"地形层次"平缓跟随（不随斜坡/跳跃大幅上下）---
+	# 关键：镜头跟的是"地面层次基准" _cam_ground_y，而不是玩家实时 y。
+	# 只有真正跨平台层次（站地高度差超过死区）才更新基准，斜坡的连续起伏被死区过滤，
+	# 跳上平台落地时基准用慢速趋近，不会"上移一大截"。
+	if on_floor:
+		var dy := py - _cam_ground_y
+		if absf(dy) > CAM_Y_DEADZONE:
+			# 真正跨了一个平台层次：把基准往玩家方向推一个死区量，剩余由 lerp 平缓补上
+			_cam_ground_y = py - signf(dy) * CAM_Y_DEADZONE
+	elif py > _cam_ground_y + CAM_Y_DEADZONE:
+		# 玩家掉到基准下方（走低处/掉落）：基准跟随，避免掉出画面
+		_cam_ground_y = py - CAM_Y_DEADZONE
+	var target_y := _cam_ground_y
+	if not on_floor and py < _cam_ground_y:
+		# 跳跃离地：只在基准上吃很小比例抬升，镜头基本不动
+		target_y = _cam_ground_y + (py - _cam_ground_y) * CAM_JUMP_RATIO
+	# 高度上限：y 越小越高；站上最高平台（-20）后再跳，镜头不再上移
+	if target_y < cam_y_ceiling:
+		target_y = cam_y_ceiling
+
+	# --- 水平：死区缓随 + 双人同屏钳制 + 敌人锁定 + 清怪后缓慢前移 ---
+	var cam_x := integration_camera.global_position.x
+	var partner_x := _partner_x()
+
+	# 锁定/解锁状态切换
+	if enemies_in_view and not _cam_x_locked:
+		_cam_x_locked = true
+		_cam_lock_x = cam_x       # 第一个敌人进入画面的瞬间锁定当前相机位置
+		_cam_clear_advance_active = false
+	elif not enemies_in_view:
+		if _cam_x_locked and CAM_SOLO_FREEZE_AFTER_CLEAR:
+			# 刚清空：不猛冲，只以略快于平时的速度缓慢前移一段有限距离（玩家静止也前移）。
+			_cam_clear_advance_active = true
+			_cam_clear_advance_target = cam_x + CAM_CLEAR_ADVANCE_DISTANCE
+		_cam_x_locked = false
+
+	# 先按玩家位置算基础目标
+	var target_x := cam_x
+	if _cam_x_locked:
+		# 锁定：右边界不前进，但仍允许玩家往回走时相机左移（目标取两者较小值）
+		var wanted := cam_x
+		if px > cam_x + CAM_X_DEADZONE:
+			wanted = px - CAM_X_DEADZONE
+		elif px < cam_x - CAM_X_DEADZONE:
+			wanted = px + CAM_X_DEADZONE
+		target_x = minf(wanted, _cam_lock_x)
+	elif _cam_clear_advance_active:
+		# 清怪收尾：镜头朝"清怪瞬间位置 + 有限距离"缓慢推进，玩家原地不动也会前移一段；
+		# 若玩家往左走远则取消这次前移，回到普通死区跟随。
+		target_x = _cam_clear_advance_target
+		if px < cam_x - CAM_X_DEADZONE:
+			_cam_clear_advance_active = false
+			target_x = px + CAM_X_DEADZONE
+	else:
+		if px > cam_x + CAM_X_DEADZONE:
+			target_x = px - CAM_X_DEADZONE
+		elif px < cam_x - CAM_X_DEADZONE:
+			target_x = px + CAM_X_DEADZONE
+
+	# 双人同屏钳制：玩家1 与宠物须同时在画面内。
+	# 谁先走到画面边缘，镜头就跟到"另一个还勉强在画面里"为止，不再继续前进。
+	if not is_nan(partner_x):
+		var half_w := get_viewport_rect().size.x / integration_camera.zoom.x * 0.5
+		var lo := maxf(px, partner_x) - half_w + COOP_MARGIN   # 右边的人不越过右缘
+		var hi := minf(px, partner_x) + half_w - COOP_MARGIN   # 左边的人不越过左缘
+		if lo <= hi:
+			target_x = clampf(target_x, lo, hi)
+		else:
+			# 两人距离超过单屏：取中点，保证都在画面（player.gd 的距离约束一般不会到这里）
+			target_x = (px + partner_x) * 0.5
+		# 敌人锁定时右边界优先：钳制后不得比锁定位更靠右（画面固定要求优先于双人跟随）
+		if _cam_x_locked:
+			target_x = minf(target_x, _cam_lock_x)
+
+	# 水平速率：清怪后的缓慢前移段只用略快于平时的速率；
+	# 到达前移目标（或被同屏钳制停住）后恢复普通慢随，不会一直快速移动。
+	var x_rate := CAM_X_FOLLOW_RATE
+	if _cam_clear_advance_active:
+		if cam_x >= _cam_clear_advance_target - 0.5 or target_x <= cam_x + 0.5:
+			_cam_clear_advance_active = false
+		else:
+			x_rate = CAM_CLEAR_ADVANCE_RATE
+	var blend_x := 1.0 - exp(-x_rate * delta)
+	# 竖向：跨层次用慢速(平缓不突然)；玩家掉到镜头下方时用较快速率避免掉出画面
+	var y_rate := CAM_Y_FALL_RATE if py > integration_camera.global_position.y + CAM_Y_DEADZONE else CAM_Y_LAYER_RATE
+	var blend_y := 1.0 - exp(-y_rate * delta)
+	var new_pos := Vector2(
+		lerpf(cam_x, target_x, blend_x),
+		lerpf(integration_camera.global_position.y, target_y, blend_y))
+	integration_camera.global_position = new_pos
 
 
-## 长射线找地面：新关卡地面是 TileMapLayer，没有 Floors 分组，刷怪用此探针。
-func _probe_top_ground_y(x: float) -> float:
-	var space := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(x, -600.0), Vector2(x, 900.0), 3)
-	query.collide_with_areas = false
-	if is_instance_valid(player):
-		query.exclude = [player.get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
+## 当前同屏伙伴（宠物）的 x；宠物已孵化取宠物，孵化中取蛋位置，否则 NAN。
+func _partner_x() -> float:
+	if not is_instance_valid(player):
 		return NAN
-	return float(hit["position"].y)
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null:
+		return NAN
+	var pet := manager.get("active_pet") as Node2D
+	if is_instance_valid(pet):
+		return pet.global_position.x
+	if manager.has_method("is_hatching") and bool(manager.call("is_hatching")) \
+			and manager.has_method("hatch_camera_target"):
+		var target: Variant = manager.call("hatch_camera_target")
+		if target is Vector2:
+			return (target as Vector2).x
+	return NAN
 
 
-func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
-	for other in placed:
-		if absf(other.x - x) < RANDOM_ENEMY_MIN_GAP and absf(other.y - y) < 80.0:
-			return true
-	return false
-
-
-
-## 按类型撒怪：0 孢子菇 / 1 史莱姆 / 2 棘背野猪 / 3 苔蔓投手，脚底统一贴合真实地面。
-## 返回生成的节点，供调用方做落地验证。
-func _spawn_random_enemy(x: float, ground_y: float, type_index: int) -> Node2D:
-	var enemy_node: Node2D
-	match type_index % 4:
-		0:
-			var spore := SPORE_SCENE.instantiate() as SporeEnemy
-			spore.name = "RandomSpore_%02d" % _random_enemy_serial
-			spore.position = Vector2(x, ground_y - 34.0) # 孢子菇碰撞体 64x64，脚底 = 节点 y + 32
-			enemy_node = spore
-		1:
-			var slime_enemy := SLIME_SCENE.instantiate() as SlimeEnemy
-			slime_enemy.name = "RandomSlime_%02d" % _random_enemy_serial
-			slime_enemy.position = Vector2(x, ground_y - 18.0) # 史莱姆碰撞体 32x32，脚底 = 节点 y + 16
-			enemy_node = slime_enemy
-		2:
-			var boar := BOAR_SCENE.instantiate() as BoarEnemy
-			boar.name = "RandomBoar_%02d" % _random_enemy_serial
-			boar.position = Vector2(x, ground_y - 24.0) # 野猪碰撞体 48x48，脚底 = 节点 y + 24
-			enemy_node = boar
-		_:
-			var vine := VINE_SCENE.instantiate() as VineLobberEnemy
-			vine.name = "RandomVine_%02d" % _random_enemy_serial
-			vine.position = Vector2(x, ground_y - 24.0) # 投手碰撞体 48x48，脚底 = 节点 y + 24
-			enemy_node = vine
-	enemy_node.connect("drop_requested", drop_spawner.spawn)
-	add_child(enemy_node)
-	return enemy_node
+## 清怪闸门：画面内出现敌人时把不可见墙立在可视区右缘，
+## 玩家被挡住无法越过右边界；画面内敌人清空后放行。敌人从屏外走来会穿过墙（墙只挡玩家）。
+func _update_advance_gate(enemies_in_view: bool) -> void:
+	if _advance_gate == null or _advance_gate_shape == null or integration_camera == null:
+		return
+	if not is_instance_valid(player) or not enemies_in_view:
+		_advance_gate_shape.disabled = true
+		return
+	# 立在可视区右缘（内缩一点），把人物挡在当前画面内。
+	var view_size := get_viewport_rect().size / integration_camera.zoom
+	var center := integration_camera.global_position + integration_camera.offset
+	var right_edge := center.x + view_size.x * 0.5
+	_advance_gate.global_position = Vector2(right_edge - GATE_EDGE_INSET, center.y)
+	_advance_gate_shape.disabled = false
 
 
 ## 测试场景背景：Background_0 做一层远景视差，人物移动时只轻微位移，不会像静态贴图一样死板。
@@ -488,18 +472,20 @@ func _restart_test() -> void:
 		child.queue_free()
 	_ui_layer = null
 	_world_started = false
-	_random_enemy_serial = 0
 	_player_level = 1
 	_player_xp = 0
 	_player_xp_required = 0
+	_cam_ground_y = 0.0
+	_cam_x_locked = false
+	_cam_lock_x = 0.0
+	_cam_clear_advance_active = false
+	_cam_clear_advance_target = 0.0
+	_enemy_spawner = null
+	_advance_gate = null
+	_advance_gate_shape = null
 	player = null
 	pet_player = null
 	integration_camera = null
-	enemy = null
-	slime = null
-	pet_moss = null
-	boar = null
-	vine = null
 	drop_spawner = null
 	game_hud = null
 	call_deferred("_start_test")

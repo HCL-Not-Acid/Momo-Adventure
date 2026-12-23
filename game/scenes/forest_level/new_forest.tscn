@@ -80,25 +80,16 @@ const DIALOGUE_TEXT := '嘿，巡路员！出发前先掌握本领：\\nA/D 行�
 
 var _open := false
 var _ui: Control
-var _timer_done := false
 
 func _ready() -> void:
 	_ui = $DialogueLayer/DialogueUI
 	_ui.hide()
 	($DialogueLayer/DialogueUI/Panel/Body as Label).text = DIALOGUE_TEXT
-	($Trigger as Area2D).body_entered.connect(_on_body_entered)
 	var close_btn := _ui.get_node_or_null('Panel/CloseButton') as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
-	# 进入关卡 2 秒后再弹教程，不依赖玩家走到路牌。
-	await get_tree().create_timer(2.0).timeout
-	_timer_done = true
-	show_dialogue()
-
-func _on_body_entered(body: Node2D) -> void:
-	if not _timer_done or _open or not body.is_in_group('players'):
-		return
-	show_dialogue()
+	# 一打开场景就立即显示手记，不等玩家走到路牌、不延时。
+	call_deferred('show_dialogue')
 
 func show_dialogue() -> void:
 	if _open:
@@ -114,18 +105,16 @@ func close() -> void:
 	_ui.hide()
 	get_tree().paused = false
 
-func _physics_process(_delta: float) -> void:
-	if not _open:
-		return
-	for action in ['move_left', 'move_right', 'climb_up', 'climb_down']:
-		if Input.get_action_strength(action) > 0.1:
-			close()
-			return
-
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
-	if event.is_action_pressed('interact') or event.is_action_pressed('jump') or event.is_action_pressed('attack') or event.is_action_pressed('pause') or event.is_action_pressed('move_left') or event.is_action_pressed('move_right'):
+	# 只有 E（interact）、空格（jump）或鼠标点击才关闭这段文字。
+	var is_key: bool = event is InputEventKey and event.pressed and not event.echo
+	if is_key and (event.is_action_pressed('interact') or event.is_action_pressed('jump')):
+		get_viewport().set_input_as_handled()
+		close()
+		return
+	if event is InputEventMouseButton and event.pressed:
 		get_viewport().set_input_as_handled()
 		close()
 
@@ -350,11 +339,18 @@ color = Color(0.02, 0.03, 0.02, 0.5)
 
 [node name="Panel" type="TextureRect" parent="Signs/S01/DialogueLayer/DialogueUI" unique_id=623259011]
 texture_filter = 1
-layout_mode = 0
-offset_left = 128.0
-offset_top = 80.0
-offset_right = 520.0
-offset_bottom = 276.0
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -196.0
+offset_top = -98.0
+offset_right = 196.0
+offset_bottom = 98.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("12_go3ga")
 expand_mode = 1

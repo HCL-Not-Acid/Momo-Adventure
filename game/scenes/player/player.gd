@@ -170,6 +170,9 @@ var dash_end_lag_remaining := 0.0
 var dash_direction := 1
 var dead := false
 var _coop_camera_offset_y := NAN
+## 由外部场景独占相机驱动时设为 true：本脚本不再抢相机（玩家1/2 距离约束仍生效）。
+## 集成测试场景 forest_player_enemy_test 会开启它，用自己的相机逻辑（地形1:1跟随/跳跃30%）。
+@export var external_camera_control := false
 
 
 func _ready() -> void:
@@ -493,6 +496,8 @@ func _spawn_giant_stomp() -> void:
 
 
 func _update_coop_camera(delta: float) -> void:
+	if external_camera_control:
+		return # 外部场景独占相机驱动，避免两套逻辑拉扯同一台相机
 	if not is_instance_valid(pet_manager):
 		return
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
@@ -805,14 +810,28 @@ func _update_attack() -> void:
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(global_position, target.global_position)
-	query.collision_mask = collision_mask
-	query.collide_with_areas = false
-	query.exclude = [get_rid()]
+	# 只用一条"身体中心→目标中心"的射线会被斜坡↔顶部交界的凸角误判成遮挡：
+	# 孢子菇站在坡顶转角时，地面凸起的那一小块正好卡在两人身体中心连线上，
+	# 明明近在咫尺却判成"被墙挡住"，打不到它。
+	# 改成在身体上半部打一束平行射线（中心 + 略高 + 再高），只要有一条通就放行；
+	# 真正被墙/平台挡住时三条都会被挡，防穿墙判定仍然成立。
+	var space := get_world_2d().direct_space_state
+	var base_from := global_position
+	var base_to := target.global_position
 	var controlled_pet := pet_manager.get("active_pet") as PhysicsBody2D
+	var excl: Array[RID] = [get_rid()]
 	if is_instance_valid(controlled_pet):
-		query.exclude.append(controlled_pet.get_rid())
-	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+		excl.append(controlled_pet.get_rid())
+	# 从胸口往上采样；抬高量受脚底高度限制，别把射线整体顶到敌人头顶上方
+	for lift: float in [0.0, 8.0, 15.0]:
+		var query := PhysicsRayQueryParameters2D.create(
+			base_from + Vector2(0.0, -lift), base_to + Vector2(0.0, -lift))
+		query.collision_mask = collision_mask
+		query.collide_with_areas = false
+		query.exclude = excl
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func _is_defeated(target: Node) -> bool:

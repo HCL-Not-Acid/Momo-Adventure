@@ -78,14 +78,22 @@ func _ground_below(from: Vector2, to: Vector2) -> Dictionary:
 	var hit := space.intersect_ray(query)
 	return hit
 
-## 落地：在实际落点（可能是中途压到的第一条地面）生成毒苔圈，自己消失
+## 落地：在实际落点生成毒苔圈，自己消失。
+## 兜底：从落点正上方向下打一条地形射线，把毒苔圈吸附到真实地面顶面——
+## 这样即便弹道/落点计算有偏差（例如目标是跳跃中的苔藓团子），毒圈也绝不会停在半空。
 func _land() -> void:
 	_landed = true
+	var land_pos := global_position
+	# 只从落点略上方往下找，避免把毒圈吸附到头顶上方另一块平台
+	var ground := _ground_below(Vector2(land_pos.x, land_pos.y - 8.0),
+			Vector2(land_pos.x, land_pos.y + 400.0))
+	if not ground.is_empty():
+		land_pos = ground["position"]
 	var zone: Area2D = ZONE_SCENE.instantiate()
 	# 刺猬时间反伤来源接力：投手 → 藤团 → 毒苔圈；投手已销毁则传 null
 	zone.damage_source = damage_source if is_instance_valid(damage_source) else null
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(zone)
-	zone.global_position = global_position
-	print("[藤团] 落地 (%.0f, %.0f)，毒苔圈展开" % [global_position.x, global_position.y])
+	zone.global_position = land_pos
+	print("[藤团] 落地 (%.0f, %.0f)，毒苔圈展开" % [land_pos.x, land_pos.y])
 	queue_free()
