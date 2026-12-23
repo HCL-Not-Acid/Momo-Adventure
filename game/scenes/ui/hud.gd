@@ -104,7 +104,6 @@ void fragment() {
 var player_bars: Dictionary
 var pet_bars: Dictionary
 var _pickup_prompts: Array[Label] = []
-var _prompt_interval := 0.0
 var _player: Node
 var _pet_manager: Node
 var _buff_pet: MossPlayer2
@@ -183,11 +182,10 @@ func _create_pickup_prompts() -> void:
 		_pickup_prompts.append(hint)
 
 
-func _physics_process(delta: float) -> void:
-	_prompt_interval -= delta
-	if _prompt_interval > 0:
-		return
-	_prompt_interval = 0.08
+## 拾取提示锚定在对应掉落物的正下方（物品世界坐标→HUD 局部坐标）。
+## 每帧更新但不取整、不节流；相机移动时文字随物品一起平滑移动，
+## 相对物品始终静止，不会闪烁/突然跳动。
+func _update_pickup_prompts() -> void:
 	var hero := _player as CharacterBody2D
 	var first: Node2D
 	var second: Node2D
@@ -198,21 +196,32 @@ func _physics_process(delta: float) -> void:
 	var pickup_key := Player2Keys.key_text(&"p2_pickup")
 	_place_prompt(_pickup_prompts[0], first, "[E/%s] 拾取" % pickup_key if first == second else "[E] 拾取")
 	_place_prompt(_pickup_prompts[1], second if first != second else null, "[%s] 拾取" % pickup_key)
-	if first and second and first != second and _pickup_prompts[0].get_rect().intersects(_pickup_prompts[1].get_rect()):
-		_pickup_prompts[1].position.y = _pickup_prompts[0].position.y + (20 if _pickup_prompts[0].position.y + 40 < size.y else -20)
 
 
+## 提示锚定到物品正下方；首次出现直接定位，之后每帧跟随（不取整，平滑无闪烁）。
 func _place_prompt(hint: Label, item: Node2D, message: String) -> void:
 	hint.visible = item != null
 	if not item:
+		hint.remove_meta("anchor_item")
 		return
-	hint.text = message
-	hint.reset_size()
+	if hint.text != message:
+		hint.text = message
+		hint.reset_size()
 	var point := get_global_transform_with_canvas().affine_inverse() * item.get_global_transform_with_canvas().origin
-	hint.position = Vector2(clampf(point.x - hint.size.x * 0.5, 4, size.x - hint.size.x - 4), clampf(point.y + 23, 4, size.y - hint.size.y - 4)).round()
+	# 物品正下方：水平居中、竖直在物品原点下方一点（掉落物原点在脚底/地面）
+	var target := Vector2(point.x - hint.size.x * 0.5, point.y + 6.0)
+	target.x = clampf(target.x, 4, size.x - hint.size.x - 4)
+	target.y = clampf(target.y, 4, size.y - hint.size.y - 4)
+	# 换了物品或刚出现：直接定位，避免从旧物品位置滑过来造成"突然移动"
+	if not hint.has_meta("anchor_item") or hint.get_meta("anchor_item") != item.get_instance_id():
+		hint.position = target
+		hint.set_meta("anchor_item", item.get_instance_id())
+	else:
+		hint.position = target
 
 
 func _process(delta: float) -> void:
+	_update_pickup_prompts()   # 每帧锚定到物品位置，消除闪烁
 	_energy_flash_left = maxf(0.0, _energy_flash_left - delta)
 	_energy_hint.visible = _energy_flash_left > 0.0 and is_instance_valid(_player) and not bool(_player.get("dead"))
 	_energy_feedback.queue_redraw()
