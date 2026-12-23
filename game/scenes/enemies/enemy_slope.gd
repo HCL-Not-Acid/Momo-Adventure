@@ -69,21 +69,54 @@ static func target_foot_y(target: Node2D) -> float:
 			return target.global_position.y + cs.position.y + s.y * 0.5
 	return target.global_position.y + 20.0
 
-## 本体与目标脚下是否为同一块地面（目标跳起时按"脚下地面"判断，不按空中脚底）
-## 跨平台时返回 false：敌人只巡逻待机，不追击、不进入攻击状态
+## 本体与目标脚下是否为同一块连续可行走地面（目标跳起时按"脚下地面"判断）。
+## 跨平台时返回 false：敌人只巡逻待机（并朝玩家 x 靠拢），不追击、不进入攻击状态。
+##
+## 关键修复：旧版只比"本体脚底地面"与"目标脚底地面"两个点的高度差，坡度每 24px
+## 就会抬高约 24px，相隔几十像素就超过 48px 容差 → 斜坡上被误判成不同平台 →
+## 敌人立刻退出追击、原地来回折返却不攻击。改成沿水平路径密采样：
+## 相邻采样点高差都在容差内（连续坡面/平地）才算同一平面；断崖/下一层平台会因
+## 高差突变或打空而返回 false。
 static func on_same_platform(body: CharacterBody2D, target: Node2D, foot_offset: float,
 		mask: int, tolerance: float = 48.0) -> bool:
 	if target == null:
 		return false
 	var foot := foot_pos(body, foot_offset)
 	var target_y := target_foot_y(target)
-	# 从各自脚底上方一点往下找地面：跳起的目标也能找到其下方平台
-	var g_self := ground_y(body, foot.x, foot.y - 12.0, foot.y + 320.0, mask)
-	var g_target := ground_y(body, target.global_position.x,
-			target_y - 12.0, target_y + 320.0, mask)
-	if is_nan(g_self) or is_nan(g_target):
+	var sx := foot.x
+	var tx := (target as Node2D).global_position.x
+	# 沿路径逐段采样地面：相邻高差都在容差内 = 连续坡面；打空/突变 = 断崖或另一层
+	var prev := ground_y(body, sx, foot.y - 40.0, foot.y + 320.0, mask)
+	if is_nan(prev):
 		return false
-	return absf(g_target - g_self) <= tolerance
+	var steps := clampi(ceili(absf(tx - sx) / 24.0), 1, 48)
+	for i in range(1, steps + 1):
+		var x := lerpf(sx, tx, float(i) / float(steps))
+		var g := ground_y(body, x, prev - 56.0, prev + 80.0, mask)
+		if is_nan(g) or absf(g - prev) > tolerance:
+			return false
+		prev = g
+	# 终点地面与目标脚下地面接近即可（目标跳起时按脚下平台算，不用贴空中脚底）
+	var g_target := ground_y(body, tx, target_y - 12.0, target_y + 320.0, mask)
+	if is_nan(g_target):
+		return false
+	return absf(g_target - prev) <= tolerance * 2.0
+
+## 不同平面时的巡逻方向：玩家在远处就朝其 x 靠拢（在玩家附近来回走），
+## 已进入 near 范围则保持当前方向继续来回，避免原地打转。
+## 只在"朝玩家那侧还有地面"时才改向，否则保留 cur_dir 交给调用方的边缘折返逻辑，
+## 避免每帧和折返逻辑抢方向导致原地抖动。
+static func patrol_dir_toward(body: CharacterBody2D, target: Node2D, cur_dir: float,
+		foot_offset: float, mask: int, probe_dist: float, near: float = 40.0) -> float:
+	if target == null:
+		return cur_dir
+	var dx := (target as Node2D).global_position.x - body.global_position.x
+	if absf(dx) <= near:
+		return cur_dir
+	var want := signf(dx)
+	if want != 0.0 and has_floor_ahead(body, want, probe_dist, foot_offset, mask):
+		return want
+	return cur_dir
 
 ## 无目标/跨平台时的巡逻节奏：走一段、停一段（状态仍是待机/巡逻，不会进攻击态）
 static func patrol_velocity(body: Node2D, delta: float, dir: float, speed: float) -> float:

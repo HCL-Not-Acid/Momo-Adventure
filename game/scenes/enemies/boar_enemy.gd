@@ -142,6 +142,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity.x = 0.0
 		else:
+			## 不在同一平面（玩家在另一层）：朝玩家 x 靠拢，到玩家附近后再来回走，
+			## 而不是在出生点原地打转（需求：一旦出现就追随玩家方向移动）。
+			_patrol_dir = EnemySlope.patrol_dir_toward(
+				self, p, _patrol_dir, FOOT_OFFSET, FLOOR_MASK, EDGE_PROBE_X)
 			## 巡逻：在自己的平台上左右走，到边缘/撞墙折返，不主动跳坑
 			if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
 				_patrol_dir = -_patrol_dir

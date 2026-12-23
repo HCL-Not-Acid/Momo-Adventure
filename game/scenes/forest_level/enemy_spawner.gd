@@ -1,217 +1,272 @@
 extends Node2D
-## 完全复刻 forest_player_enemy_test.gd 的 _spawn_random_enemies 规则：
-##   地面段随机撒怪，四种小怪按 i%4 轮换，射线探地面 + 落地验证 + 去重。
-## 挂载：new_forest.tscn 的 Enemy 节点（本脚本不修改任何现有文件）。
-## 与测试脚本唯一差异：new_forest 没有 Floors 分组，地面段改为从 Sprite 节点下的
-##   TileMapLayer 收集（按行合并连续格子）；其余规则逐行照抄。
+## 第一关稳定刷怪器：启动时扫描全图地形，把"两个斜坡之间的平地平台"作为固定刷怪点。
+## 每段平台刷固定数量敌人，全图均匀分布、数量稳定（不再时多时少）；玩家靠近才激活，
+## 敌人从该段平台内朝玩家走来。藤蔓投手只在平地/高台、每段最多一个、放平台右侧
+## （左侧留作玩家跳上平台的落点），不出现在斜坡。
 
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
 const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
-const BOSS_SCENE := preload("res://scenes/enemies/boss_moss_guardian.tscn")
+const MOSS_PET_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
+const FOX_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
 
-## 轮换顺序与测试脚本一致：0 孢子菇 / 1 史莱姆 / 2 野猪 / 3 投手
-const ENEMY_SCENES := [SPORE_SCENE, SLIME_SCENE, BOAR_SCENE, VINE_SCENE]
+## 出生点相对地面的上抬量（落地后靠重力自然落稳）。
+const FOOT_LIFT := {
+	"spore": 34.0, "slime": 18.0, "boar": 24.0, "vine": 24.0,
+	"moss_pet": 18.0, "fox": 18.0,
+}
 
-const RANDOM_ENEMIES_PER_SEGMENT := 1
-const RANDOM_ENEMY_MAX_COUNT := 24
-const RANDOM_ENEMY_MIN_GAP := 220.0
+const GROUND_MASK := 2           # 只打地形层（layer2），避开玩家(layer1)与左右墙
+const ACTIVATION_DIST := 380.0   # 玩家距平台段多远开始激活
+const SPAWN_GAP := 0.7           # 同段敌人逐个生成的间隔
 
-## 参与地面段收集的 Sprite 节点路径（其下有 Ground/Floor/JumpFloor/bridge 等 TileMapLayer）
-@export var sprite_path: NodePath = ^"Sprite"
-@export var enable_debug_print: bool = true
+## 敌人种类轮换：全程不自动刷苔藓团子，苔藓团子只在开头第一段固定生成 1 只（见 _build_spawn_list）。
+## 第一关不出现火狐(fox)：轮换里不含 fox，_scene_for 仍保留 fox 供其它关卡调用。
+const ENEMY_CYCLE := ["slime", "slime", "spore", "boar", "slime", "spore", "slime", "boar", "slime", "spore"]
 
-var _random_enemy_serial := 0
+## 主地面/桥面平台段 [x0, x1, 地面顶面y]：玩家可走层，刷普通敌人（能朝玩家走来）。
+## 坐标来自关卡 TileMap 碰撞多边形解码，已避开斜坡过渡段。
+const GROUND_SEGMENTS := [
+	[64, 760, 328], [1184, 1440, 328], [1540, 1660, 268],
+	[2260, 2804, 267], [2928, 3066, 264], [3300, 3386, 264],
+	[3748, 3836, 264], [3940, 4060, 204], [4828, 5018, 264],
+	[5348, 5436, 264], [5540, 5692, 204], [6052, 6202, 328],
+	[6498, 6650, 392], [6704, 7188, 363], [7238, 7388, 392],
+	[7492, 7548, 328], [7652, 7786, 264], [8380, 8604, 264],
+	[8708, 8796, 200],
+]
+
+## 高台平台段 [x0, x1, 顶面y]：JumpFloor/Ground 高块，只放藤蔓投手（固定炮台），放平台右侧。
+const HIGH_SEGMENTS := [
+	[772, 890, 256], [996, 1178, 96], [1732, 1914, 224],
+	[1988, 2122, 160], [3076, 3290, 128], [3396, 3562, 32],
+	[3588, 3738, 160], [4100, 4218, 128], [4228, 4394, 0],
+	[5028, 5146, 144], [5156, 5338, 48], [5748, 5914, 0],
+	[5924, 6042, 96], [6212, 6426, 160], [7796, 7930, 96],
+	[7972, 8130, 150], [8146, 8370, 54],
+]
+
+@export var enable_debug_print := true
+@export var enemy_speed_scale := 1.5   # 实例上提高移速，让"从远处走来"不至于太慢
+
+var player: Node2D
+var drop_target: Node = null
+var _segments: Array[Dictionary] = []
+var _serial := 0
+var _any_active := false
 
 
 func _ready() -> void:
-	# 等一帧，让玩家与关卡碰撞进入物理空间后再撒怪（与测试脚本一致）
 	await get_tree().physics_frame
-	_spawn_random_enemies()
+	player = get_tree().get_first_node_in_group("players") as Node2D
+	if drop_target == null:
+		drop_target = _find_drop_target()
+	_scan_platforms()
 
 
-## 在整张地图的地面段上随机撒怪，四种小怪按 i%4 轮换均匀分布。
-func _spawn_random_enemies() -> void:
-	var spans := _collect_ground_spans()
-	if spans.is_empty():
-		push_warning("[EnemySpawner] 未收集到任何地面段，跳过撒怪")
+func _process(delta: float) -> void:
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("players") as Node2D
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	# 随机打乱地面段顺序，避免每次测试的敌人分布完全相同。
-	var order: Array[int] = []
-	for i in spans.size():
-		order.append(i)
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap := order[i]
-		order[i] = order[j]
-		order[j] = swap
+	if drop_target == null:
+		drop_target = _find_drop_target()
+	_update_segments(delta)
 
-	var placed: Array[Vector2] = []
-	var player := get_tree().get_first_node_in_group("players") as Node2D
-	var spawn_x := player.global_position.x if is_instance_valid(player) else 0.0
-	# 遍历所有可站立地面段，优先让每段至少有一只；长地面段可再补一只，最多 24 只。
-	var type_cursor := 0
-	var placed_count := 0
-	for si in order:
-		if placed_count >= RANDOM_ENEMY_MAX_COUNT:
-			break
-		var span: Rect2 = spans[si]
-		# 出生点所在地面留作安全区，其余地图区域都参与刷怪。
-		if span.position.x <= spawn_x and spawn_x <= span.end.x:
+
+## 当前是否有"已激活但未清空"的平台段敌人——闸门据此挡住玩家。
+func is_wave_active() -> bool:
+	return _any_active
+
+
+## 已进入相机视野的存活敌人数（只统计主地面段的阻塞型敌人，不含高台藤蔓投手）。
+## 测试场景据此在"第一个敌人进入画面"时锁定右边界，清空后放行。
+func live_enemies_in_view() -> int:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return 0
+	var view_size := get_viewport_rect().size / cam.zoom
+	var center := cam.global_position + cam.offset
+	var rect := Rect2(center - view_size * 0.5, view_size)
+	var n := 0
+	for seg in _segments:
+		if bool(seg["high"]):
 			continue
-		var segment_count := RANDOM_ENEMIES_PER_SEGMENT
-		if span.size.x >= 560.0:
-			segment_count += 1
-		for _slot in segment_count:
-			if placed_count >= RANDOM_ENEMY_MAX_COUNT:
-				break
-			var spawned := false
-			for _attempt in 40:
-				var x := rng.randf_range(span.position.x + 40.0, span.end.x - 40.0)
-				var ground_y := _probe_ground_y(x, span.position.y)
-				if is_nan(ground_y) or _has_enemy_near(placed, x, ground_y):
-					continue
-				_random_enemy_serial += 1
-				var node := _spawn_random_enemy(x, ground_y, type_cursor)
-				var landed := false
-				for _i in 12:
-					await get_tree().physics_frame
-					if not is_instance_valid(node):
-						break
-					if (node as CharacterBody2D).is_on_floor():
-						landed = true
-						break
-				if not landed:
-					if is_instance_valid(node):
-						node.queue_free()
-					continue
-				placed.append(Vector2(x, ground_y))
-				type_cursor += 1
-				placed_count += 1
-				spawned = true
-				break
-			if not spawned:
-				break
+		for e in (seg["live"] as Array):
+			if is_instance_valid(e) and int(e.get("hp")) > 0 \
+					and rect.has_point((e as Node2D).global_position):
+				n += 1
+	return n
+
+
+## 按预置坐标建立全图平台刷怪点：主地面段刷普通敌人，高台段只放藤蔓投手。
+## 用预置坐标而非运行时射线扫描，避免 TileMap 瓦片缝隙导致主地面被误切碎/漏检。
+func _scan_platforms() -> void:
+	_segments.clear()
+	for gi in GROUND_SEGMENTS.size():
+		var s = GROUND_SEGMENTS[gi]
+		_segments.append({
+			"x0": float(s[0]), "x1": float(s[1]), "y": float(s[2]), "high": false,
+			"ground_idx": gi,
+			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
+		})
+	for s in HIGH_SEGMENTS:
+		_segments.append({
+			"x0": float(s[0]), "x1": float(s[1]), "y": float(s[2]), "high": true,
+			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
+		})
 	if enable_debug_print:
-		print("[EnemySpawner] 撒怪完成：%d 只，地面段 %d 个" % [placed_count, spans.size()])
+		print("[Spawner] 建立 %d 段平台刷怪点（主地面 %d / 高台 %d）" % [
+			_segments.size(), GROUND_SEGMENTS.size(), HIGH_SEGMENTS.size()])
 
 
-func _has_enemy_near(placed: Array[Vector2], x: float, y: float) -> bool:
-	for other in placed:
-		if absf(other.x - x) < RANDOM_ENEMY_MIN_GAP and absf(other.y - y) < 80.0:
-			return true
-	return false
+func _update_segments(delta: float) -> void:
+	var px := player.global_position.x
+	var any_active := false
+	for idx in _segments.size():
+		var seg: Dictionary = _segments[idx]
+		var live: Array = seg["live"]
+		# 清理已死亡/已释放的敌人
+		for k in range(live.size() - 1, -1, -1):
+			var e = live[k]
+			if not is_instance_valid(e) or e.is_queued_for_deletion() or int(e.get("hp")) <= 0:
+				live.remove_at(k)
+		# 玩家靠近平台段时激活一次，生成固定配置的敌人
+		if not bool(seg["activated"]) and px >= float(seg["x0"]) - ACTIVATION_DIST \
+				and px <= float(seg["x1"]) + 120.0:
+			seg["activated"] = true
+			seg["pending"] = _build_spawn_list(seg, px)
+			if enable_debug_print:
+				print("[Spawner] 激活平台段 x=%.0f..%.0f，%d 只敌人" % [
+					seg["x0"], seg["x1"], (seg["pending"] as Array).size()])
+		# 逐个生成（间隔，不一次性出现）
+		var pending: Array = seg["pending"]
+		if not pending.is_empty():
+			seg["spawn_timer"] = float(seg["spawn_timer"]) - delta
+			if float(seg["spawn_timer"]) <= 0.0:
+				var item: Dictionary = pending.pop_front()
+				_spawn_at(str(item["kind"]), float(item["x"]), float(seg["y"]), live)
+				seg["spawn_timer"] = SPAWN_GAP
+		# 该段是否仍阻塞（已激活且还有存活或待生成敌人）
+		if bool(seg["activated"]) and (not live.is_empty() or not (seg["pending"] as Array).is_empty()):
+			any_active = true
+	_any_active = any_active
 
 
-## 地面段收集：从 Sprite 下的 TileMapLayer 读取（new_forest 没有 Floors 分组）。
-## 每个 TileMapLayer 按 tile 行合并连续格子成水平段，段顶 y 取格子顶面。
-## 无碰撞的装饰层（Prop/grass）直接按节点名跳过。
-const SKIP_LAYERS := ["Prop", "grass"]
+## 为某段平台生成固定配置：
+##  - 高台段：只放 1 个藤蔓投手，位于平台右侧（左侧留给玩家跳上来的落点），不在斜坡。
+##  - 主地面段：固定 2~3 只普通敌人，从"画面左/右缘外"生成后走进来，不凭空出现。
+##    左右两侧都会刷怪，左侧概率更高；第一段苔藓团子固定从右侧先头走来。
+func _build_spawn_list(seg: Dictionary, px: float) -> Array:
+	var out: Array = []
+	var x0 := float(seg["x0"])
+	var x1 := float(seg["x1"])
+	if bool(seg["high"]):
+		out.append({"kind": "vine", "x": x1 - 18.0})
+		return out
+	# 主地面段：用段的序号决定敌种轮换，保证全图分布均匀、数量稳定
+	var ground_idx := int(seg.get("ground_idx", 0))
+	var count := 2 + (ground_idx % 2)  # 固定 2 或 3 只，不再时多时少
+	var cam := get_viewport().get_camera_2d()
+	var half_w := 376.0
+	if cam != null:
+		half_w = get_viewport_rect().size.x / cam.zoom.x * 0.5
+	# 入口侧：第一段苔藓团子固定右侧；其余按段序号确定性分配，左侧占多数（约 2/3）。
+	# 用段序号而非随机数，保证全图刷怪次数稳定、不因重开变化。
+	var from_left := ground_idx > 0 and (ground_idx % 3) != 0
+	var edge := -1.0 if from_left else 1.0   # -1 左缘外，+1 右缘外
+	var spawn_base := clampf(px + edge * (half_w + 30.0), x0 + 24.0, x1 - 24.0)
+	for k in count:
+		var sx := spawn_base + edge * float(k) * 30.0
+		if (from_left and sx < x0 + 24.0) or (not from_left and sx > x1 - 24.0):
+			sx = clampf(spawn_base - edge * float(k) * 8.0, x0 + 24.0, x1 - 24.0)
+		var kind: String = ENEMY_CYCLE[ground_idx % ENEMY_CYCLE.size()]
+		if ground_idx >= 2 and k % 2 == 1:  # 中后段穿插第二种敌人，形成混合
+			kind = ENEMY_CYCLE[(ground_idx + 1) % ENEMY_CYCLE.size()]
+		# 最前面（第一段）的第一只固定为苔藓团子，从右侧先头走来
+		if ground_idx == 0 and k == 0:
+			kind = "moss_pet"
+		out.append({"kind": kind, "x": sx})
+	return out
 
-func _collect_ground_spans() -> Array[Rect2]:
-	var spans: Array[Rect2] = []
-	var sprite := get_node_or_null(sprite_path)
-	if sprite == null:
-		push_warning("[EnemySpawner] 找不到 Sprite 节点：%s" % sprite_path)
-		return spans
-	for layer in sprite.get_children():
-		if layer.name in SKIP_LAYERS:
+
+func _spawn_at(kind: String, x: float, hint_y: float, live: Array) -> void:
+	var spot := _find_flat_ground(x, hint_y)
+	if is_nan(spot.x):
+		if enable_debug_print:
+			push_warning("[Spawner] 附近无平地，跳过 kind=%s x=%.0f" % [kind, x])
+		return
+	var node := _scene_for(kind).instantiate() as Node2D
+	if node == null:
+		return
+	_serial += 1
+	node.name = "P%d_%s_%02d" % [_serial, kind, _serial]
+	node.position = Vector2(spot.x, spot.y - float(FOOT_LIFT.get(kind, 24.0)))
+	_boost_speed(node)
+	if node.has_signal("drop_requested") and drop_target != null and is_instance_valid(drop_target):
+		if not node.is_connected("drop_requested", Callable(drop_target, "spawn")):
+			node.connect("drop_requested", Callable(drop_target, "spawn"))
+	add_child(node)
+	# 藤蔓投手在高台、玩家未必打得到，不计入闸门阻塞，避免卡关。
+	if kind != "vine":
+		live.append(node)
+	if enable_debug_print:
+		print("[Spawner] 生成 %s @ (%.0f, %.0f)" % [kind, spot.x, spot.y])
+
+
+func _boost_speed(node: Node) -> void:
+	for prop in ["move_speed", "chase_speed", "patrol_speed"]:
+		var v: Variant = node.get(prop)
+		if v is float or v is int:
+			node.set(prop, float(v) * enemy_speed_scale)
+
+
+## 找平地落点：中心及左右 12px 高差 <=12 才算平地，斜坡/台阶处跳过。
+func _find_flat_ground(x: float, hint_y: float) -> Vector2:
+	for off in [0.0, -16.0, 16.0, -32.0, 32.0]:
+		var cx := x + float(off)
+		var gy := _spawn_ground_y(cx, hint_y)
+		if is_nan(gy):
 			continue
-		var tiles := layer as TileMapLayer
-		if tiles == null or tiles.tile_set == null:
+		var gl := _spawn_ground_y(cx - 12.0, hint_y)
+		var gr := _spawn_ground_y(cx + 12.0, hint_y)
+		if is_nan(gl) or is_nan(gr):
 			continue
-		var tile_w := float(maxi(tiles.tile_set.tile_size.x, 1))
-		var tile_h := float(maxi(tiles.tile_set.tile_size.y, 1))
-		for cell in tiles.get_used_cells():
-			var source_id := tiles.get_cell_source_id(cell)
-			if source_id < 0:
-				continue
-			# 每个 tile 先按单格入段，随后按相邻合并；这里直接用格子顶面
-			var left := tiles.to_global(tiles.map_to_local(cell) + Vector2.LEFT * tile_w * 0.5).x
-			var right := tiles.to_global(tiles.map_to_local(cell) + Vector2.RIGHT * tile_w * 0.5).x
-			var top := tiles.to_global(tiles.map_to_local(cell) + Vector2.UP * tile_h * 0.5).y
-			spans.append(Rect2(left, top, right - left, 1.0))
-	# 合并同高度、水平相邻的单格段，减少段数
-	return _merge_spans(spans)
-
-
-## 把同高度且水平相接的单格矩形合并成长段
-func _merge_spans(cells: Array[Rect2]) -> Array[Rect2]:
-	var sorted := cells.duplicate()
-	sorted.sort_custom(func(a: Rect2, b: Rect2) -> bool:
-		if not is_equal_approx(a.position.y, b.position.y):
-			return a.position.y < b.position.y
-		return a.position.x < b.position.x)
-	var merged: Array[Rect2] = []
-	for cell in sorted:
-		if not merged.is_empty():
-			var last := merged[merged.size() - 1] as Rect2
-			if is_equal_approx(last.position.y, cell.position.y) \
-					and absf(cell.position.x - last.end.x) <= 2.0:
-				last.size.x = cell.end.x - last.position.x
-				merged[merged.size() - 1] = last
-				continue
-		merged.append(cell)
-	# 照抄测试脚本：跳过窄条（墙柱/短段），只保留宽度 >=120 的可站立段
-	var spans: Array[Rect2] = []
-	for rect in merged:
-		if rect.size.x < 120.0:
+		if absf(gr - gl) > 12.0:
 			continue
-		spans.append(rect)
-	return spans
+		return Vector2(cx, gy)
+	return Vector2(NAN, NAN)
 
 
-## 从地面段表面向下打一条射线，返回真实碰撞面高度；没有地形时返回 NAN（照抄测试脚本）。
-func _probe_ground_y(x: float, surface_y: float) -> float:
+func _spawn_ground_y(x: float, hint_y: float) -> float:
 	var space := get_world_2d().direct_space_state
 	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(x, surface_y - 16.0), Vector2(x, surface_y + 240.0), 3)
+		Vector2(x, hint_y - 40.0), Vector2(x, hint_y + 500.0), GROUND_MASK)
 	query.collide_with_areas = false
-	var player := get_tree().get_first_node_in_group("players") as Node2D
-	if is_instance_valid(player):
-		query.exclude = [player.get_rid()]
 	var hit := space.intersect_ray(query)
 	if hit.is_empty():
 		return NAN
-	return float(hit["position"].y)
+	return float((hit["position"] as Vector2).y)
 
 
-## 按类型撒怪：0 孢子菇 / 1 史莱姆 / 2 野猪 / 3 投手，脚底统一贴合真实地面（照抄测试脚本）。
-func _spawn_random_enemy(x: float, ground_y: float, type_index: int) -> Node2D:
-	var enemy_node: Node2D
-	match type_index % 4:
-		0:
-			var spore := SPORE_SCENE.instantiate()
-			spore.name = "RandomSpore_%02d" % _random_enemy_serial
-			spore.position = Vector2(x, ground_y - 34.0)
-			enemy_node = spore
-		1:
-			var slime := SLIME_SCENE.instantiate()
-			slime.name = "RandomSlime_%02d" % _random_enemy_serial
-			slime.position = Vector2(x, ground_y - 18.0)
-			enemy_node = slime
-		2:
-			var boar := BOAR_SCENE.instantiate()
-			boar.name = "RandomBoar_%02d" % _random_enemy_serial
-			boar.position = Vector2(x, ground_y - 24.0)
-			enemy_node = boar
-		_:
-			var vine := VINE_SCENE.instantiate()
-			vine.name = "RandomVine_%02d" % _random_enemy_serial
-			vine.position = Vector2(x, ground_y - 24.0)
-			enemy_node = vine
-	_connect_drop(enemy_node)
-	add_child(enemy_node)
-	return enemy_node
+func _scene_for(kind: String) -> PackedScene:
+	match kind:
+		"spore": return SPORE_SCENE
+		"slime": return SLIME_SCENE
+		"boar": return BOAR_SCENE
+		"vine": return VINE_SCENE
+		"moss_pet": return MOSS_PET_SCENE
+		"fox": return FOX_SCENE
+	return SPORE_SCENE
 
 
-func _connect_drop(enemy: Node2D) -> void:
-	if not enemy.has_signal("drop_requested"):
-		return
-	var spawner := find_child("DropSpawner", true, false)
-	if spawner == null or not spawner.has_method("spawn"):
-		return
-	enemy.connect("drop_requested", Callable(spawner, "spawn"))
+func _find_drop_target() -> Node:
+	var group := get_tree().get_nodes_in_group("drop_spawner")
+	if not group.is_empty():
+		return group[0]
+	var root := get_tree().current_scene
+	if root != null:
+		var n := root.find_child("DropSpawner", true, false)
+		if n != null and n.has_method("spawn"):
+			return n
+	return null
