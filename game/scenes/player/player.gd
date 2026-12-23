@@ -15,7 +15,9 @@ signal vine_passage_requested(player: CharacterBody2D, platform: Node2D, shape_i
 signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
+const CoopMotion := preload("res://scenes/player/coop_motion.gd")
 const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
+const JumpPuff := preload("res://scenes/player/jump_puff.gd")
 const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
@@ -237,6 +239,7 @@ func _physics_process(delta: float) -> void:
 	guard_time_remaining = maxf(0.0, guard_time_remaining - delta)
 	shield_time_remaining = maxf(0.0, shield_time_remaining - delta)
 	_update_shield_visual(delta)
+	whirlwind_guard.modulate.a = lerpf(0.48, 1.0, clampf(guard_time_remaining / 3.0, 0.0, 1.0))
 	if guard_time_remaining <= 0.0:
 		whirlwind_guard.call("set_active", false)
 	_update_giant_visual()
@@ -261,18 +264,6 @@ func _physics_process(delta: float) -> void:
 	if skill_one_active:
 		horizontal = 0.0
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
-	if is_instance_valid(controlled_pet):
-		var view_width := get_viewport_rect().size.x
-		var active_camera := get_viewport().get_camera_2d()
-		if active_camera != null:
-			view_width /= active_camera.zoom.x
-		var max_player_gap := maxf(160.0, view_width - 64.0)
-		if (controlled_pet.global_position.x < global_position.x and horizontal > 0.0
-				and global_position.x + run_speed * delta - controlled_pet.global_position.x > max_player_gap):
-			horizontal = 0.0
-		elif (controlled_pet.global_position.x > global_position.x and horizontal < 0.0
-				and controlled_pet.global_position.x - (global_position.x - run_speed * delta) > max_player_gap):
-			horizontal = 0.0
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
 		body_visual.flip_h = facing < 0
@@ -310,6 +301,8 @@ func _physics_process(delta: float) -> void:
 		if not jump_would_split:
 			velocity.y = next_jump_speed
 			jumps_used += 1
+			if jumps_used == 2:
+				JumpPuff.spawn(self, Vector2.DOWN * BODY_FEET_OFFSET, Color("fff3cf"))
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
@@ -334,6 +327,7 @@ func _physics_process(delta: float) -> void:
 		_stomp_armed = true
 	var falling_before_move := velocity.y > 0.0
 	_update_vine_passage(delta)
+	velocity.x = CoopMotion.limit_x(self, controlled_pet, velocity.x, delta)
 	var normal_snap := floor_snap_length
 	if moving_in_dash and is_on_floor() and velocity.y >= 0.0:
 		floor_snap_length = maxf(normal_snap, dash_snap_length)
@@ -479,6 +473,8 @@ func _update_shield_visual(delta: float) -> void:
 	if shield_time_remaining <= 3.0:
 		opacity *= 0.55 + 0.45 * absf(sin(shield_time_remaining * 10.0))
 	(shield_visual.material as ShaderMaterial).set_shader_parameter("hit_flash", clampf(_shield_flash_remaining / 0.15, 0.0, 1.0))
+	if shield_time_remaining <= 3.0:
+		opacity *= 0.86 + 0.14 * cos(TAU * shield_time_remaining * 2.0)
 	shield_visual.modulate.a = opacity
 
 
@@ -988,6 +984,9 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 			_update_shield_visual(0.0)
 		if hedgehog_time_remaining > 0.0 and is_instance_valid(source) and source != self and not source.is_queued_for_deletion() and source.has_method("take_damage"):
 			source.call("take_damage", amount, global_position, "reflect")
+			PickupFeedback.defense(self, amount)
+		else:
+			PickupFeedback.defense(self, 0)
 		return true
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability

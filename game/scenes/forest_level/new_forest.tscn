@@ -224,13 +224,13 @@ position = Vector2(3184, 120)
 position = Vector2(3664, 152)
 
 [node name="C06" parent="Chests" unique_id=608790311 instance=ExtResource("5_xua56")]
-position = Vector2(4768, 44)
+position = Vector2(4768, 46)
 
 [node name="C07" parent="Chests" unique_id=1477575802 instance=ExtResource("5_xua56")]
-position = Vector2(5104, 136)
+position = Vector2(5104, 140)
 
 [node name="C08" parent="Chests" unique_id=614107248 instance=ExtResource("5_xua56")]
-position = Vector2(8304, 40)
+position = Vector2(8304, 44)
 
 [node name="Enemy" type="Node2D" parent="." unique_id=607583465]
 script = ExtResource("9_ypumc")

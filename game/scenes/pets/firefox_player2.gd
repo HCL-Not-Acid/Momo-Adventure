@@ -151,13 +151,9 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	var start := global_position
 	var step := minf(_dash_left, DASH_SPEED * delta)
-	if is_instance_valid(player):
-		var camera := get_viewport().get_camera_2d()
-		var width := get_viewport_rect().size.x / (camera.zoom.x if camera else 1.0)
-		var gap := (start.x - player.global_position.x) * facing
-		step = clampf(maxf(160.0, width - 64.0) - gap, 0.0, step)
 	velocity.x = facing * step / delta
 	_apply_gravity(delta)
+	velocity.x = CoopMotion.limit_x(self, player, velocity.x, delta)
 	move_and_slide()
 	var distance := (global_position.x - start.x) * facing
 	if is_on_floor() and distance > 0.1:

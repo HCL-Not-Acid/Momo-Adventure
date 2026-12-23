@@ -21,6 +21,7 @@ const HEALTH_IDLE_WAVE := 0.012
 const HEALTH_LIQUID_SHADER := """
 shader_type canvas_item;
 uniform float fill_ratio : hint_range(0.0, 1.0) = 1.0;
+uniform float pulse = 0.0;
 uniform float wave_phase = 0.0;
 uniform float wave_strength = 0.0;
 uniform bool rear_orb = false;
@@ -85,6 +86,7 @@ void fragment() {
 		}
 		COLOR = liquid;
 	}
+	COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.84, 0.55), pulse);
 }
 """
 
@@ -108,6 +110,9 @@ var _buff_pet: MossPlayer2
 var _pet_volley_icon: TextureRect
 var _pet_splash_icon: TextureRect
 var _health_fills: Array[Dictionary] = []
+var _shown_level := 0
+var _level_flash := 0.0
+var _overlap_tags: Array[Label] = []
 var _wave_phase := 0.0
 var _active_buff_order: Array[StringName] = []
 var _liquid_shader := Shader.new()
@@ -127,6 +132,17 @@ func _ready() -> void:
 	pet_bars = _create_pet_status_panel(pet_panel)
 	_add_player_tag(pet_panel, "P2")
 	_create_pickup_prompts()
+	for i in 2:
+		var tag := Label.new()
+		tag.text = "P%d ▾" % (i + 1)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_font_size_override("font_size", 11)
+		tag.add_theme_color_override("font_color", Color("ffe391") if i == 0 else Color("90ff97"))
+		tag.add_theme_color_override("font_outline_color", Color("231529"))
+		tag.add_theme_constant_override("outline_size", 4)
+		tag.hide()
+		add_child(tag)
+		_overlap_tags.append(tag)
 	_pet_volley_icon = _create_pet_buff_icon("VolleyBuff", PET_VOLLEY_ICON)
 	_pet_splash_icon = _create_pet_buff_icon("SplashBuff", PET_SPLASH_ICON)
 	_health_fills = [player_bars["health"], pet_bars["health"]]
@@ -211,6 +227,11 @@ func _process(delta: float) -> void:
 	_energy_feedback.queue_redraw()
 	_update_buff_status()
 	_update_pet_buff_status()
+	_update_overlap_tags()
+	if _level_flash > 0.0:
+		_level_flash = maxf(0.0, _level_flash - delta)
+		var pop := sin(PI * _level_flash / 0.45)
+		player_level_label.scale = Vector2.ONE * (1.0 + 0.20 * pop)
 	_wave_phase += delta * 13.0
 	for health_data in _health_fills:
 		var displayed: float = move_toward(float(health_data["displayed"]), float(health_data["target"]), delta * 0.7)
@@ -357,6 +378,7 @@ func bind_player(player: Node) -> void:
 	_update_player_energy(float(player.get("stamina")), 100.0)
 	if player.has_method("get_level_info"):
 		var info: Dictionary = player.call("get_level_info")
+		_shown_level = int(info["level"])
 		_on_level_changed(int(info["level"]), int(info["xp"]), int(info["required"]))
 	_bind_pet_manager(player)
 	_update_buff_status()
@@ -378,9 +400,7 @@ func _update_buff_status() -> void:
 		if not _active_buff_order.has(effect):
 			_active_buff_order.append(effect)
 		var time_label: Label = icon.get_node("TimeLabel")
-		var countdown := "%ds" % ceili(remaining)
-		if time_label.text != countdown:
-			time_label.text = countdown
+		_style_buff_timer(icon, time_label, remaining)
 
 	var next_position := _buff_row_start
 	for effect in _active_buff_order:
@@ -436,6 +456,10 @@ func _on_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
 
 
 func _on_level_changed(level: int, xp: int, required: int) -> void:
+	if _shown_level > 0 and level > _shown_level:
+		player_level_label.pivot_offset = player_level_label.size * 0.5
+		_level_flash = 0.45
+	_shown_level = level
 	player_level_label.text = "Lv.%d" % level
 	_set_bar(player_bars["exp"], xp, required if required > 0 else 1)
 
@@ -497,9 +521,9 @@ func _update_pet_buff_status() -> void:
 	_pet_volley_icon.position = origin
 	_pet_splash_icon.position = origin + Vector2(18 + BUFF_ICON_GAP, 0) if _pet_volley_icon.visible else origin
 	if _pet_volley_icon.visible:
-		(_pet_volley_icon.get_node("TimeLabel") as Label).text = "%ds" % ceili(_buff_pet.volley_remaining)
+		_style_buff_timer(_pet_volley_icon, _pet_volley_icon.get_node("TimeLabel"), _buff_pet.volley_remaining)
 	if _pet_splash_icon.visible:
-		(_pet_splash_icon.get_node("TimeLabel") as Label).text = "%ds" % ceili(_buff_pet.splash_remaining)
+		_style_buff_timer(_pet_splash_icon, _pet_splash_icon.get_node("TimeLabel"), _buff_pet.splash_remaining)
 
 
 func _update_pet_health(current: int, maximum: int) -> void:
@@ -525,6 +549,53 @@ func _set_health_immediately(health_data: Dictionary, current: float, maximum: f
 func _render_health_fill(health_data: Dictionary, wave_strength: float) -> void:
 	var displayed: float = health_data["displayed"]
 	var health_material := (health_data["node"] as TextureRect).material as ShaderMaterial
+	var ratio: float = health_data["target"]
+	var pulse := 0.0
+	if ratio > 0.0 and ratio <= 0.25:
+		pulse = 0.17 * (1.0 - cos(_wave_phase * 0.5))
+	if health_data["node"] == player_bars["health"]["node"] and _level_flash > 0.0:
+		pulse = maxf(pulse, 0.55 * sin(PI * _level_flash / 0.45))
+	health_material.set_shader_parameter("pulse", pulse)
 	health_material.set_shader_parameter("fill_ratio", displayed)
 	health_material.set_shader_parameter("wave_phase", _wave_phase)
 	health_material.set_shader_parameter("wave_strength", wave_strength)
+
+
+func _style_buff_timer(icon: TextureRect, label: Label, remaining: float) -> void:
+	label.text = "%ds" % ceili(remaining)
+	label.modulate = Color("ffd098") if remaining <= 3.0 else (Color("fff1a5") if remaining <= 5.0 else Color.WHITE)
+	var alpha := 1.0
+	if remaining <= 3.0:
+		alpha = 0.78 + 0.22 * cos(TAU * remaining * 2.0)
+	icon.modulate.a = alpha * clampf(remaining / 0.22, 0.0, 1.0)
+
+
+func _update_overlap_tags() -> void:
+	var hero := _player as Node2D
+	var active := is_instance_valid(hero) and is_instance_valid(_buff_pet)
+	if active:
+		active = not hero.get("dead") and not _buff_pet.dead
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	if active:
+		a = hero.get_global_transform_with_canvas().origin
+		b = _buff_pet.get_global_transform_with_canvas().origin
+		active = absf(a.x - b.x) < 32.0 and absf(a.y - b.y) < 38.0
+	for tag in _overlap_tags:
+		tag.visible = active
+	if not active:
+		return
+	var first_left := a.x <= b.x
+	var side := -1.0 if first_left else 1.0
+	var giant_offset := 45.0 if float(hero.get("giant_time_remaining")) > 0.0 else 0.0
+	var view_size := get_viewport().get_visible_rect().size
+	_place_overlap_tag(_overlap_tags[0], a + Vector2(side * 14.0, -52.0 - giant_offset), view_size)
+	_overlap_tags[1].add_theme_color_override("font_color", Color("ffc083") if _buff_pet is FirefoxPlayer2 else Color("90ff97"))
+	_place_overlap_tag(_overlap_tags[1], b + Vector2(-side * 14.0, -49.0), view_size)
+
+
+func _place_overlap_tag(tag: Label, anchor: Vector2, view_size: Vector2) -> void:
+	tag.position = Vector2(
+		clampf(anchor.x - tag.size.x * 0.5, 3.0, view_size.x - tag.size.x - 3.0),
+		clampf(anchor.y, 3.0, view_size.y - tag.size.y - 3.0)
+	).round()
