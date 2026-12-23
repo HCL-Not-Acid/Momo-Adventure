@@ -3,6 +3,7 @@
 [ext_resource type="TileSet" uid="uid://cm3dk5wgfl8gj" path="res://scenes/winter-level/WinterJump.tres" id="2_ignfr"]
 [ext_resource type="TileSet" uid="uid://djnwwnymji40o" path="res://scenes/winter-level/WinterFloor.tres" id="2_xd0rm"]
 [ext_resource type="TileSet" uid="uid://cbypjir6woray" path="res://scenes/winter-level/WinterPipe.tres" id="3_ignfr"]
+[ext_resource type="Script" uid="uid://ditlu3nqpubac" path="res://scenes/winter-level/winter_enemy_controller.gd" id="4_hf34j"]
 [ext_resource type="PackedScene" uid="uid://c1wnt3rch3st" path="res://scenes/winter-level/chest_normal.tscn" id="4_wntchst"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
@@ -63,11 +64,12 @@ metadata/winter_level_generated = true
 shape = SubResource("RectangleShape2D_gb17")
 
 [node name="Enemies" type="Node2D" parent="." unique_id=556209314]
+script = ExtResource("4_hf34j")
 
 [node name="Group" type="Node2D" parent="Enemies" unique_id=1305748617]
 
 [node name="G01" type="Marker2D" parent="Enemies/Group" unique_id=1735258261]
-position = Vector2(128, 224)
+position = Vector2(96, 224)
 
 [node name="G02" type="Marker2D" parent="Enemies/Group" unique_id=1520298214]
 position = Vector2(624, 208)
@@ -101,6 +103,44 @@ position = Vector2(8112, 64)
 
 [node name="G12" type="Marker2D" parent="Enemies/Group" unique_id=1212961491]
 position = Vector2(8784, 128)
+
+[node name="GroupBorn" type="Node2D" parent="Enemies" unique_id=935810858]
+
+[node name="GB01" type="Marker2D" parent="Enemies/GroupBorn" unique_id=857916145]
+position = Vector2(448, 224)
+
+[node name="GB02" type="Marker2D" parent="Enemies/GroupBorn" unique_id=2137700988]
+position = Vector2(944, 208)
+
+[node name="GB03" type="Marker2D" parent="Enemies/GroupBorn" unique_id=2091742738]
+position = Vector2(1696, 192)
+
+[node name="GB04" type="Marker2D" parent="Enemies/GroupBorn" unique_id=1163182793]
+position = Vector2(2240, 240)
+
+[node name="GB05" type="Marker2D" parent="Enemies/GroupBorn" unique_id=562150012]
+position = Vector2(2688, 224)
+
+[node name="GB06" type="Marker2D" parent="Enemies/GroupBorn" unique_id=578899769]
+position = Vector2(3392, 176)
+
+[node name="GB07" type="Marker2D" parent="Enemies/GroupBorn" unique_id=1847909847]
+position = Vector2(3984, 208)
+
+[node name="GB08" type="Marker2D" parent="Enemies/GroupBorn" unique_id=1416243925]
+position = Vector2(5312, 192)
+
+[node name="GB09" type="Marker2D" parent="Enemies/GroupBorn" unique_id=416646076]
+position = Vector2(5904, 160)
+
+[node name="GB10" type="Marker2D" parent="Enemies/GroupBorn" unique_id=1526320966]
+position = Vector2(7520, 112)
+
+[node name="GB11" type="Marker2D" parent="Enemies/GroupBorn" unique_id=899118446]
+position = Vector2(8432, 64)
+
+[node name="GB12" type="Marker2D" parent="Enemies/GroupBorn" unique_id=617132649]
+position = Vector2(9104, 128)
 
 [node name="Boss" type="Marker2D" parent="Enemies" unique_id=41806489]
 position = Vector2(9472, 176)
