@@ -1,9 +1,10 @@
 extends Node2D
 ## 冬季关卡敌人控制器（挂在 Enemies 节点下；点位坐标全部读场景，脚本不硬编码）。
-## Enemies/Group 是触发并锁屏的点位（Gxx），Enemies/GroupBorn 是每波怪物出生点（GBxx），
-## 两者按编号一一对应：当前 G01=(96,224) 触发 → GB01=(448,224) 出生，其余编号同理。
-## 每波 5~6 只同类怪，20 秒内生成完，每只间隔 >=0.5s；
-## 当前点位所有波次的怪全部被击败前，用隐形墙挡住玩家继续向右探索。
+## Enemies/Group 是触发点位（Gxx），玩家经过即触发一场遭遇战。
+## 触发后：镜头固定在当前位置、左右屏幕边缘各立一道只挡玩家的隐形墙（玩家不能出镜头），
+## 怪物从镜头左或右边缘外走进画面；当前点位所有波次全部击败后撤墙、镜头重新跟随玩家。
+## 每波 5~6 只同类怪，20 秒内生成完，每只间隔 >=0.5s，同屏最多 MAX_ON_SCREEN 只；
+## 地面怪落地时避开跳台，雪鸮照常飞。
 ##
 ## 点位波次分配：
 ## - x < 5120：随机 3 个点位各 2 波，其余各 1 波
@@ -21,23 +22,31 @@ const WAVE_MIN := 5
 const WAVE_MAX := 6
 const WAVE_WINDOW := 20.0     # 每波生成总时长上限（秒）
 const MIN_INTERVAL := 0.5     # 每只怪之间的最小间隔（秒）
+const MAX_ON_SCREEN := 8      # 最大同屏怪数：达到上限先等玩家清怪再继续刷，避免波次堆积
 const EARLY_THRESHOLD_X := 5120.0
-const SPAWN_INSET := 48.0          # 从屏幕右缘往里收，避免刷到墙外/镜头外
+const SPAWN_OFFSCREEN_MARGIN := 48.0 # 在镜头左/右边缘外这么远出生，走进画面
 const SPAWN_JITTER_X := 40.0
 const OWL_FLY_HEIGHT := 80.0
-const WALL_FORWARD_MARGIN := 260.0 # 墙至少放在玩家前方这么远，给刷怪留空间
-const SPAWN_FORWARD_MARGIN := 96.0 # 怪至少生成在玩家前方这么远，避免贴脸
+const WALL_THICKNESS := 16.0
 const SAME_LEVEL_TOLERANCE := 32.0 # 只认玩家当前这一层地面（高台不算）
 const GROUND_PROBE_UP := 80.0
 const GROUND_PROBE_DOWN := 600.0
 
 @export var enable_debug_print: bool = true
+## 固定的相机世界 Y：镜头高度始终保持在这个值，不随人物上下移动（跳上平台也不上移），
+## 让底部 JumpFloor 始终保持在画面同一角度；X 仍正常水平跟随玩家。按试玩手感微调即可。
+@export var camera_lock_y: float = 200.0
 
 var _rng := RandomNumberGenerator.new()
 var _points: Array[Dictionary] = []   # {marker, waves, triggered}
 var _player: Node2D
-var _wall: StaticBody2D
+var _walls: Array[StaticBody2D] = []
 var _saved_player_mask := 0
+var _cam: Camera2D
+var _cam_orig_parent: Node
+var _cam_orig_local_pos := Vector2.ZERO
+var _cam_frozen_pos := Vector2.ZERO
+var _cam_locked := false
 var _locked := false
 var _busy := false
 var _active_enemies: Array[Node2D] = []
@@ -62,6 +71,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("players") as Node2D
+	if _cam_locked:
+		_hold_camera()
+	else:
+		_pin_camera_y()
 	if _player == null or _busy:
 		return
 	for p in _points:
@@ -169,30 +182,32 @@ func _sort_points_by_x(a: Dictionary, b: Dictionary) -> bool:
 	return ma.global_position.x < mb.global_position.x
 
 
-## 一个点位：立墙锁玩家 → 依次刷完所有波 → 等全部怪被击败 → 撤墙解锁
+## 一个点位：固定镜头 + 左右立墙困住玩家 → 依次刷完所有波 → 等全部怪被击败 → 撤墙解锁镜头
 func _run_point(point: Dictionary) -> void:
 	_busy = true
 	_dead_enemy_ids.clear()
-	_lock_player(point)
+	_freeze_camera()
+	_lock_player()
 	var waves := int(point["waves"])
-	var spawn_marker := point["spawn"] as Marker2D
-	for _w in waves:
-		await _spawn_wave(spawn_marker)
+	for w in waves:
+		# 第一波只从镜头右缘出，后续波次左右随机
+		await _spawn_wave(w == 0)
 		if not is_instance_valid(self):
 			return
 	if enable_debug_print:
-		var sp_name: String = String(spawn_marker.name) if is_instance_valid(spawn_marker) else "无"
-		print("[WinterEnemyCtrl] %s 的 %d 波刷完（出生点 %s），等待清怪（存活 %d）" % [
-			(point["marker"] as Marker2D).name, waves, sp_name, _active_enemies.size()])
+		print("[WinterEnemyCtrl] %s 的 %d 波刷完，等待清怪（存活 %d）" % [
+			(point["marker"] as Marker2D).name, waves, _active_enemies.size()])
 	await _wait_all_defeated()
 	if not is_instance_valid(self):
 		return
 	_unlock_player()
+	_release_camera()
 	_busy = false
 
 
-## 一波：5~6 只同类怪，间隔 >=0.5s，总时长 <=20s
-func _spawn_wave(spawn_marker: Marker2D) -> void:
+## 一波：5~6 只同类怪，间隔 >=0.5s，总时长 <=20s，同屏不超过 MAX_ON_SCREEN
+## right_only=true 时本波只从镜头右缘出怪
+func _spawn_wave(right_only: bool) -> void:
 	var count := _rng.randi_range(WAVE_MIN, WAVE_MAX)
 	# 三种怪都参与；只有地面怪在 _find_spawn_position 里额外避开跳台
 	var type_idx: int = _rng.randi_range(0, ENEMY_SCENES.size() - 1)
@@ -201,20 +216,39 @@ func _spawn_wave(spawn_marker: Marker2D) -> void:
 	for i in count:
 		if not is_instance_valid(self):
 			return
-		_spawn_one(type_idx, spawn_marker)
+		# 同屏怪数到达上限时先等玩家清掉几只，再继续刷下一只
+		while _alive_count() >= MAX_ON_SCREEN:
+			if not is_instance_valid(self):
+				return
+			await get_tree().physics_frame
+		_spawn_one(type_idx, right_only)
 		if i < count - 1:
 			await get_tree().create_timer(interval).timeout
 
 
-## 在对应 GBxx 出生点生成一只怪；没有出生点时回退屏幕右侧
-func _spawn_one(type_idx: int, spawn_marker: Marker2D) -> void:
+## 当前仍存活的怪数（_active_enemies 累计本点位所有波次，只在清怪结束后清空）
+func _alive_count() -> int:
+	var n := 0
+	for e in _active_enemies:
+		if not is_instance_valid(e):
+			continue
+		if _dead_enemy_ids.has(e.get_instance_id()):
+			continue
+		if "hp" in e and int(e.get("hp")) <= 0:
+			continue
+		n += 1
+	return n
+
+
+## 从镜头左边或右边边缘外生成一只怪，让它走进画面
+func _spawn_one(type_idx: int, right_only: bool) -> void:
 	var packed := ENEMY_SCENES[type_idx] as PackedScene
 	if packed == null:
 		return
 	var enemy := packed.instantiate() as Node2D
 	if enemy == null:
 		return
-	var spawn_pos := _find_spawn_position(type_idx, enemy, spawn_marker)
+	var spawn_pos := _find_spawn_position(type_idx, enemy, right_only)
 	enemy.position = spawn_pos
 	add_child(enemy)
 	_active_enemies.append(enemy)
@@ -222,70 +256,31 @@ func _spawn_one(type_idx: int, spawn_marker: Marker2D) -> void:
 	if enemy.has_signal("died"):
 		enemy.connect("died", Callable(self, "_on_enemy_died").bind(enemy.get_instance_id()))
 	if enable_debug_print:
-		var sp_name: String = String(spawn_marker.name) if is_instance_valid(spawn_marker) else "屏幕右侧"
-		print("[WinterEnemyCtrl] 生成 %s @ %s（出生点 %s）" % [enemy.name, enemy.position, sp_name])
+		var side: String = "左" if spawn_pos.x < _screen_center_x() else "右"
+		print("[WinterEnemyCtrl] 生成 %s @ %s（镜头%s缘外）" % [enemy.name, enemy.position, side])
 
 
-## 优先用对应 GBxx 出生点；地面怪会避开跳台，雪鸮照常出生
-func _find_spawn_position(type_idx: int, enemy: Node2D, spawn_marker: Marker2D) -> Vector2:
-	if not is_instance_valid(spawn_marker):
-		return _find_screen_right_position(type_idx, enemy)
-	var x := spawn_marker.global_position.x + _rng.randf_range(-SPAWN_JITTER_X, SPAWN_JITTER_X)
-	var marker_y := spawn_marker.global_position.y
+## 镜头左/右边缘外选一侧出生（right_only=true 时只从右缘）；地面怪找玩家同层非跳台地面，雪鸮照常飞
+func _find_spawn_position(type_idx: int, enemy: Node2D, right_only: bool) -> Vector2:
+	var center_x := _screen_center_x()
+	var half_w := _screen_half_width()
+	var from_left: bool = false if right_only else (_rng.randf() < 0.5)
+	var sign: float = -1.0 if from_left else 1.0
+	var edge_x := center_x + sign * (half_w + SPAWN_OFFSCREEN_MARGIN + _rng.randf_range(0.0, SPAWN_JITTER_X))
+	var foot_y := _player_foot_y()
 	if type_idx == OWL_INDEX:
-		# 飞行怪不受地形限制，出生点 y 只作为参考高度
-		var owl_gy := _ray_ground_y(x, marker_y - GROUND_PROBE_UP, marker_y + GROUND_PROBE_DOWN)
-		if is_nan(owl_gy) or absf(owl_gy - marker_y) > GROUND_PROBE_UP:
-			owl_gy = marker_y
-		return _enemy_position(type_idx, enemy, x, owl_gy)
-	# 地面怪：在出生点附近找一个不是跳台的落点
+		# 飞行怪不受地形限制：按玩家脚底上方悬空高度进场
+		return Vector2(edge_x, foot_y - OWL_FLY_HEIGHT)
+	# 地面怪：沿边缘前后找落点，只认玩家当前层、并避开跳台
 	var offsets := [0.0, -SPAWN_JITTER_X, SPAWN_JITTER_X,
 		-(SPAWN_JITTER_X * 2.0), SPAWN_JITTER_X * 2.0]
 	for raw_dx in offsets:
-		var gx := x + float(raw_dx)
-		var hit := _ray_ground_hit(gx, marker_y - GROUND_PROBE_UP, marker_y + GROUND_PROBE_DOWN)
-		var collider: Object = hit.get("collider", null) as Object
-		if hit.is_empty() or _is_jump_platform(collider):
-			continue
-		var gy := float(hit["position"].y)
-		if is_nan(gy) or absf(gy - marker_y) > GROUND_PROBE_UP:
-			continue
-		return _enemy_position(type_idx, enemy, gx, gy)
-	# 兜底：玩家当前地面层；仍避开跳台
-	var fallback_y := _probe_ground_y_at_player_level(x, _player_foot_y())
-	if is_nan(fallback_y):
-		fallback_y = marker_y
-	return _enemy_position(type_idx, enemy, x, fallback_y)
-
-
-## 老兜底：屏幕右侧 + 玩家同层地面 + 墙内侧
-func _find_screen_right_position(type_idx: int, enemy: Node2D) -> Vector2:
-	var foot_y := _player_foot_y()
-	var limit_x := _screen_right_x() - SPAWN_INSET
-	if is_instance_valid(_wall):
-		limit_x = mini(limit_x, _wall.global_position.x - 24.0)
-	var min_x := limit_x
-	if is_instance_valid(_player):
-		min_x = _player.global_position.x + SPAWN_FORWARD_MARGIN
-	var hi := maxf(min_x, limit_x)
-	var jitter := _rng.randf_range(0.0, SPAWN_JITTER_X)
-	var candidates := [
-		limit_x - jitter,
-		limit_x - 40.0 - jitter,
-		limit_x - 80.0 - jitter,
-		min_x + jitter,
-	]
-	for raw_x in candidates:
-		var x := clampf(float(raw_x), min_x, hi)
-		var gy := _probe_ground_y_at_player_level(x, foot_y)
-		if not is_nan(gy) and absf(gy - foot_y) <= SAME_LEVEL_TOLERANCE:
-			return _enemy_position(type_idx, enemy, x, gy)
-	# 兜底：玩家正前方同层；射线也没命中就用玩家脚底高度
-	var fallback_x := maxf(min_x, limit_x)
-	var fallback_y := _probe_ground_y_at_player_level(fallback_x, foot_y)
-	if is_nan(fallback_y):
-		fallback_y = foot_y
-	return _enemy_position(type_idx, enemy, fallback_x, fallback_y)
+		var gx := edge_x + sign * float(raw_dx)
+		var gy := _probe_ground_y_at_player_level(gx, foot_y)
+		if not is_nan(gy):
+			return _enemy_position(type_idx, enemy, gx, gy)
+	# 兜底：玩家脚底高度，位置仍在镜头边缘外
+	return _enemy_position(type_idx, enemy, edge_x, foot_y)
 
 
 func _enemy_position(type_idx: int, enemy: Node2D, x: float, ground_y: float) -> Vector2:
@@ -302,83 +297,130 @@ func _on_enemy_died(_enemy_id: String, _is_boss: bool, instance_id: int) -> void
 
 ## 等当前点位所有波次生成的怪全部被击败
 func _wait_all_defeated() -> void:
-	while true:
-		var remaining := 0
-		for e in _active_enemies:
-			if not is_instance_valid(e):
-				continue
-			if _dead_enemy_ids.has(e.get_instance_id()):
-				continue
-			if "hp" in e and int(e.get("hp")) <= 0:
-				continue
-			remaining += 1
-		if remaining == 0:
-			break
+	while _alive_count() > 0:
 		await get_tree().physics_frame
 	_active_enemies.clear()
 	_dead_enemy_ids.clear()
 
 
-## 隐形墙：由 Group 触发，但必须放在出生点右侧，否则会把怪也挡在玩家对面
-func _lock_player(point: Dictionary) -> void:
+## 固定镜头：记下当前相机和它的原始挂点/局部位置，之后每帧把相机钉在世界坐标原地
+func _freeze_camera() -> void:
+	if _cam_locked:
+		return
+	var cam := get_viewport().get_camera_2d() as Camera2D
+	if cam == null:
+		return
+	_cam = cam
+	_cam_orig_parent = cam.get_parent()
+	_cam_orig_local_pos = cam.position
+	# 只锁 X（跟随玩家前进到的位置），Y 固定为设定的高度，避免跳上平台时镜头上飘
+	_cam_frozen_pos = Vector2(cam.global_position.x, camera_lock_y)
+	_cam_locked = true
+	if enable_debug_print:
+		print("[WinterEnemyCtrl] 固定镜头 @ (%.0f, %.0f)" % [_cam_frozen_pos.x, _cam_frozen_pos.y])
+
+
+## 平时也把相机 Y 钉在固定高度，只让 X 随玩家水平移动（相机是玩家子节点时抵消其 Y 跟随）
+func _pin_camera_y() -> void:
+	var cam := get_viewport().get_camera_2d() as Camera2D
+	if cam == null:
+		return
+	var p := cam.global_position
+	p.y = camera_lock_y
+	cam.global_position = p
+
+
+## 每帧把相机钉在锁定时位置（相机通常是玩家子节点，会跟着玩家动，这里抵消掉）
+func _hold_camera() -> void:
+	if not is_instance_valid(_cam):
+		_cam_locked = false
+		return
+	_cam.global_position = _cam_frozen_pos
+
+
+func _release_camera() -> void:
+	if not _cam_locked:
+		return
+	if is_instance_valid(_cam):
+		if is_instance_valid(_cam_orig_parent) and _cam.get_parent() != _cam_orig_parent:
+			_cam.reparent(_cam_orig_parent, false)
+		_cam.position = _cam_orig_local_pos
+	_cam = null
+	_cam_orig_parent = null
+	_cam_locked = false
+	if enable_debug_print:
+		print("[WinterEnemyCtrl] 解锁镜头，恢复跟随")
+
+
+## 隐形墙：镜头左右边缘各立一道，层 128、mask 0，只挡玩家（敌人层不含 128，可自由进出）
+func _lock_player() -> void:
 	if _locked:
 		return
 	_locked = true
 	if is_instance_valid(_player):
 		_saved_player_mask = _player.collision_mask
 		_player.collision_mask = _saved_player_mask | WALL_LAYER
-	var cam := get_viewport().get_camera_2d()
-	var right_x := _screen_right_x() - 16.0
-	var trigger := point["marker"] as Marker2D
-	if is_instance_valid(trigger):
-		right_x = maxf(right_x, trigger.global_position.x + WALL_FORWARD_MARGIN)
-	var spawn := point["spawn"] as Marker2D
-	if is_instance_valid(spawn):
-		right_x = maxf(right_x, spawn.global_position.x + WALL_FORWARD_MARGIN)
-	if is_instance_valid(_player):
-		# 镜头 zoom 很大时屏幕右缘可能离玩家很近，留够前方空间给刷怪
-		right_x = maxf(right_x, _player.global_position.x + WALL_FORWARD_MARGIN)
-	var cy: float = cam.get_screen_center_position().y if cam != null else (
-		_player.global_position.y if is_instance_valid(_player) else 0.0)
+	var center_x := _screen_center_x()
+	var half_w := _screen_half_width()
+	var cy: float = _screen_center_y()
+	var left_x := center_x - half_w + WALL_THICKNESS * 0.5
+	var right_x := center_x + half_w - WALL_THICKNESS * 0.5
+	_add_wall("EnemyEncounterWallLeft", left_x, cy)
+	_add_wall("EnemyEncounterWallRight", right_x, cy)
+	if enable_debug_print:
+		print("[WinterEnemyCtrl] 立墙 左=%.0f 右=%.0f，玩家 mask=%d" % [
+			left_x, right_x, _player.collision_mask if is_instance_valid(_player) else -1])
+
+
+func _add_wall(wall_name: String, x: float, y: float) -> void:
 	var wall := StaticBody2D.new()
-	wall.name = "EnemyEncounterWall"
+	wall.name = wall_name
 	wall.collision_layer = WALL_LAYER
 	wall.collision_mask = 0
 	var cs := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(16.0, 1600.0)
+	shape.size = Vector2(WALL_THICKNESS, 1600.0)
 	cs.shape = shape
 	wall.add_child(cs)
 	add_child(wall)
-	wall.global_position = Vector2(right_x, cy)
-	_wall = wall
-	if enable_debug_print:
-		var spawn_x: float = spawn.global_position.x if is_instance_valid(spawn) else -1.0
-		print("[WinterEnemyCtrl] 立墙 x=%.0f（出生点 x=%.0f），玩家 mask=%d" % [
-			right_x, spawn_x, _player.collision_mask if is_instance_valid(_player) else -1])
+	wall.global_position = Vector2(x, y)
+	_walls.append(wall)
 
 
 func _unlock_player() -> void:
 	if is_instance_valid(_player):
 		# 清掉墙层，避免上一次锁残留导致解锁后仍被挡
 		_player.collision_mask = _saved_player_mask & ~WALL_LAYER
-	if is_instance_valid(_wall):
-		_wall.queue_free()
-	_wall = null
+	for w in _walls:
+		if is_instance_valid(w):
+			w.queue_free()
+	_walls.clear()
 	_locked = false
 	if enable_debug_print:
 		print("[WinterEnemyCtrl] 清怪完成，撤墙，玩家 mask=%d" % [
 			_player.collision_mask if is_instance_valid(_player) else -1])
 
 
-## 当前屏幕右边缘的世界 x
-func _screen_right_x() -> float:
+## 镜头中心 / 半宽（世界坐标），无相机时以玩家为中心兜底
+func _screen_center_x() -> float:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
-		return (_player.global_position.x + 400.0) if is_instance_valid(_player) else 640.0
-	var center := cam.get_screen_center_position()
-	var half_width := get_viewport_rect().size.x * 0.5 / maxf(cam.zoom.x, 0.01)
-	return center.x + half_width
+		return _player.global_position.x if is_instance_valid(_player) else 320.0
+	return cam.get_screen_center_position().x
+
+
+func _screen_center_y() -> float:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return _player.global_position.y if is_instance_valid(_player) else 180.0
+	return cam.get_screen_center_position().y
+
+
+func _screen_half_width() -> float:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return 400.0
+	return get_viewport_rect().size.x * 0.5 / maxf(cam.zoom.x, 0.01)
 
 
 ## 玩家脚底 y：优先用本体碰撞盒，避免把上方悬挂平台当成“地面”
