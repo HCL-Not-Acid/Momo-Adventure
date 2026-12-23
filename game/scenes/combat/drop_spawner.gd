@@ -33,14 +33,36 @@ const PICKUP_BLINK_AT := 25.0
 # --- 贴地投影（enemy-rules.md §4 / §8.2）---
 # 敌人可能在空中被打死（史莱姆弹跳中、苔藓灵宠滚下平台等），死亡点脚底在半空，
 # 掉落物直接放在那个位置会悬空。这里统一把死亡点竖直向下投影到脚下地面顶边。
-const GROUND_MASK := 3           # 地形 layer 2（兼容 layer 1），与敌人 FLOOR_MASK 一致
+const GROUND_MASK := 3 | (1 << 7) # 地形 layer 1/2 + 第 8 层（见下方藤蔓通行格说明）
 const GROUND_MAX_FALL := 800.0   # 往下找地面的最大距离（与苔蔓投手落点射线同规格）
+# 第 8 层必须一起查：合作藤蔓通行时，玩家1正在攀爬的那几格跳台瓦片会被临时换成
+# “只碰撞第 8 层”的通行格（第 2 层碰撞暂时消失）。射线若只查 1/2 层就会穿过通行格，
+# 把高台上藤蔓投手的掉落物放到高台下方的地面——看起来像掉落物顺着梯子藤蔓滑了下去。
+# 普通跳台瓦片第 0 物理层在运行时同时登记了第 8 层，形状与第 2 层相同，不会改变落点高度。
+
+# --- 水域避让 ---
+# 河流（LakeReserves 下的水面 Sprite2D）画在实心地面层之上，单靠贴地射线会把掉落物
+# 放进水面里。这里按水面 Sprite 的实际世界矩形排除：落点落在水面内时，
+# 从近到远向两侧找最近的实地（通常就是河上方的石桥/堤岸），再重新贴地。
+# 横向外扩量要盖过 ±SCATTER，保证散开后的物品也整个在水面之外。
+const WATER_MARGIN := 26.0
+const WATER_SEARCH_STEP := 8.0
+const WATER_SEARCH_MAX := 720.0
+const WATER_SEARCH_ABOVE := 200.0  # 找实地时从水面顶上方多高处开始向下打射线
+const WATER_BANK_FLAT_TOLERANCE := 4.0 # 左右各探 8px，高差超过它视为斜坡，不选作落点
+const WATER_DEPTH_EXTENT := 1.0e6      # 水域纵向延伸到水下：水面下被遮住的实心层也算水域
 
 # 测试用计数
 var coins: int = 0
 var xp: int = 0
 var potions: int = 0
 var eggs: int = 0
+
+# 水域矩形缓存（按当前场景缓存；水面 Sprite 的世界矩形，横向已外扩 WATER_MARGIN，
+# 纵向从水面顶一直延伸到水下，用来识别“落在水域里/水面下的实心层上”的落点）
+var _water_rects: Array[Rect2] = []
+var _water_scene_id: int = 0
+var _water_scanned: bool = false
 
 ## 贴地补偿微调：可站立地面的可视草丛厚度因关卡而异。
 ## 第一关草丛绘制边缘比碰撞顶面低约 8px，ITEM_LIFT 已按此标定；
@@ -51,8 +73,9 @@ var eggs: int = 0
 
 ## 敌人死亡时由场景连接调用
 func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_boss: bool = false) -> void:
-	# 死亡点贴地投影：敌人在空中死亡时，掉落物也要落到所处地面顶边，不悬空
-	at_pos = _snap_to_ground(at_pos)
+	# 死亡点贴地投影：敌人在空中死亡时，掉落物也要落到所处地面顶边，不悬空；
+	# 落点若在水域里，就近挪到岸上/河面上方的实地，不让掉落物掉进河里。
+	at_pos = _resolve_landing(at_pos)
 	# 灵宠蛋：固定掉 1 个，不读掉落表（pet_moss_enemy.gd 死亡时直接传蛋的物品编号）
 	if drop_table_id in EGG_ITEM_IDS:
 		_spawn_egg(drop_table_id, at_pos)
@@ -98,6 +121,97 @@ func _roll(table: DropTable) -> Array[Dictionary]:
 		out.append({"item_id": e.item_id, "amount": amount})
 	return out
 
+## 贴地投影 + 水域避让：先投影到脚下地面，再保证落点不在河里。
+func _resolve_landing(at_pos: Vector2) -> Vector2:
+	return _avoid_water(_snap_to_ground(at_pos))
+
+## 落点若在水域矩形内，向两侧由近到远找最近的实地（平地、不在水域内），返回新的落点；
+## 找不到时退回原落点（不改变原有行为）。
+func _avoid_water(at_pos: Vector2) -> Vector2:
+	var rects := _get_water_rects()
+	if rects.is_empty() or not _in_water(at_pos, rects):
+		return at_pos
+	var water_top := _water_top_at(at_pos.x, rects)
+	var search_top := minf(at_pos.y, water_top - WATER_SEARCH_ABOVE)
+	var dist := WATER_SEARCH_STEP
+	while dist <= WATER_SEARCH_MAX:
+		for side in [-1.0, 1.0]:
+			var x: float = at_pos.x + side * dist
+			var ground := _bank_ground_y(x, search_top, rects)
+			if not is_nan(ground):
+				return Vector2(x, ground)
+		dist += WATER_SEARCH_STEP
+	return at_pos
+
+## 在水域 x 范围内找一处平地落点：从 search_top 向下打射线，命中后要求左右 8px 高差不超过容差，
+## 并且落点本身不在水域内。找不到返回 NAN。
+func _bank_ground_y(x: float, search_top: float, rects: Array[Rect2]) -> float:
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var params := PhysicsRayQueryParameters2D.create(
+		Vector2(x, search_top), Vector2(x, search_top + GROUND_MAX_FALL), GROUND_MASK)
+	params.exclude = _player_bodies_rid()
+	var hit := space.intersect_ray(params)
+	if hit.is_empty() or not hit.has("position"):
+		return NAN
+	var gy := (hit["position"] as Vector2).y
+	if _in_water(Vector2(x, gy - 1.0), rects):
+		return NAN
+	# 平地校验：左右各 8px 的地面高度与落点相差不超过容差（斜坡/台阶/断崖不选）
+	for off in [-8.0, 8.0]:
+		var side_params := PhysicsRayQueryParameters2D.create(
+			Vector2(x + float(off), gy - 12.0), Vector2(x + float(off), gy + 24.0), GROUND_MASK)
+		side_params.exclude = params.exclude
+		var side_hit := space.intersect_ray(side_params)
+		if side_hit.is_empty() or not side_hit.has("position"):
+			return NAN
+		if absf((side_hit["position"] as Vector2).y - gy) > WATER_BANK_FLAT_TOLERANCE:
+			return NAN
+	return gy
+
+## 收集当前场景的水域矩形：LakeReserves 下所有可见水面 Sprite2D 的实际世界矩形，
+## 横向外扩 WATER_MARGIN（盖过 ±SCATTER），纵向从水面顶一直延伸到水下。
+## LakeReserves 的脚本 river_flow.gd 只改 region_rect 切动画帧，尺寸保持帧大小（110×55）。
+func _get_water_rects() -> Array[Rect2]:
+	var scene: Node = get_tree().current_scene if get_tree().current_scene != null else self
+	var sid := scene.get_instance_id()
+	if sid != _water_scene_id or not _water_scanned:
+		_water_scene_id = sid
+		_water_scanned = true
+		_water_rects = _collect_water_rects(scene)
+	return _water_rects
+
+func _collect_water_rects(scene: Node) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for lake in scene.find_children("LakeReserves*", "", true, false):
+		for node in lake.find_children("*", "Sprite2D", true, false):
+			var sprite := node as Sprite2D
+			if sprite == null or sprite.texture == null or not sprite.visible:
+				continue
+			var size := sprite.region_rect.size if sprite.region_enabled else sprite.texture.get_size()
+			if size.x <= 0.0 or size.y <= 0.0:
+				continue
+			var local := Rect2(-size * 0.5 if sprite.centered else Vector2.ZERO, size)
+			var world: Rect2 = sprite.get_global_transform() * local
+			out.append(Rect2(world.position.x - WATER_MARGIN, world.position.y,
+				world.size.x + WATER_MARGIN * 2.0, WATER_DEPTH_EXTENT))
+	return out
+
+## 某点是否在水域内：x 在水面横向范围内（已含外扩），且 y 不低于水面顶（水面以下都算）。
+func _in_water(point: Vector2, rects: Array[Rect2]) -> bool:
+	for r in rects:
+		if point.x >= r.position.x and point.x <= r.end.x \
+				and point.y >= r.position.y and point.y <= r.position.y + r.size.y:
+			return true
+	return false
+
+## 给定 x 处所在水域的水面顶 y（取覆盖该 x 的水域里最高的水面顶）；不在任何水域 x 范围时返回 INF。
+func _water_top_at(x: float, rects: Array[Rect2]) -> float:
+	var top := INF
+	for r in rects:
+		if x >= r.position.x and x <= r.end.x:
+			top = minf(top, r.position.y)
+	return top
+
 ## 死亡点竖直向下投影到脚下地面顶边：敌人在空中被打死时掉落物不悬空。
 ## 从死亡点上方 4px 起向下打射线（避开死亡点恰好嵌进地面顶面的情况），
 ## 命中地形即取命中点作为新的落点；下方 800px 内没有地形（坑/悬空）则回退原位置。
@@ -127,9 +241,8 @@ func _player_bodies_rid() -> Array[RID]:
 	return out
 
 ## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
+## at_pos 已由 spawn() 做过贴地投影 + 水域避让（灵宠在空中死亡时蛋也落在地面顶边、不落进河里）。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
-	# 同样贴地投影：灵宠（如苔藓灵宠滚动中）在空中死亡，蛋也要落在地面顶边
-	at_pos = _snap_to_ground(at_pos)
 	var p: Area2D = PICKUP_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(p)

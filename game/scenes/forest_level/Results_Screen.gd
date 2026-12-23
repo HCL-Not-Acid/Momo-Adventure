@@ -1,4 +1,4 @@
-extends Node2D
+extends CanvasLayer
 
 ## 通关结算（森林原木 UI 版）：
 ##   第一关（月影墓园）→ res://momo_ui/first.tscn（“下一关” + “返回/退出”）
@@ -19,6 +19,7 @@ var ui: Control
 
 
 func _ready() -> void:
+	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var page_level := _resolve_level()
 	var packed: PackedScene = FINAL_PAGE if page_level >= 2 else FIRST_PAGE

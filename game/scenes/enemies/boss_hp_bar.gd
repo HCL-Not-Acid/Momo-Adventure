@@ -46,6 +46,7 @@ var _holder: Node2D = null                       # 血条容器（二阶段缩�
 var _fill: Sprite2D = null                       # 红色填充层（region 裁切）
 var _fill_mat: ShaderMaterial = null             # 填充重着色材质
 var _name_label: Label = null
+var _phase2_banner: Label = null    # 二阶段提示词（血条上方弹出，带描边/阴影的暖金色字）
 
 var _max_hp := 1
 var _hp := 1
@@ -107,6 +108,7 @@ func _ready() -> void:
 	_fill.material = _fill_mat
 	_holder.add_child(_fill)
 	_update_fill(1.0)
+	_build_phase2_banner()
 
 ## 血量比例 → 填充裁切宽度（原版公式：左边框固定 + 填充段 × 比例，从右往左缩、不变形）
 func _update_fill(frac: float) -> void:
@@ -133,6 +135,43 @@ func _enter_phase2() -> void:
 	# （如无头环境）时找不到 shader_parameter/* 属性而报错；效果完全一致。
 	tw.tween_method(_set_fill_tint, Color.WHITE, COL_FILL_P2, 0.4)
 	tw.tween_method(_set_fill_recolor, 0.0, 1.0, 0.4)
+	_show_phase2_banner()
+
+## 二阶段提示词：血条正上方弹出「第二阶段 · 狂暴」，
+## 用大字号 + 暖金渐变色 + 深色描边 + 投影做出清晰好看的像素风标题感（无外部字体依赖）。
+func _build_phase2_banner() -> void:
+	var banner_w := 240.0
+	_phase2_banner = Label.new()
+	_phase2_banner.name = "Phase2Banner"
+	_phase2_banner.text = "第二阶段 · 狂暴"
+	_phase2_banner.position = Vector2((BAR_W - banner_w) * 0.5, -22.0)
+	_phase2_banner.size = Vector2(banner_w, 24.0)
+	_phase2_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phase2_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_phase2_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 描边 + 投影：在任何背景上都清晰，暖金/炽橙呼应二阶段血条配色
+	_phase2_banner.add_theme_font_size_override("font_size", 16)
+	_phase2_banner.add_theme_color_override("font_color", Color("FFD27F"))
+	_phase2_banner.add_theme_color_override("font_outline_color", Color("2A1106"))
+	_phase2_banner.add_theme_constant_override("outline_size", 4)
+	_phase2_banner.add_theme_constant_override("shadow_offset_x", 1)
+	_phase2_banner.add_theme_constant_override("shadow_offset_y", 2)
+	_phase2_banner.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
+	_phase2_banner.add_theme_constant_override("shadow_outline_size", 2)
+	_phase2_banner.pivot_offset = Vector2(banner_w * 0.5, 12.0)
+	_phase2_banner.modulate.a = 0.0
+	_phase2_banner.scale = Vector2(0.7, 0.7)
+	add_child(_phase2_banner)
+
+## 二阶段触发时弹出提示词：淡入 + 轻微放大回弹后常驻显示
+func _show_phase2_banner() -> void:
+	if _phase2_banner == null:
+		return
+	var tw := _new_tween()
+	tw.tween_property(_phase2_banner, "modulate:a", 1.0, 0.25)
+	tw.parallel().tween_property(_phase2_banner, "scale", Vector2(1.12, 1.12), 0.22) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_phase2_banner, "scale", Vector2(1.0, 1.0), 0.18)
 
 func _set_fill_tint(c: Color) -> void:
 	if _fill_mat != null:

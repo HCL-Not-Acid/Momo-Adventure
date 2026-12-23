@@ -23,7 +23,7 @@ var _boss_spawned := false
 var _boss_defeated := false
 var _boss_trigger_x := 9088.0          # 关卡末端 Boss 触发点（取场景 Enemy/Boss/BossTrigger）
 var _boss_born := Vector2(9904.0, 88.0) # 关卡末端 Boss 出生点（取场景 Enemy/Boss/BossBorn）
-var _results_screen: Node2D = null     # 击败 Boss 后的通关卡片
+var _results_screen: CanvasLayer = null # 击败 Boss 后的通关卡片
 
 # --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
 enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
@@ -134,8 +134,8 @@ func _start_test() -> void:
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
 	player.position = Vector2(200.0, 252.0) # 森林测试地面顶面 y=272，玩家碰撞体高40
-	# 第1、2 层地形碰撞 + 第8层（清怪闸门专用碰撞层，避免影响敌人/掉落/地面射线）
-	player.collision_mask = 3 | (1 << 7)
+	# 第1、2 层地形碰撞 + 第5层（Boss 身体，挡住玩家不让穿过）+ 第8层（清怪闸门专用碰撞层）
+	player.collision_mask = 3 | (1 << 4) | (1 << 7)
 	# 相机由本场景独占驱动（地形1:1跟随/跳跃30%/右边界锁定），禁用 player.gd 的中点抢相机
 	player.set("external_camera_control", true)
 	player.set("visual_scale_multiplier", 1.15) # 测试显示放大15%，不改变碰撞体
@@ -434,7 +434,7 @@ func _show_victory_card() -> void:
 		return
 	if is_instance_valid(_results_screen) or is_instance_valid(failure_screen):
 		return
-	_results_screen = RESULTS_SCREEN_SCENE.instantiate() as Node2D
+	_results_screen = RESULTS_SCREEN_SCENE.instantiate() as CanvasLayer
 	_results_screen.name = "VictoryResults"
 	_results_screen.set("level", 1)
 	add_child(_results_screen)
