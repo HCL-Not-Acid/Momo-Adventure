@@ -186,12 +186,11 @@ const OFFSET_CAST: Array = [2.9, 12.9, 11.9, 8.9, 1.4]
 # 死亡碎裂 7 帧的每帧时长（与 boss_moss_guardian_frames.tres 的 death 动画 speed 对齐）
 const DEATH_FRAME_TIME := 0.14
 
-# --- 头顶血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
-# v2：纯 Control 双 ProgressBar 实现（TrailBar 残影 + FillBar 实血），
-# 不引入任何图片素材；刻度线/50% 亮线/菱形用 _draw()，两阶段与低血表现全部内置。
+# --- 屏幕顶部血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
+# 固定在画面上方正中、名字写在血条左侧；两阶段与二阶段弹窗表现全部内置。
 const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
 
-var _hp_bar = null                               # BossHpBar 实例（血条根 Control）
+var _hp_bar = null                               # BossHpBar 实例（血条根节点）
 
 # --- 出招预警（ground-crack-warn 16 帧地面裂纹动画：砸地单个 + P8 怒吼全场多个）---
 # 原来用 aoe-circle-warn 红色虚线圈，圈正好以 Boss 脚下为圆心、半径 160，
@@ -224,10 +223,9 @@ func _ready() -> void:
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
 	_build_warnings()
-	# 头顶血条 v2（纯 Control：TrailBar/FillBar/刻度线/两阶段表现，见 scenes/enemies/boss_hp_bar.gd）
+	# 屏幕顶部血条（固定在画面上方居中、名字在血条左侧；二阶段缩半变橙并弹出阶段弹窗，见 scenes/enemies/boss_hp_bar.gd）
 	_hp_bar = BOSS_BAR_SCRIPT.new()
-	_hp_bar.show_name = false                    # 第一关 Boss 血条不显示名字（第二关血条仍显示）
-	_hp_bar.position = Vector2(-72.5, -124.0)    # 145 宽居中；BOSS_SCALE=1.5 后头顶升到约 -91，血条底边压在其上方
+	_hp_bar.boss_name_text = "苔林遗迹守卫"
 	add_child(_hp_bar)
 	_hp_bar.update_hp(hp, max_hp)
 	health_changed.connect(_hp_bar.update_hp)
