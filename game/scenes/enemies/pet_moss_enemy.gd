@@ -133,6 +133,9 @@ func _physics_process(delta: float) -> void:
 			velocity.x = _roll_dir * roll_speed
 		_:
 			if state == State.IDLE and not _chasing:
+				# 不在同一平面：朝玩家 x 靠拢，到玩家附近后再来回走，不在出生点原地打转
+				_facing = EnemySlope.patrol_dir_toward(
+					self, p, _facing, FOOT_OFFSET, FLOOR_MASK, 24.0)
 				# 跨平台/无目标：待机间隔走一段、停一段，到边界折返，不进攻击态
 				if not EnemySlope.has_floor_ahead(self, _facing, 24.0, FOOT_OFFSET, FLOOR_MASK) \
 						or (is_on_wall() and signf(get_wall_normal().x) == -_facing):
@@ -140,6 +143,16 @@ func _physics_process(delta: float) -> void:
 					velocity.x = 0.0
 				else:
 					velocity.x = EnemySlope.patrol_velocity(self, delta, _facing, 14.0)
+			elif state == State.IDLE and _chasing and p != null and d > detect_range:
+				# 追击中但还在卷曲攻击距离外：朝玩家慢慢走来（从屏幕外入场，不凭空出现）。
+				# 走到 detect_range 内后再由状态推进切到 WINDUP 卷曲滚动。
+				var dir := 1 if p.global_position.x > global_position.x else -1
+				_facing = dir
+				if not EnemySlope.has_floor_ahead(self, dir, 24.0, FOOT_OFFSET, FLOOR_MASK) \
+						or (is_on_wall() and signf(get_wall_normal().x) == -dir):
+					velocity.x = 0.0
+				else:
+					velocity.x = float(dir) * 30.0
 			else:
 				# WINDUP / SKID / HURT / FACE_WAIT：站定
 				velocity.x = 0.0

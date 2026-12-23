@@ -16,6 +16,9 @@ var _visible := false
 var _column: VBoxContainer
 var _controls: TextureRect
 var _key_button: Button
+var _guide_button: Button
+var _guide: TextureRect
+var _guide_keys: Label
 const KEY_SETTINGS := preload("res://scenes/ui/p2_key_settings.tscn")
 const PANEL_TEXTURE := preload("res://momo_meadow/full/ui/panel.png")
 
@@ -84,6 +87,8 @@ func _build() -> void:
 	column.add_child(_make_button("重新开始", _restart_level))
 	_key_button = _make_button("玩家二键位", _show_controls)
 	column.add_child(_key_button)
+	_guide_button = _make_button("操作说明", _show_guide)
+	column.add_child(_guide_button)
 	column.add_child(_make_button("返回选关", _back_to_select))
 	column.add_child(_make_button("返回主菜单", _back_to_menu))
 
@@ -104,6 +109,59 @@ func _build() -> void:
 	back.size = Vector2(122, 32)
 	back.position = Vector2(129, 145)
 	_controls.hide()
+	_build_guide(box)
+
+
+func _build_guide(box: CenterContainer) -> void:
+	_guide = TextureRect.new()
+	_guide.name = "GuidePanel"
+	_guide.texture = PANEL_TEXTURE
+	_guide.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_guide.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_guide.custom_minimum_size = Vector2(440, 296)
+	box.add_child(_guide)
+	var content := VBoxContainer.new()
+	content.position = Vector2(38, 24)
+	content.size.x = 364
+	content.add_theme_constant_override("separation", 6)
+	_guide.add_child(content)
+
+	var title := _guide_label("操作说明", 18)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(title)
+	content.add_child(_guide_label("玩家一\nA / D 移动　空格 跳跃　W / S 攀爬\nJ 普攻　K 冲刺　E 拾取　1 旋风斩", 13))
+	_guide_keys = _guide_label("", 13)
+	content.add_child(_guide_keys)
+	content.add_child(_guide_label("苔藓按住合作键伸藤，主角按 W / S 攀爬。\n火狐按合作键冲刺，主角踩火尾获得三次焰斩。", 13))
+	var back := _make_button("返回暂停菜单", _hide_guide)
+	back.name = "Back"
+	back.size = Vector2(122, 32)
+	back.position = Vector2(159, 236)
+	_guide.add_child(back)
+	_guide.hide()
+
+
+func _guide_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color("382215"))
+	return label
+
+
+func _show_guide() -> void:
+	_guide_keys.text = "玩家二\n← / → 移动　↑ 跳跃\n%s 拾取　%s 普攻　%s 合作" % [
+		Player2Keys.key_text(&"p2_pickup"), Player2Keys.key_text(&"p2_attack"), Player2Keys.key_text(&"p2_skill")
+	]
+	_column.hide()
+	_guide.show()
+	_guide.get_node("Back").grab_focus()
+
+
+func _hide_guide() -> void:
+	_guide.hide()
+	_column.show()
+	_guide_button.grab_focus()
 
 
 func _show_controls() -> void:
@@ -156,7 +214,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
 	if _visible:
-		if _controls.visible:
+		if _guide.visible:
+			_hide_guide()
+		elif _controls.visible:
 			_hide_controls()
 		else:
 			_resume()
@@ -188,6 +248,7 @@ func _fade_in() -> void:
 
 
 func _resume() -> void:
+	_guide.hide()
 	_controls.hide()
 	_column.show()
 	_visible = false

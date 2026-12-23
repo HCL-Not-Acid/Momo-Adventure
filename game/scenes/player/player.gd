@@ -15,7 +15,9 @@ signal vine_passage_requested(player: CharacterBody2D, platform: Node2D, shape_i
 signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 
 ## 玩家等级与成长（见人物设定表“等级与成长”）
+const CoopMotion := preload("res://scenes/player/coop_motion.gd")
 const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
+const JumpPuff := preload("res://scenes/player/jump_puff.gd")
 const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
@@ -170,6 +172,9 @@ var dash_end_lag_remaining := 0.0
 var dash_direction := 1
 var dead := false
 var _coop_camera_offset_y := NAN
+## 由外部场景独占相机驱动时设为 true：本脚本不再抢相机（玩家1/2 距离约束仍生效）。
+## 集成测试场景 forest_player_enemy_test 会开启它，用自己的相机逻辑（地形1:1跟随/跳跃30%）。
+@export var external_camera_control := false
 
 
 func _ready() -> void:
@@ -234,6 +239,7 @@ func _physics_process(delta: float) -> void:
 	guard_time_remaining = maxf(0.0, guard_time_remaining - delta)
 	shield_time_remaining = maxf(0.0, shield_time_remaining - delta)
 	_update_shield_visual(delta)
+	whirlwind_guard.modulate.a = lerpf(0.48, 1.0, clampf(guard_time_remaining / 3.0, 0.0, 1.0))
 	if guard_time_remaining <= 0.0:
 		whirlwind_guard.call("set_active", false)
 	_update_giant_visual()
@@ -258,18 +264,6 @@ func _physics_process(delta: float) -> void:
 	if skill_one_active:
 		horizontal = 0.0
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
-	if is_instance_valid(controlled_pet):
-		var view_width := get_viewport_rect().size.x
-		var active_camera := get_viewport().get_camera_2d()
-		if active_camera != null:
-			view_width /= active_camera.zoom.x
-		var max_player_gap := maxf(160.0, view_width - 64.0)
-		if (controlled_pet.global_position.x < global_position.x and horizontal > 0.0
-				and global_position.x + run_speed * delta - controlled_pet.global_position.x > max_player_gap):
-			horizontal = 0.0
-		elif (controlled_pet.global_position.x > global_position.x and horizontal < 0.0
-				and controlled_pet.global_position.x - (global_position.x - run_speed * delta) > max_player_gap):
-			horizontal = 0.0
 	if not is_zero_approx(horizontal):
 		facing = 1 if horizontal > 0.0 else -1
 		body_visual.flip_h = facing < 0
@@ -307,6 +301,8 @@ func _physics_process(delta: float) -> void:
 		if not jump_would_split:
 			velocity.y = next_jump_speed
 			jumps_used += 1
+			if jumps_used == 2:
+				JumpPuff.spawn(self, Vector2.DOWN * BODY_FEET_OFFSET, Color("fff3cf"))
 
 	if Input.is_action_just_pressed("interact"):
 		_try_pickup_nearby()
@@ -331,6 +327,7 @@ func _physics_process(delta: float) -> void:
 		_stomp_armed = true
 	var falling_before_move := velocity.y > 0.0
 	_update_vine_passage(delta)
+	velocity.x = CoopMotion.limit_x(self, controlled_pet, velocity.x, delta)
 	var normal_snap := floor_snap_length
 	if moving_in_dash and is_on_floor() and velocity.y >= 0.0:
 		floor_snap_length = maxf(normal_snap, dash_snap_length)
@@ -476,6 +473,8 @@ func _update_shield_visual(delta: float) -> void:
 	if shield_time_remaining <= 3.0:
 		opacity *= 0.55 + 0.45 * absf(sin(shield_time_remaining * 10.0))
 	(shield_visual.material as ShaderMaterial).set_shader_parameter("hit_flash", clampf(_shield_flash_remaining / 0.15, 0.0, 1.0))
+	if shield_time_remaining <= 3.0:
+		opacity *= 0.86 + 0.14 * cos(TAU * shield_time_remaining * 2.0)
 	shield_visual.modulate.a = opacity
 
 
@@ -493,6 +492,8 @@ func _spawn_giant_stomp() -> void:
 
 
 func _update_coop_camera(delta: float) -> void:
+	if external_camera_control:
+		return # 外部场景独占相机驱动，避免两套逻辑拉扯同一台相机
 	if not is_instance_valid(pet_manager):
 		return
 	var controlled_pet := pet_manager.get("active_pet") as Node2D
@@ -805,14 +806,28 @@ func _update_attack() -> void:
 
 
 func _is_attack_blocked(target: Node2D) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(global_position, target.global_position)
-	query.collision_mask = collision_mask
-	query.collide_with_areas = false
-	query.exclude = [get_rid()]
+	# 只用一条"身体中心→目标中心"的射线会被斜坡↔顶部交界的凸角误判成遮挡：
+	# 孢子菇站在坡顶转角时，地面凸起的那一小块正好卡在两人身体中心连线上，
+	# 明明近在咫尺却判成"被墙挡住"，打不到它。
+	# 改成在身体上半部打一束平行射线（中心 + 略高 + 再高），只要有一条通就放行；
+	# 真正被墙/平台挡住时三条都会被挡，防穿墙判定仍然成立。
+	var space := get_world_2d().direct_space_state
+	var base_from := global_position
+	var base_to := target.global_position
 	var controlled_pet := pet_manager.get("active_pet") as PhysicsBody2D
+	var excl: Array[RID] = [get_rid()]
 	if is_instance_valid(controlled_pet):
-		query.exclude.append(controlled_pet.get_rid())
-	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+		excl.append(controlled_pet.get_rid())
+	# 从胸口往上采样；抬高量受脚底高度限制，别把射线整体顶到敌人头顶上方
+	for lift: float in [0.0, 8.0, 15.0]:
+		var query := PhysicsRayQueryParameters2D.create(
+			base_from + Vector2(0.0, -lift), base_to + Vector2(0.0, -lift))
+		query.collision_mask = collision_mask
+		query.collide_with_areas = false
+		query.exclude = excl
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func _is_defeated(target: Node) -> bool:
@@ -969,6 +984,9 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 			_update_shield_visual(0.0)
 		if hedgehog_time_remaining > 0.0 and is_instance_valid(source) and source != self and not source.is_queued_for_deletion() and source.has_method("take_damage"):
 			source.call("take_damage", amount, global_position, "reflect")
+			PickupFeedback.defense(self, amount)
+		else:
+			PickupFeedback.defense(self, 0)
 		return true
 	health = maxi(0, health - amount)
 	hurt_invulnerability_remaining = hurt_invulnerability

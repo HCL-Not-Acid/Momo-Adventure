@@ -151,9 +151,9 @@ func _physics_process(delta: float) -> void:
 	var d := INF
 	if p != null:
 		d = global_position.distance_to(p.global_position)
-	# 玩家/灵宠在另一层平台：飞行怪也只巡逻待机，不追不俯冲
-	_chasing = p != null and d <= detect_range \
-			and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK)
+	# 飞行单位不受平台阻隔：只要玩家在仇恨范围内就追击，不因中间隔着平台而停住。
+	# （地面怪才用 on_same_platform 限制跨层追击；雪鸮会飞，平台挡不住它。）
+	_chasing = p != null and d <= detect_range
 	if _chasing:
 		_lost_player_time = 0.0
 	else:
