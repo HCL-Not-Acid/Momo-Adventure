@@ -822,7 +822,9 @@ func _is_attack_blocked(target: Node2D) -> bool:
 	for lift: float in [0.0, 8.0, 15.0]:
 		var query := PhysicsRayQueryParameters2D.create(
 			base_from + Vector2(0.0, -lift), base_to + Vector2(0.0, -lift))
-		query.collision_mask = collision_mask
+		# 只让地形/墙体遮挡攻击：去掉第 8 层（清怪闸门等只用于挡路的隐形墙），
+		# 否则敌人在画面右缘闸门后时挥砍会被闸门判定成"被墙挡住"而打不到（孢子菇常见）。
+		query.collision_mask = collision_mask & ~(1 << 7)
 		query.collide_with_areas = false
 		query.exclude = excl
 		if space.intersect_ray(query).is_empty():

@@ -287,7 +287,8 @@ func _is_attack_blocked(target: Node2D) -> bool:
 	# 地面把同层敌人误判为被遮挡。
 	var ray_origin := global_position + Vector2(0.0, -10.0)
 	var query := PhysicsRayQueryParameters2D.create(ray_origin, target.global_position)
-	query.collision_mask = collision_mask
+	# 去掉第 8 层（清怪闸门等只挡路的隐形墙），避免画面右缘的敌人被误判成被遮挡
+	query.collision_mask = collision_mask & ~(1 << 7)
 	query.collide_with_areas = false
 	query.exclude = [get_rid()]
 	if is_instance_valid(player) and player is PhysicsBody2D:

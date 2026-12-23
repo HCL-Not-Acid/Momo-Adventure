@@ -7,7 +7,7 @@ extends Node2D
 ## 页面按钮走 action_requested(action, level)：next → 进第二关，select → 返回选关，exit → 返回主菜单。
 
 const SELECT_SCENE := "res://scenes/ui/level_select.tscn"
-const LEVEL_SCENE := "res://scenes/level/level_runner.tscn"
+const LEVEL_SCENE := "res://scenes/integration/winter_player_enemy_test.tscn"
 const SAVE_PATH := "user://progress.cfg"
 const FIRST_PAGE := preload("res://momo_ui/first.tscn")
 const FINAL_PAGE := preload("res://momo_ui/final.tscn")

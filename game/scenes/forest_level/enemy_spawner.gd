@@ -1,8 +1,15 @@
 extends Node2D
-## 第一关稳定刷怪器：启动时扫描全图地形，把"两个斜坡之间的平地平台"作为固定刷怪点。
-## 每段平台刷固定数量敌人，全图均匀分布、数量稳定（不再时多时少）；玩家靠近才激活，
-## 敌人从该段平台内朝玩家走来。藤蔓投手只在平地/高台、每段最多一个、放平台右侧
-## （左侧留作玩家跳上平台的落点），不出现在斜坡。
+## 第一关稳定刷怪器：按"战斗房间表"刷怪，配合整合场景的固定机位相机状态机。
+## 每个房间在 ROOMS 中写明固定机位（cam_x / cam_y）、玩家触发横坐标（trigger_x）、
+## 本房间负责的高台段（highs，按概率放藤蔓投手）、普通敌人数量（ground_enemies），
+## 以及左右两侧镜头外刷怪带（spawn_left / spawn_right，可为空表示该侧没有可用实地）。
+## 相机锁定进房后调用 activate_room()：
+##   - 高台藤蔓投手按概率挑选高台（不会每个高台都有），且房间机位保证它们完整在画面内；
+##   - 普通敌人按概率分到左右两侧（左侧概率更高），在镜头视野边缘之外逐个生成，再自己走进画面；
+##   - 同一房间史莱姆左右两侧各 1~2 只（两侧都会出现），总数最多 SLIME_MAX_COUNT(4) 只；
+##   - 野猪只在后段房间出现（前三个房间没有），单房一般 2~3 只、最多 BOAR_MAX_COUNT(4) 只；
+##   - 开局固定生成 1 只苔藓团子（prologue，此时没有其他敌人），玩家孵化出玩家二后才开始房间刷怪；
+##   - 未进入画面（未入画）的敌人不会发起攻击，见 enemy_engagement.gd。
 
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
 const SLIME_SCENE := preload("res://scenes/enemies/slime_enemy.tscn")
@@ -17,27 +24,31 @@ const FOOT_LIFT := {
 	"moss_pet": 18.0, "fox": 18.0,
 }
 
-const GROUND_MASK := 2           # 只打地形层（layer2），避开玩家(layer1)与左右墙
-const ACTIVATION_DIST := 380.0   # 玩家距平台段多远开始激活
-const SPAWN_GAP := 0.7           # 同段敌人逐个生成的间隔
+const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
+const SPAWN_GAP := 0.55             # 同房间普通敌人逐个生成的间隔
+const SPAWN_START_DELAY := 0.2      # 锁房后第一只地面敌人出现前的短暂停顿（藤蔓先就位）
+const SPAWN_SPACING := 26.0         # 同侧普通敌人生成点的理想间距（优先集中在靠画面边缘一侧，减少画外等待）
+const SPAWN_EDGE_CLEAR := 28.0      # 地面敌人生成中心距画面边缘的最小距离（约半个身位，保证初始整个人在画外）
+const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大允许高差，防止落到别的层
 
-## 敌人种类轮换：全程不自动刷苔藓团子，苔藓团子只在开头第一段固定生成 1 只（见 _build_spawn_list）。
-## 第一关不出现火狐(fox)：轮换里不含 fox，_scene_for 仍保留 fox 供其它关卡调用。
-const ENEMY_CYCLE := ["slime", "slime", "spore", "boar", "slime", "spore", "slime", "boar", "slime", "spore"]
+## 左右两侧都有可用刷怪带时，每只普通敌人刷在左侧的概率（左侧略高）。
+const LEFT_SPAWN_CHANCE := 0.65
+## 每个高台生成藤蔓投手的概率；同一房间有多个高台时至少空出一个（不会每个高台都有）。
+const VINE_SPAWN_CHANCE := 0.5
+## 史莱姆按左右两侧分别配置：每个可用侧只出 1~2 只（两侧都会出现），
+## SLIME_TWO_CHANCE 为每侧出 2 只的概率；同一房间史莱姆总数上限 SLIME_MAX_COUNT(4) 只。
+const SLIME_MAX_COUNT := 4
+const SLIME_TWO_CHANCE := 0.5
+## 野猪：只在标注 boar_allowed 的后段房间（第 4 间起）出现；单房一般 2~3 只，最多 BOAR_MAX_COUNT(4) 只。
+const BOAR_MIN_COUNT := 2
+const BOAR_MAX_COUNT := 4
+const BOAR_TWO_CHANCE := 0.45    # 2 只
+const BOAR_THREE_CHANCE := 0.40  # 3 只（其余 15% 为 4 只）
+## 开局苔藓团子固定出生点（第一段草地 G0，顶面 y=328，位于开局画面内）。
+const PROLOGUE_MOSS_X := 500.0
+const PROLOGUE_MOSS_GROUND_Y := 328.0
 
-## 主地面/桥面平台段 [x0, x1, 地面顶面y]：玩家可走层，刷普通敌人（能朝玩家走来）。
-## 坐标来自关卡 TileMap 碰撞多边形解码，已避开斜坡过渡段。
-const GROUND_SEGMENTS := [
-	[64, 760, 328], [1184, 1440, 328], [1540, 1660, 268],
-	[2260, 2804, 267], [2928, 3066, 264], [3300, 3386, 264],
-	[3748, 3836, 264], [3940, 4060, 204], [4828, 5018, 264],
-	[5348, 5436, 264], [5540, 5692, 204], [6052, 6202, 328],
-	[6498, 6650, 392], [6704, 7188, 363], [7238, 7388, 392],
-	[7492, 7548, 328], [7652, 7786, 264], [8380, 8604, 264],
-	[8708, 8796, 200],
-]
-
-## 高台平台段 [x0, x1, 顶面y]：JumpFloor/Ground 高块，只放藤蔓投手（固定炮台），放平台右侧。
+## 高台平台段 [x0, x1, 顶面y]：JumpFloor/Ground 高块，按概率放藤蔓投手（固定炮台），放平台右侧 x1-18。
 const HIGH_SEGMENTS := [
 	[772, 890, 256], [996, 1178, 96], [1732, 1914, 224],
 	[1988, 2122, 160], [3076, 3290, 128], [3396, 3562, 32],
@@ -47,14 +58,85 @@ const HIGH_SEGMENTS := [
 	[7972, 8130, 150], [8146, 8370, 54],
 ]
 
+## 战斗房间表（共 7 间，按玩家前进顺序）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
+##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
+##   y=[cam_y-320.0, cam_y+160.0]。
+## 约束：
+##   1) 房间内所有高台（含按概率可能有藤蔓的）中心距画面左右边缘 ≥ 40px，且在竖向视野内完整露出；
+##   2) spawn_left / spawn_right 是该房间画面外可走进画面的实地刷怪带 [x_min, x_max, 参考地面y]，
+##      为空表示该侧没有可用的画外实地；都可用时按 LEFT_SPAWN_CHANCE 优先左侧；
+##   3) trigger_x：玩家1越过此横坐标、且两人都进入房间安全区时，相机开始进房滑行；
+##   4) cam_y 已按"可见地面人物脚底留白 + 最高藤蔓投手顶部留白"逐房核算。
+## 备查（地形扫描）：G0[64..760,328] G1[1200..1440,328] G2[1548..1650,264] G3[2272..2800,264]
+##   G4[2976..3056,264] G5[3312..3376,264] G6[3760..3840,264] G7[3952..4048,200]
+##   G8[4832..5010,264] G9[5360..5436,264] G10[5560..5650,200] G11[6064..6192,328]
+##   G12[6512..6640,392] G13[6720..7184,360] G14[7248..7392,392] G15[7504..7548,328]
+##   G16[7664..7776,264] G17[8384..8608,264] 台阶平台[4656..4816,54]。
+const ROOMS := [
+	{
+		# 开局草地 + H0/H1 双高台；左侧画外 G0 向右走入，右侧画外 G2 向左经斜坡走进画面。
+		# 第一间房只出史莱姆（ground_enemies 为史莱姆上限，实际 2~4 只按左右各 1~2 配）。
+		"name": "R01_start_meadow",
+		"cam_x": 1000.0, "cam_y": 280.0, "trigger_x": 690.0,
+		"highs": [0, 1], "ground_enemies": 4, "only_slimes": true,
+		"spawn_left": [64.0, 540.0, 328.0], "spawn_right": [1548.0, 1660.0, 264.0],
+	},
+	{
+		# 阶梯高台 H2/H3；左侧画外 G1 向右下斜坡到画面内 G2，右侧画外 G3 向左走入画面。
+		"name": "R02_vine_steps",
+		"cam_x": 1950.0, "cam_y": 250.0, "trigger_x": 1610.0,
+		"highs": [2, 3], "ground_enemies": 4,
+		"spawn_left": [1200.0, 1436.0, 328.0], "spawn_right": [2408.0, 2796.0, 264.0],
+	},
+	{
+		# 三连高台 H4/H5/H6 + G4/G5/G6；左侧画外 G3 经凹地走上 G4，右侧画外 G7 经斜坡上到 G6。
+		"name": "R03_high_road",
+		"cam_x": 3410.0, "cam_y": 200.0, "trigger_x": 3048.0,
+		"highs": [4, 5, 6], "ground_enemies": 7,
+		"spawn_left": [2500.0, 2790.0, 264.0], "spawn_right": [3968.0, 4040.0, 200.0],
+	},
+	{
+		# 高空平台 H7/H8 + G7 与台阶平台；左侧画外 G6 经斜坡下到 G7，
+		# 右侧画外台阶平台（顶面 y=54）向左走入画面（玩家可沿台阶平台上去接战）。
+		"name": "R04_sky_terraces",
+		"cam_x": 4320.0, "cam_y": 190.0, "trigger_x": 4000.0,
+		"highs": [7, 8], "ground_enemies": 6, "boar_allowed": true,
+		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4776.0, 4800.0, 54.0],
+	},
+	{
+		# 桥面高台 H9/H10 + G8/G9/G10；画面左侧没有可走进画面的画外实地，敌人统一从右侧画外 G10 向左走入。
+		"name": "R05_bridge_gate",
+		"cam_x": 5160.0, "cam_y": 210.0, "trigger_x": 4860.0,
+		"highs": [9, 10], "ground_enemies": 7, "boar_allowed": true,
+		"spawn_left": [], "spawn_right": [5618.0, 5692.0, 200.0],
+	},
+	{
+		# 高冠三连 H11/H12/H13 + G11/G12；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G12 向左走入。
+		"name": "R06_high_canopy",
+		"cam_x": 6100.0, "cam_y": 250.0, "trigger_x": 6100.0,
+		"highs": [11, 12, 13], "ground_enemies": 8, "boar_allowed": true,
+		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6564.0, 6636.0, 392.0],
+	},
+	{
+		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 向左走入。
+		"name": "R07_last_gate",
+		"cam_x": 8050.0, "cam_y": 215.0, "trigger_x": 7705.0,
+		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
+		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
+	},
+]
+
 @export var enable_debug_print := true
 @export var enemy_speed_scale := 1.5   # 实例上提高移速，让"从远处走来"不至于太慢
+@export var rng_seed := 0              # 调试/测试用：非 0 时固定随机种子；0 表示每次随机
 
 var player: Node2D
 var drop_target: Node = null
-var _segments: Array[Dictionary] = []
+var _room_states: Array[Dictionary] = []
+var _active_room := -1
 var _serial := 0
-var _any_active := false
+var _rng := RandomNumberGenerator.new()
+var _prologue_moss: Node = null
 
 
 func _ready() -> void:
@@ -62,7 +144,20 @@ func _ready() -> void:
 	player = get_tree().get_first_node_in_group("players") as Node2D
 	if drop_target == null:
 		drop_target = _find_drop_target()
-	_scan_platforms()
+	_init_room_states()
+	_spawn_prologue_moss()
+
+
+## 开局固定生成 1 只苔藓团子（此时场上没有其他敌人）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
+func _spawn_prologue_moss() -> void:
+	if is_instance_valid(_prologue_moss):
+		return
+	var gy := _spawn_ground_y(PROLOGUE_MOSS_X, PROLOGUE_MOSS_GROUND_Y)
+	if is_nan(gy):
+		gy = PROLOGUE_MOSS_GROUND_Y
+	_prologue_moss = _spawn_node("moss_pet", Vector2(PROLOGUE_MOSS_X, gy - float(FOOT_LIFT["moss_pet"])))
+	if enable_debug_print and _prologue_moss != null:
+		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)，此时没有其他敌人" % [PROLOGUE_MOSS_X, gy])
 
 
 func _process(delta: float) -> void:
@@ -71,16 +166,114 @@ func _process(delta: float) -> void:
 		return
 	if drop_target == null:
 		drop_target = _find_drop_target()
-	_update_segments(delta)
+	_update_active_room(delta)
 
 
-## 当前是否有"已激活但未清空"的平台段敌人——闸门据此挡住玩家。
+func _init_room_states() -> void:
+	_room_states.clear()
+	for i in ROOMS.size():
+		_room_states.append({
+			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
+		})
+	_active_room = -1
+	if rng_seed != 0:
+		_rng.seed = rng_seed
+	else:
+		_rng.randomize()
+	if enable_debug_print:
+		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，藤蔓生成概率 %.0f%%）" % [
+			ROOMS.size(), HIGH_SEGMENTS.size(), VINE_SPAWN_CHANCE * 100.0])
+
+
+## 调试/测试用：重设随机种子（0 表示恢复随机）。
+func set_seed(value: int) -> void:
+	rng_seed = value
+	if value != 0:
+		_rng.seed = value
+	else:
+		_rng.randomize()
+
+
+## 房间表接口（相机状态机读取）。
+func get_room_count() -> int:
+	return ROOMS.size()
+
+
+func get_room(room_index: int) -> Dictionary:
+	if room_index < 0 or room_index >= ROOMS.size():
+		return {}
+	return ROOMS[room_index]
+
+
+## 相机到达固定机位（LOCKED）时调用：布置高台藤蔓投手，并排好普通敌人的画外生成列表。
+## cam_pos 是锁定后的相机 global_position（此时相机可能还在缓动，不能用当前相机位置算视野）。
+func activate_room(room_index: int, cam_pos: Vector2) -> void:
+	if room_index < 0 or room_index >= ROOMS.size() or room_index >= _room_states.size():
+		return
+	_active_room = room_index
+	var state: Dictionary = _room_states[room_index]
+	if bool(state["activated"]):
+		return
+	state["activated"] = true
+	var room: Dictionary = ROOMS[room_index]
+	var cam := get_viewport().get_camera_2d()
+	var half_w := 640.0 / 0.75 * 0.5
+	if cam != null:
+		half_w = get_viewport_rect().size.x / cam.zoom.x * 0.5
+	var view_center := cam_pos
+	if cam != null:
+		view_center += cam.offset
+	var live: Array = state["live"]
+
+	# 高台藤蔓投手是固定炮台：按概率挑选高台（不是每个高台都有，多高台房间至少空出一个），
+	# 锁定瞬间就位，机位保证其整个人在画面内。
+	var highs: Array = room["highs"]
+	var chosen := _pick_vines(room)
+	for hi_value in chosen:
+		var h = HIGH_SEGMENTS[int(hi_value)]
+		_spawn_vine_at(float(h[1]) - 18.0, float(h[2]), live)
+	# 普通敌人：生成点全部落在镜头视野边缘之外（按左右概率分侧），再自己走进画面。
+	var pending := _build_room_spawn_list(room, view_center, half_w)
+	state["pending"] = pending
+	state["spawn_timer"] = SPAWN_START_DELAY
+	if enable_debug_print:
+		print("[Spawner] 房间 %d（%s）锁定：机位 (%.0f, %.0f)，藤蔓 %d/%d，待入画 %d" % [
+			room_index + 1, str(room["name"]), cam_pos.x, cam_pos.y,
+			chosen.size(), highs.size(), pending.size()])
+
+
+## 当前房间是否已清空：已激活、待生成列表为空、存活列表里没有活着的敌人（含高台藤蔓投手）。
+func is_room_clear(room_index: int) -> bool:
+	if room_index < 0 or room_index >= _room_states.size():
+		return false
+	var state: Dictionary = _room_states[room_index]
+	if not bool(state["activated"]):
+		return false
+	if not (state["pending"] as Array).is_empty():
+		return false
+	for e in (state["live"] as Array):
+		if is_instance_valid(e) and not (e as Node).is_queued_for_deletion() and int(e.get("hp")) > 0:
+			return false
+	return true
+
+
+## 当前房间仍存活的敌人列表（测试/调试用）。
+func room_live_enemies(room_index: int) -> Array:
+	var out: Array = []
+	if room_index < 0 or room_index >= _room_states.size():
+		return out
+	for e in (_room_states[room_index]["live"] as Array):
+		if is_instance_valid(e) and int(e.get("hp")) > 0:
+			out.append(e)
+	return out
+
+
+## 当前是否有未清空的房间（兼容旧接口）。
 func is_wave_active() -> bool:
-	return _any_active
+	return _active_room >= 0 and not is_room_clear(_active_room)
 
 
-## 已进入相机视野的存活敌人数（只统计主地面段的阻塞型敌人，不含高台藤蔓投手）。
-## 测试场景据此在"第一个敌人进入画面"时锁定右边界，清空后放行。
+## 当前所有已生成且进入相机视野的存活敌人数（含高台藤蔓投手，测试/调试用）。
 func live_enemies_in_view() -> int:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
@@ -89,129 +282,249 @@ func live_enemies_in_view() -> int:
 	var center := cam.global_position + cam.offset
 	var rect := Rect2(center - view_size * 0.5, view_size)
 	var n := 0
-	for seg in _segments:
-		if bool(seg["high"]):
-			continue
-		for e in (seg["live"] as Array):
+	for state in _room_states:
+		for e in (state["live"] as Array):
 			if is_instance_valid(e) and int(e.get("hp")) > 0 \
 					and rect.has_point((e as Node2D).global_position):
 				n += 1
 	return n
 
 
-## 按预置坐标建立全图平台刷怪点：主地面段刷普通敌人，高台段只放藤蔓投手。
-## 用预置坐标而非运行时射线扫描，避免 TileMap 瓦片缝隙导致主地面被误切碎/漏检。
-func _scan_platforms() -> void:
-	_segments.clear()
-	for gi in GROUND_SEGMENTS.size():
-		var s = GROUND_SEGMENTS[gi]
-		_segments.append({
-			"x0": float(s[0]), "x1": float(s[1]), "y": float(s[2]), "high": false,
-			"ground_idx": gi,
-			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
-		})
-	for s in HIGH_SEGMENTS:
-		_segments.append({
-			"x0": float(s[0]), "x1": float(s[1]), "y": float(s[2]), "high": true,
-			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
-		})
-	if enable_debug_print:
-		print("[Spawner] 建立 %d 段平台刷怪点（主地面 %d / 高台 %d）" % [
-			_segments.size(), GROUND_SEGMENTS.size(), HIGH_SEGMENTS.size()])
+func _update_active_room(delta: float) -> void:
+	if _active_room < 0 or _active_room >= _room_states.size():
+		return
+	var state: Dictionary = _room_states[_active_room]
+	if not bool(state["activated"]):
+		return
+	var live: Array = state["live"]
+	for k in range(live.size() - 1, -1, -1):
+		var e = live[k]
+		if not is_instance_valid(e) or e.is_queued_for_deletion() or int(e.get("hp")) <= 0:
+			live.remove_at(k)
+	var pending: Array = state["pending"]
+	if pending.is_empty():
+		return
+	state["spawn_timer"] = float(state["spawn_timer"]) - delta
+	if float(state["spawn_timer"]) > 0.0:
+		return
+	var item: Dictionary = pending.pop_front()
+	_spawn_ground_at(str(item["kind"]), float(item["x"]), float(item["y"]), live)
+	state["spawn_timer"] = SPAWN_GAP if not pending.is_empty() else 0.0
 
 
-func _update_segments(delta: float) -> void:
-	var px := player.global_position.x
-	var any_active := false
-	for idx in _segments.size():
-		var seg: Dictionary = _segments[idx]
-		var live: Array = seg["live"]
-		# 清理已死亡/已释放的敌人
-		for k in range(live.size() - 1, -1, -1):
-			var e = live[k]
-			if not is_instance_valid(e) or e.is_queued_for_deletion() or int(e.get("hp")) <= 0:
-				live.remove_at(k)
-		# 玩家靠近平台段时激活一次，生成固定配置的敌人
-		if not bool(seg["activated"]) and px >= float(seg["x0"]) - ACTIVATION_DIST \
-				and px <= float(seg["x1"]) + 120.0:
-			seg["activated"] = true
-			seg["pending"] = _build_spawn_list(seg, px)
-			if enable_debug_print:
-				print("[Spawner] 激活平台段 x=%.0f..%.0f，%d 只敌人" % [
-					seg["x0"], seg["x1"], (seg["pending"] as Array).size()])
-		# 逐个生成（间隔，不一次性出现）
-		var pending: Array = seg["pending"]
-		if not pending.is_empty():
-			seg["spawn_timer"] = float(seg["spawn_timer"]) - delta
-			if float(seg["spawn_timer"]) <= 0.0:
-				var item: Dictionary = pending.pop_front()
-				_spawn_at(str(item["kind"]), float(item["x"]), float(seg["y"]), live)
-				seg["spawn_timer"] = SPAWN_GAP
-		# 该段是否仍阻塞（已激活且还有存活或待生成敌人）
-		if bool(seg["activated"]) and (not live.is_empty() or not (seg["pending"] as Array).is_empty()):
-			any_active = true
-	_any_active = any_active
+## 为房间挑选要放藤蔓投手的高台：每个高台独立按 VINE_SPAWN_CHANCE 命中；
+## 两个及以上高台时至少空出一个（全中则随机撤掉一个）。
+func _pick_vines(room: Dictionary) -> Array:
+	var highs: Array = room["highs"]
+	var chosen: Array = []
+	for hi_value in highs:
+		if _rng.randf() < VINE_SPAWN_CHANCE:
+			chosen.append(int(hi_value))
+	if highs.size() >= 2 and chosen.size() == highs.size():
+		chosen.remove_at(_rng.randi_range(0, chosen.size() - 1))
+	return chosen
 
 
-## 为某段平台生成固定配置：
-##  - 高台段：只放 1 个藤蔓投手，位于平台右侧（左侧留给玩家跳上来的落点），不在斜坡。
-##  - 主地面段：固定 2~3 只普通敌人，从"画面左/右缘外"生成后走进来，不凭空出现。
-##    左右两侧都会刷怪，左侧概率更高；第一段苔藓团子固定从右侧先头走来。
-func _build_spawn_list(seg: Dictionary, px: float) -> Array:
+## 为房间排普通敌人的画外生成点：
+##  - 史莱姆：每个可用侧各 1~2 只（两侧都会出现），整房总数上限 SLIME_MAX_COUNT；
+##  - 非史莱姆：标注 only_slimes 的房间（第一间）只有史莱姆；未标注 boar_allowed 的房间（第 2、3 间）
+##    只出孢子菇；标注 boar_allowed 的后段房间野猪一般 2~3 只、最多 BOAR_MAX_COUNT 只，其余补孢子菇；
+##  - 分侧：非史莱姆按 LEFT_SPAWN_CHANCE 分到左右（左侧概率更高），只有一侧可用时全走该侧；
+##  - 落点：每侧从靠画面边缘的一侧按 SPAWN_SPACING 排开（越靠画面边缘越先生成、先入画），
+##    两侧按离画面边缘的名次交错排列。
+func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: float) -> Array:
 	var out: Array = []
-	var x0 := float(seg["x0"])
-	var x1 := float(seg["x1"])
-	if bool(seg["high"]):
-		out.append({"kind": "vine", "x": x1 - 18.0})
+	var total := int(room["ground_enemies"])
+	if total <= 0:
 		return out
-	# 主地面段：用段的序号决定敌种轮换，保证全图分布均匀、数量稳定
-	var ground_idx := int(seg.get("ground_idx", 0))
-	var count := 2 + (ground_idx % 2)  # 固定 2 或 3 只，不再时多时少
-	var cam := get_viewport().get_camera_2d()
-	var half_w := 376.0
-	if cam != null:
-		half_w = get_viewport_rect().size.x / cam.zoom.x * 0.5
-	# 入口侧：第一段苔藓团子固定右侧；其余按段序号确定性分配，左侧占多数（约 2/3）。
-	# 用段序号而非随机数，保证全图刷怪次数稳定、不因重开变化。
-	var from_left := ground_idx > 0 and (ground_idx % 3) != 0
-	var edge := -1.0 if from_left else 1.0   # -1 左缘外，+1 右缘外
-	var spawn_base := clampf(px + edge * (half_w + 30.0), x0 + 24.0, x1 - 24.0)
-	for k in count:
-		var sx := spawn_base + edge * float(k) * 30.0
-		if (from_left and sx < x0 + 24.0) or (not from_left and sx > x1 - 24.0):
-			sx = clampf(spawn_base - edge * float(k) * 8.0, x0 + 24.0, x1 - 24.0)
-		var kind: String = ENEMY_CYCLE[ground_idx % ENEMY_CYCLE.size()]
-		if ground_idx >= 2 and k % 2 == 1:  # 中后段穿插第二种敌人，形成混合
-			kind = ENEMY_CYCLE[(ground_idx + 1) % ENEMY_CYCLE.size()]
-		# 最前面（第一段）的第一只固定为苔藓团子，从右侧先头走来
-		if ground_idx == 0 and k == 0:
-			kind = "moss_pet"
-		out.append({"kind": kind, "x": sx})
+	var only_slimes := bool(room.get("only_slimes", false))
+	var boar_allowed := bool(room.get("boar_allowed", false))
+	var left_band: Array = room["spawn_left"]
+	var right_band: Array = room["spawn_right"]
+	var has_left := left_band.size() >= 3
+	var has_right := right_band.size() >= 3
+	if not has_left and not has_right:
+		return out
+	var sides: Array[int] = []
+	if has_left:
+		sides.append(-1)
+	if has_right:
+		sides.append(1)
+
+	# 1) 史莱姆按侧配：每个可用侧 1~2 只（两侧都会出现），整房不超过 SLIME_MAX_COUNT 与房间总人数
+	var side_slimes := {-1: 0, 1: 0}
+	var slime_budget := mini(total, SLIME_MAX_COUNT)
+	var slime_total := 0
+	for side in sides:
+		var want := 2 if _rng.randf() < SLIME_TWO_CHANCE else 1
+		var got := clampi(want, 0, slime_budget - slime_total)
+		side_slimes[side] = got
+		slime_total += got
+	var side_kinds := {-1: [], 1: []}
+	for side in sides:
+		for i in int(side_slimes[side]):
+			(side_kinds[side] as Array).append("slime")
+	if only_slimes:
+		total = slime_total
+
+	# 2) 其余普通敌人：野猪只在允许的后段房间出现（一般 2~3 只、最多 4 只），剩余补孢子菇
+	var extra := total - slime_total
+	var extra_kinds: Array[String] = []
+	if extra > 0:
+		var boar_count := 0
+		if boar_allowed:
+			var roll := _rng.randf()
+			if roll < BOAR_TWO_CHANCE:
+				boar_count = 2
+			elif roll < BOAR_TWO_CHANCE + BOAR_THREE_CHANCE:
+				boar_count = 3
+			else:
+				boar_count = 4
+			boar_count = clampi(boar_count, BOAR_MIN_COUNT, mini(BOAR_MAX_COUNT, extra))
+		for i in boar_count:
+			extra_kinds.append("boar")
+		for i in range(boar_count, extra):
+			extra_kinds.append("spore")
+		# 洗牌避免野猪总是先出
+		for i in range(extra_kinds.size() - 1, 0, -1):
+			var j := _rng.randi_range(0, i)
+			var tmp: String = extra_kinds[i]
+			extra_kinds[i] = extra_kinds[j]
+			extra_kinds[j] = tmp
+	for kind in extra_kinds:
+		var side := 1
+		if has_left and has_right:
+			side = -1 if _rng.randf() < LEFT_SPAWN_CHANCE else 1
+		elif has_left:
+			side = -1
+		(side_kinds[side] as Array).append(kind)
+
+	# 每侧洗牌让种类出现顺序混合
+	for side in sides:
+		var arr2: Array = side_kinds[side]
+		for i in range(arr2.size() - 1, 0, -1):
+			var j := _rng.randi_range(0, i)
+			var tmp: String = arr2[i]
+			arr2[i] = arr2[j]
+			arr2[j] = tmp
+
+	var side_slots := {-1: [], 1: []}
+	for side in [-1, 1]:
+		var assigned: Array = side_kinds[side]
+		if assigned.is_empty():
+			continue
+		var band: Array = left_band if side < 0 else right_band
+		var band_lo := float(band[0])
+		var band_hi := float(band[1])
+		var hint := float(band[2])
+		var edge_x := view_center.x + float(side) * half_w
+		var lo := band_lo
+		var hi := band_hi
+		if side < 0:
+			hi = minf(hi, edge_x - SPAWN_EDGE_CLEAR)
+		else:
+			lo = maxf(lo, edge_x + SPAWN_EDGE_CLEAR)
+		if lo > hi:
+			push_warning("[Spawner] 房间刷怪带在镜头外不可用：side=%d band=[%.0f, %.0f] edge=%.1f" % [
+				side, band_lo, band_hi, edge_x])
+			continue
+		var n := assigned.size()
+		var step := SPAWN_SPACING
+		if n > 1:
+			step = minf(SPAWN_SPACING, (hi - lo) / float(n - 1))
+		for i in n:
+			# side<0：hi 靠画面左缘（先入画）；side>0：lo 靠画面右缘（先入画）。
+			var want_x := hi - float(i) * step if side < 0 else lo + float(i) * step
+			want_x = clampf(want_x, lo, hi)
+			var spot := _pick_offscreen_spot(want_x, hint, side, edge_x, band_lo, band_hi)
+			if is_nan(spot.x):
+				push_warning("[Spawner] 房间刷怪带找不到镜头外平地：side=%d want=%.0f hint=%.0f" % [
+					side, want_x, hint])
+				continue
+			(side_slots[side] as Array).append({"kind": assigned[i], "x": spot.x, "y": spot.y, "side": side})
+	var left_slots: Array = side_slots[-1]
+	var right_slots: Array = side_slots[1]
+	var li := 0
+	var ri := 0
+	while li < left_slots.size() or ri < right_slots.size():
+		if li < left_slots.size():
+			out.append(left_slots[li])
+			li += 1
+		if ri < right_slots.size():
+			out.append(right_slots[ri])
+			ri += 1
 	return out
 
 
-func _spawn_at(kind: String, x: float, hint_y: float, live: Array) -> void:
-	var spot := _find_flat_ground(x, hint_y)
-	if is_nan(spot.x):
-		if enable_debug_print:
-			push_warning("[Spawner] 附近无平地，跳过 kind=%s x=%.0f" % [kind, x])
-		return
+## 从期望位置附近找一个"完全在镜头外 + 落在刷怪带内 + 平地"的落点。
+func _pick_offscreen_spot(want_x: float, hint_y: float, side: int, edge_x: float,
+		band_lo: float, band_hi: float) -> Vector2:
+	var lo := band_lo
+	var hi := band_hi
+	if side < 0:
+		hi = minf(hi, edge_x - SPAWN_EDGE_CLEAR)
+	else:
+		lo = maxf(lo, edge_x + SPAWN_EDGE_CLEAR)
+	for off_value in [0.0, -6.0, 6.0, -12.0, 12.0, -18.0, 18.0, -24.0, 24.0, -32.0, 32.0]:
+		var cx := clampf(want_x + float(off_value), lo, hi)
+		var spot := _find_flat_offscreen(cx, hint_y, side, edge_x, lo, hi)
+		if not is_nan(spot.x):
+			return spot
+	# 兜底：从靠画面边缘的一侧向远处按 6px 扫描，取第一个可用落点。
+	var steps := int(maxf(1.0, ceil((hi - lo) / 6.0)))
+	for s in steps + 1:
+		var cx := clampf(hi - float(s) * 6.0 if side < 0 else lo + float(s) * 6.0, lo, hi)
+		var spot := _find_flat_offscreen(cx, hint_y, side, edge_x, lo, hi)
+		if not is_nan(spot.x):
+			return spot
+	return Vector2(NAN, NAN)
+
+
+func _find_flat_offscreen(want_x: float, hint_y: float, side: int, edge_x: float,
+		lo: float, hi: float) -> Vector2:
+	for off in [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0, -32.0, 32.0]:
+		var spot := _find_flat(want_x + float(off), hint_y)
+		if is_nan(spot.x):
+			continue
+		if spot.x < lo or spot.x > hi:
+			continue
+		if side < 0 and spot.x > edge_x - SPAWN_EDGE_CLEAR + 0.01:
+			continue
+		if side > 0 and spot.x < edge_x + SPAWN_EDGE_CLEAR - 0.01:
+			continue
+		if absf(spot.y - hint_y) > SPAWN_MAX_HEIGHT_DIFF:
+			continue
+		return spot
+	return Vector2(NAN, NAN)
+
+
+func _spawn_vine_at(x: float, foot_y: float, live: Array) -> void:
+	var node := _spawn_node("vine", Vector2(x, foot_y - float(FOOT_LIFT["vine"])))
+	if node != null:
+		live.append(node)
+
+
+func _spawn_ground_at(kind: String, x: float, ground_y: float, live: Array) -> void:
+	var node := _spawn_node(kind, Vector2(x, ground_y - float(FOOT_LIFT.get(kind, 24.0))))
+	if node != null:
+		live.append(node)
+
+
+func _spawn_node(kind: String, spawn_pos: Vector2) -> Node2D:
 	var node := _scene_for(kind).instantiate() as Node2D
 	if node == null:
-		return
+		return null
 	_serial += 1
 	node.name = "P%d_%s_%02d" % [_serial, kind, _serial]
-	node.position = Vector2(spot.x, spot.y - float(FOOT_LIFT.get(kind, 24.0)))
+	node.position = spawn_pos
 	_boost_speed(node)
 	if node.has_signal("drop_requested") and drop_target != null and is_instance_valid(drop_target):
 		if not node.is_connected("drop_requested", Callable(drop_target, "spawn")):
 			node.connect("drop_requested", Callable(drop_target, "spawn"))
 	add_child(node)
-	# 藤蔓投手在高台、玩家未必打得到，不计入闸门阻塞，避免卡关。
-	if kind != "vine":
-		live.append(node)
 	if enable_debug_print:
-		print("[Spawner] 生成 %s @ (%.0f, %.0f)" % [kind, spot.x, spot.y])
+		print("[Spawner] 生成 %s @ (%.0f, %.0f)" % [kind, spawn_pos.x, spawn_pos.y])
+	return node
 
 
 func _boost_speed(node: Node) -> void:
@@ -222,7 +535,7 @@ func _boost_speed(node: Node) -> void:
 
 
 ## 找平地落点：中心及左右 12px 高差 <=12 才算平地，斜坡/台阶处跳过。
-func _find_flat_ground(x: float, hint_y: float) -> Vector2:
+func _find_flat(x: float, hint_y: float) -> Vector2:
 	for off in [0.0, -16.0, 16.0, -32.0, 32.0]:
 		var cx := x + float(off)
 		var gy := _spawn_ground_y(cx, hint_y)

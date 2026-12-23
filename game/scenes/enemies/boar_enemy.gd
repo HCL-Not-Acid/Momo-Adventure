@@ -83,11 +83,13 @@ var _facing: float = 1.0
 var _turn_timer: float = 0.0
 var _charge_start_x: float = 0.0
 var _charge_hit_done: bool = false
+var _engaged: bool = false         # 是否已进入相机画面（入画后才允许起手攻击）
 var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 func _ready() -> void:
 	hp = max_hp
@@ -136,8 +138,10 @@ func _physics_process(delta: float) -> void:
 			var want_dir := signf(p.global_position.x - global_position.x)
 			if want_dir != 0.0:
 				_facing = want_dir
-			# 还够不着就先靠近，进了 detect_range 站住等冲锋
-			if d > detect_range and _has_floor_ahead(want_dir):
+			# 还够不着就先靠近，进了 detect_range 站住等冲锋；
+			# 但还没入画时（例如玩家贴着画面边缘，屏外出生点就在 detect_range 内）
+			# 必须继续朝玩家走，否则会永远停在画外既不入画也不起手。
+			if (d > detect_range or not _can_attack()) and _has_floor_ahead(want_dir):
 				velocity.x = want_dir * chase_speed
 			else:
 				velocity.x = 0.0
@@ -164,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.IDLE:
 			_state_timer += delta
-			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() \
+			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() and _can_attack() \
 					and absf(p.global_position.x - global_position.x) <= detect_range:
 				_enter_warn(p)
 		State.WARN:
@@ -461,6 +465,13 @@ func get_behavior_name() -> String:
 			return "死亡"
 		_:
 			return "追击" if _chasing else "巡逻"
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("players")

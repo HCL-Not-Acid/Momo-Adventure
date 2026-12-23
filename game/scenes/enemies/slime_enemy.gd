@@ -83,12 +83,14 @@ var _edge_confirm: int = 0   # 连续"前方无地面"帧数（单帧误报不�
 var _wall_confirm: int = 0   # 连续"撞墙但仍有地面"帧数
 var _chase_want: bool = false      # 当前判定的候选模式
 var _chase_confirm: int = 0        # 候选模式连续保持的帧数
+var _engaged: bool = false         # 是否已进入相机画面（入画后才允许起手攻击）
 var _leap_hit_done: bool = false
 var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 func _ready() -> void:
 	hp = max_hp
@@ -174,7 +176,7 @@ func _physics_process(delta: float) -> void:
 			var atk_dx := INF
 			if p != null:
 				atk_dx = absf(p.global_position.x - global_position.x)
-			if _chasing and p != null and atk_dx <= detect_range and _cooldown_left <= 0.0 and is_on_floor():
+			if _chasing and p != null and atk_dx <= detect_range and _cooldown_left <= 0.0 and is_on_floor() and _can_attack():
 				_enter_windup()
 		State.WINDUP:
 			_state_timer += delta
@@ -447,6 +449,13 @@ func get_behavior_name() -> String:
 			return "死亡"
 		_:
 			return "追击" if _chasing else "巡逻"
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("players")
