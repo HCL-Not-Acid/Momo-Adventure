@@ -153,7 +153,10 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
-	_block_player(p)
+	# 阻挡判定对范围内所有玩家生效（玩家1与火狐灵宠同在 players 组）
+	for target in get_tree().get_nodes_in_group("players"):
+		if target is Node2D:
+			_block_player(target as Node2D)
 
 	if state == State.IDLE:
 		_play("walk" if absf(velocity.x) > 0.1 else "idle")

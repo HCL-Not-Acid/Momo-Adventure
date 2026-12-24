@@ -1,10 +1,10 @@
 extends Node2D
 ## 第二关（冰雪遗迹）房间刷怪器：按"战斗房间表"刷怪，配合整合场景的固定机位相机状态机。
 ## 结构与第一关 forest_level/enemy_spawner.gd 相同，敌人换成第二关四种：
-##   - 飞鸟（雪鸮 ice_owl）：类似史莱姆——每间都有，每个可用侧 1~2 只（两侧都会出现），整房最多 4 只；
+##   - 飞鸟（雪鸮 ice_owl）：类似史莱姆——每间都有，每个可用侧 1~2 只（两侧都会出现），整房最多 3 只；
 ##     第 1 间只出飞鸟；
 ##   - 冰雪孢子菇（ice_spore）：类似孢子菇——第 2 间起出现，补足房间剩余名额；
-##   - 霜角鹿（ice_stag）：类似野猪——第 3 间起出现，单房 2~4 只（2/3/4 只概率 45%/40%/15%）；
+##   - 霜角鹿（ice_stag）：类似野猪——第 3 间起出现，单房 2~3 只；
 ##   - 灯笼菇（forest_lamp_shroom）：第 4 间起出现，数量与孢子菇相近（与孢子菇平分剩余名额）。
 ## 开局火狐（敌人形态）与场景最后的 Boss 由整合场景脚本自己生成，本脚本不生成它们。
 ## 相机锁定进房后调用 activate_room()：
@@ -32,21 +32,25 @@ const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大�
 ## 左右两侧都有可用刷怪带时，每只敌人刷在左侧的概率（左侧略高）。
 const LEFT_SPAWN_CHANCE := 0.65
 ## 飞鸟按侧配：每个可用侧 1~2 只（两侧都会出现），OWL_TWO_CHANCE 为每侧出 2 只的概率；
-## 整房飞鸟上限 OWL_MAX_COUNT(4) 只。
-const OWL_MAX_COUNT := 4
-const OWL_TWO_CHANCE := 0.5
+## 整房飞鸟上限 OWL_MAX_COUNT(3) 只。
+const OWL_MAX_COUNT := 3
+const OWL_TWO_CHANCE := 0.35
 const OWL_FLY_HEIGHT := 80.0        # 飞鸟在参考地面上空 80px 处进场
-## 霜角鹿：只在标注 stag_allowed 的房间（第 3 间起）出现；单房一般 2~3 只，最多 STAG_MAX_COUNT(4) 只。
+## 霜角鹿：只在标注 stag_allowed 的房间（第 3 间起）出现；单房 2~3 只（最多 STAG_MAX_COUNT(3) 只）。
 const STAG_MIN_COUNT := 2
-const STAG_MAX_COUNT := 4
-const STAG_TWO_CHANCE := 0.45       # 2 只
-const STAG_THREE_CHANCE := 0.40     # 3 只（其余 15% 为 4 只）
+const STAG_MAX_COUNT := 3
+const STAG_TWO_CHANCE := 0.60       # 2 只
+const STAG_THREE_CHANCE := 0.40     # 3 只
 
-## 战斗房间表（共 7 间，按玩家前进顺序）。视口 640x360、镜头 zoom 0.85、offset=(0,-80)：
+## 战斗房间表（共 5 间，按玩家前进顺序）。为避免同一段场景反复成为下一间房，只保留 5 段
+## 互不重叠、地形各异的场景：开头草地 → 谷地 → 台地 → 高台长桥 → 终段高台
+## （原第 2 间草地与原第 5 间长草地已并入沿途探索，不再单独成房）。
+## 视口 640x360、镜头 zoom 0.85、offset=(0,-112)：
 ##   可视宽 752.94（半宽 376.47），可视高 423.53；画面范围 x=[cam_x-376.47, cam_x+376.47]，
-##   y=[cam_y-291.76, cam_y+131.76]。
+##   y=[cam_y-323.76, cam_y+99.76]（画面中心 y = cam_y + offset.y）。
 ## 约束：
-##   1) cam_x / cam_y 是锁房固定机位；cam_y 按"房间中心地面 y - 48"取，画面底边比地面低约 84px；
+##   1) cam_x / cam_y 是锁房固定机位；cam_y 按"房间中心地面 y - 48"取，画面底边比地面低约 52px；
+##      cam_x 优先选不同地形段，相邻机位间距均约一个可视宽（不反复刷同一段场景）；
 ##   2) spawn_left / spawn_right 是该房间画面外可走进画面的实地刷怪带 [x_min, x_max, 参考地面y]，
 ##      为空表示该侧没有可用的画外实地；都可用时按 LEFT_SPAWN_CHANCE 优先左侧；
 ##      飞鸟不挑地形，只需刷怪带在画面外；地面怪要求刷怪带与房间地面连通/同层且不高于房间地面；
@@ -66,52 +70,37 @@ const STAG_THREE_CHANCE := 0.40     # 3 只（其余 15% 为 4 只）
 const ROOMS := [
 	{
 		# 开局草地（地面 y240）：左侧画外起点低地（y256，经 x≈466..480 斜坡上台）与右侧画外同层草地（y240）。
-		# 第一间只出飞鸟；x≈300 处是开局火狐，孵化出玩家2后本间才触发（trigger_x=200 即孵化后立刻进房）。
+		# 第一间只出飞鸟；开局火狐已改为玩家走过 FOX_TRIGGER_X 后从画外走进来，
+		# 本间在孵化出玩家2之前不会触发进房。
 		"name": "R01_start_meadow",
 		"cam_x": 480.0, "cam_y": 192.0, "trigger_x": 200.0,
-		"ground_enemies": 4, "only_owls": true,
+		"ground_enemies": 3, "only_owls": true,
 		"spawn_left": [10.0, 75.0, 256.0], "spawn_right": [890.0, 1140.0, 240.0],
 	},
 	{
-		# 草地（y240）：左侧画外起点低地（y256，斜坡上台）向右进，右侧画外高地（y224，x≈1155..1185 斜坡下到 240）
-		# 向左进；本间起加入冰雪孢子菇。
-		"name": "R02_ice_spore_slope",
-		"cam_x": 800.0, "cam_y": 192.0, "trigger_x": 520.0,
-		"ground_enemies": 6,
-		"spawn_left": [250.0, 390.0, 256.0], "spawn_right": [1210.0, 1450.0, 224.0],
-	},
-	{
 		# 谷地（y272）：左侧画外 y224 高台经 x≈1682..1760 连续斜坡下到谷底，右侧画外 y240 草地经
-		# x≈2467..2483→2627..2643 两段斜坡（240→224→…）与谷地连通；本间起加入霜角鹿。
-		"name": "R03_valley_stag",
+		# x≈2467..2483→2627..2643 两段斜坡（240→224→…）与谷地连通；本间起加入冰雪孢子菇。
+		"name": "R02_valley_spore",
 		"cam_x": 2050.0, "cam_y": 224.0, "trigger_x": 1760.0,
-		"ground_enemies": 9, "stag_allowed": true,
+		"ground_enemies": 6,
 		"spawn_left": [1540.0, 1640.0, 224.0], "spawn_right": [2490.0, 2596.0, 240.0],
 	},
 	{
 		# 台地（y224）：左侧画外 y256 草地经 x≈2467..2483（→240）、2627..2643（→224）斜坡进台地，
-		# 右侧画外 y208 平台经 x≈2961..2977 斜坡（208→224）下到台地；本间起加入灯笼菇。
-		"name": "R04_lamp_terrace",
+		# 右侧画外 y208 平台经 x≈2961..2977 斜坡（208→224）下到台地；本间起加入霜角鹿。
+		"name": "R03_terrace_stag",
 		"cam_x": 2800.0, "cam_y": 176.0, "trigger_x": 2520.0,
-		"ground_enemies": 10, "stag_allowed": true, "lamp_allowed": true,
+		"ground_enemies": 6, "stag_allowed": true,
 		"spawn_left": [2320.0, 2395.0, 256.0], "spawn_right": [3210.0, 3340.0, 208.0],
-	},
-	{
-		# 长草地（y240）：左侧画外同层草地（y240）向右直走进画面；右侧画外隔着 x≈4465..4482 缺口与高台，
-		# 地面怪过不来，故右侧不设刷怪带。
-		"name": "R05_twin_field",
-		"cam_x": 4150.0, "cam_y": 192.0, "trigger_x": 3860.0,
-		"ground_enemies": 10, "stag_allowed": true, "lamp_allowed": true,
-		"spawn_left": [3600.0, 3740.0, 240.0], "spawn_right": [],
 	},
 	{
 		# 高台长桥（主路面 y192，x≈5392..6120；下方 y256 是带台阶的低地，怪会被跳台卡住不能刷）。
 		# 桥面平整贯通：右侧画外同层桥面（y192，x≈6008..6110）向左直走进画面；左侧画外是
 		# 更低的 y224 草地（隔着 x≈5336..5392 的上桥台阶），不能从左侧刷地面怪，故只设右侧刷怪带。
-		# 本间到第 7 间四种敌人齐全。
-		"name": "R06_long_meadow",
+		# 本间起加入灯笼菇，四种敌人齐全。
+		"name": "R04_high_bridge",
 		"cam_x": 5600.0, "cam_y": 144.0, "trigger_x": 5440.0,
-		"ground_enemies": 10, "stag_allowed": true, "lamp_allowed": true,
+		"ground_enemies": 7, "stag_allowed": true, "lamp_allowed": true,
 		"spawn_left": [], "spawn_right": [6008.0, 6108.0, 192.0],
 	},
 	{
@@ -119,9 +108,9 @@ const ROOMS := [
 		# 右侧经 x≈8652..8756 斜坡下到 y160 平台与 Boss 高台）。左侧画外同层高台
 		# （y96，x≈8030..8092）向右走进画面；右侧画外已是更低一层（y160），不能从右侧刷地面怪，
 		# 故只设左侧刷怪带。本间清完后走过 Boss 触发线 x=8900 进入终段 Boss 战。
-		"name": "R07_last_field",
+		"name": "R05_last_field",
 		"cam_x": 8500.0, "cam_y": 48.0, "trigger_x": 8200.0,
-		"ground_enemies": 10, "stag_allowed": true, "lamp_allowed": true,
+		"ground_enemies": 7, "stag_allowed": true, "lamp_allowed": true,
 		"spawn_left": [8030.0, 8092.0, 96.0], "spawn_right": [],
 	},
 ]
@@ -281,9 +270,9 @@ func _update_active_room(delta: float) -> void:
 
 
 ## 为房间排敌人的画外生成点：
-##  - 飞鸟：每个可用侧 1~2 只（两侧都会出现），整房不超过 OWL_MAX_COUNT；only_owls 房间只有飞鸟；
-##  - 霜角鹿：仅标注 stag_allowed 的房间（第 3 间起）出现，2~4 只（45%/40%/15%）；
-##  - 灯笼菇：仅标注 lamp_allowed 的房间（第 4 间起）出现，与孢子菇平分剩余名额（各至少 1 只）；
+##  - 飞鸟：每个可用侧 1~2 只（两侧都会出现），整房不超过 OWL_MAX_COUNT(3)；only_owls 房间只有飞鸟；
+##  - 霜角鹿：仅标注 stag_allowed 的房间（第 3 间起）出现，2~3 只；
+##  - 灯笼菇：仅标注 lamp_allowed 的房间（第 4 间起）出现，与孢子菇平分剩余名额（各至少 1 只，先给它们留 2 个名额）；
 ##  - 其余名额为冰雪孢子菇（第 2 间起）；
 ##  - 分侧：非飞鸟按 LEFT_SPAWN_CHANCE 分到左右（左侧概率更高），只有一侧可用时全走该侧；
 ##  - 落点：每侧从靠画面边缘的一侧按 SPAWN_SPACING 排开（越靠画面边缘越先生成、先入画），
@@ -324,18 +313,20 @@ func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: floa
 	if only_owls:
 		total = owl_total
 
-	# 2) 霜角鹿：只在标注 stag_allowed 的房间出现（一般 2~3 只、最多 4 只）
+	# 2) 霜角鹿：只在标注 stag_allowed 的房间出现（2~3 只）；灯笼菇房间先给孢子菇/灯笼菇各留 1 个名额
 	var extra := total - owl_total
+	var reserve_for_rest := 2 if lamp_allowed else 0
 	var stag_count := 0
-	if stag_allowed and extra >= STAG_MIN_COUNT:
+	if stag_allowed and extra >= STAG_MIN_COUNT + reserve_for_rest:
 		var roll := _rng.randf()
 		if roll < STAG_TWO_CHANCE:
 			stag_count = 2
 		elif roll < STAG_TWO_CHANCE + STAG_THREE_CHANCE:
 			stag_count = 3
 		else:
-			stag_count = 4
-		stag_count = clampi(stag_count, STAG_MIN_COUNT, mini(STAG_MAX_COUNT, extra))
+			stag_count = STAG_MAX_COUNT
+		var stag_cap := mini(STAG_MAX_COUNT, extra - reserve_for_rest)
+		stag_count = clampi(stag_count, STAG_MIN_COUNT, stag_cap)
 
 	# 3) 剩余名额：孢子菇（第 2 间起）与灯笼菇（第 4 间起，与孢子菇平分，各至少 1 只）
 	var rest := extra - stag_count
@@ -407,9 +398,11 @@ func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: floa
 			want_x = clampf(want_x, lo, hi)
 			var kind: String = assigned[i]
 			if kind == "owl":
-				# 飞鸟不受地形限制：在画面外、刷怪带上方悬空进场
+				# 飞鸟不挑地面，但进场点要在空旷空中：不与悬空平台/地形重叠、离下方地面留足高度
+				var fly_y := hint - OWL_FLY_HEIGHT
+				var owl_x := _pick_owl_sky_x(want_x, fly_y, side, edge_x, band_lo, band_hi)
 				(side_slots[side] as Array).append({
-					"kind": kind, "x": want_x, "y": hint - OWL_FLY_HEIGHT, "side": side,
+					"kind": kind, "x": owl_x, "y": fly_y, "side": side,
 				})
 				continue
 			var spot := _pick_offscreen_spot(want_x, hint, side, edge_x, band_lo, band_hi)
@@ -430,6 +423,50 @@ func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: floa
 			out.append(right_slots[ri])
 			ri += 1
 	return out
+
+
+## 飞鸟进场点：在刷怪带内找一个仍在镜头外、空中净空的位置（附近有悬空平台则换旁边）。
+func _pick_owl_sky_x(want_x: float, fly_y: float, side: int, edge_x: float,
+		band_lo: float, band_hi: float) -> float:
+	var lo := band_lo
+	var hi := band_hi
+	if side < 0:
+		hi = minf(hi, edge_x - SPAWN_EDGE_CLEAR)
+	else:
+		lo = maxf(lo, edge_x + SPAWN_EDGE_CLEAR)
+	if lo > hi:
+		return want_x
+	for off_value in [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0, -32.0, 32.0, -48.0, 48.0]:
+		var cx := clampf(want_x + float(off_value), lo, hi)
+		if _is_owl_spawn_clear(cx, fly_y):
+			return cx
+	var steps := int(maxf(1.0, ceil((hi - lo) / 6.0)))
+	for s in steps + 1:
+		var cx := clampf(hi - float(s) * 6.0 if side < 0 else lo + float(s) * 6.0, lo, hi)
+		if _is_owl_spawn_clear(cx, fly_y):
+			return cx
+	return want_x
+
+
+## 飞鸟进场点是否在空中净空处：30x30 身体不与地形重叠，且离正下方地面至少 40px。
+func _is_owl_spawn_clear(x: float, fly_y: float) -> bool:
+	var space := get_world_2d().direct_space_state
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(30.0, 30.0)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, Vector2(x, fly_y))
+	q.collision_mask = GROUND_MASK
+	q.collide_with_areas = false
+	if not space.intersect_shape(q, 1).is_empty():
+		return false
+	var ray := PhysicsRayQueryParameters2D.create(
+		Vector2(x, fly_y + 15.0), Vector2(x, fly_y + 400.0), GROUND_MASK)
+	ray.collide_with_areas = false
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return true
+	return float((hit["position"] as Vector2).y) - (fly_y + 15.0) >= 40.0
 
 
 ## 从期望位置附近找一个"完全在镜头外 + 落在刷怪带内 + 平地"的落点。

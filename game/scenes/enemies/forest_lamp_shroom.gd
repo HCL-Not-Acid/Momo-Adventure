@@ -88,7 +88,7 @@ var _anim := ""
 var _anim_frame := 0
 var _anim_t := 0.0
 var _sway_t := 0.0
-var _hit_done := false
+var _hit_bodies: Array[Node] = []
 var _slash_spawned := false
 
 func _ready() -> void:
@@ -224,7 +224,7 @@ func _physics_process(delta: float) -> void:
 						_back_phase = 1
 						_state_t = 0.0
 						_set_frame_index(3)
-						_hit_done = false
+						_hit_bodies.clear()
 						_apply_attack_box_facing()
 						_set_attack_box(true)
 				1:
@@ -392,16 +392,15 @@ func _spawn_slash() -> void:
 	slash.global_position = global_position + Vector2(_facing * 6.0, 8.0)
 	slash.call("setup", slash.global_position, slash_damage, _facing > 0.0, self)
 
-## 回身杖砸判定（只在 BACK_SWING 帧3 开启，命中一次即关）
+## 回身杖砸判定（只在 BACK_SWING 帧3 开启；每个目标一次杖砸只结算一次）
 func _on_attack_body_entered(body: Node) -> void:
-	if state != State.BACK_SWING or _back_phase != 1 or _hit_done or not _alive:
+	if state != State.BACK_SWING or _back_phase != 1 or not _alive:
 		return
 	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
-	if body.is_in_group("player_two"):
+	if body in _hit_bodies:
 		return
-	_hit_done = true
-	_set_attack_box(false)
+	_hit_bodies.append(body)
 	if body.has_method("receive_enemy_hit"):
 		body.call("receive_enemy_hit", slam_damage, self)
 	elif body.has_method("take_damage"):
@@ -428,20 +427,22 @@ func _has_floor_ahead(dir: float) -> bool:
 	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 func _nearest_player() -> Node2D:
-	# 只认玩家1：火狐灵宠也在 players/player_two 组，不能把宠物当目标
-	var main := get_tree().root.find_child("Player", true, false)
-	if main is Node2D:
-		return main
+	# 玩家1与火狐灵宠（玩家2）都在 players 组，谁最近就选谁
 	var best: Node2D = null
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("players"):
-		if not n is Node2D or n.is_in_group("player_two"):
+		if not n is Node2D:
 			continue
 		var d := global_position.distance_to((n as Node2D).global_position)
 		if d < best_d:
 			best_d = d
 			best = n
-	return best
+	if best != null:
+		return best
+	var main := get_tree().root.find_child("Player", true, false)
+	if main is Node2D:
+		return main
+	return null
 
 func _body_rect(body: Node2D) -> Rect2:
 	for c in body.find_children("*", "CollisionShape2D", true, false):

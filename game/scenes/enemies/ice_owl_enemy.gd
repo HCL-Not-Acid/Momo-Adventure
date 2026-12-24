@@ -1,7 +1,10 @@
 class_name IceOwlEnemy
 extends CharacterBody2D
 ## 雪鸮 `ice_owl`（第二关冰雪遗迹，enemy-rules-ice.md §3.5）：飞行俯冲型小怪。
-## 画布 32×32、生命 45、俯冲 10 / 接触 10、同屏 2–3；飞行单位，不落地、不受地形平台约束。
+## 画布 32×32、生命 45、俯冲 10 / 接触 10、同屏 2–3；飞行单位，不落地、碰撞层不与地形互撞。
+## 地形避让：飞行位移统一走 _fly_move——在脚下地表面上保持安全间隙（不钻到地平面以下），
+##   水平方向遇悬空岩体/台沿/墙体挡路时探测上下通路：悬空障碍从下方或上方绕过去，落地高墙向上翻过去，
+##   上方也被挡则后退一点，不会卡死在障碍里。
 ##
 ## 动画（5 张独立素材图，各状态统一画布 + 按状态缩放，切状态不忽大忽小）：
 ##   idle 4 帧循环（盘旋悬停待机）/ walk 6 帧循环（盘旋对位、拉升）
@@ -62,6 +65,15 @@ const LOW_ROAM_CHASE_GAP := 150.0
 const LOST_PLAYER_IDLE_TIME := 3.0          # 长时间未发现玩家才回 idle 悬停
 const ROAM_BOB := 2.0
 
+# --- 地形避让（飞行也不穿地形/不钻到地面以下）---
+const TERRAIN_MASK := 2                    # 只打地形层（layer 2），不把玩家/敌人当地面
+const BODY_CLEARANCE := 8.0                # 鸟体底边（节点 y+16）与下方地面顶面的最小间隙
+const GROUND_PROBE_DOWN := 320.0           # 向下找地面的最长距离（越过深坑找不到地面则不限制高度）
+const CLIMB_SPEED := 130.0                 # 遇到障碍/台沿时绕行的抬升/下降速度
+const GROUND_STEP_TOL := 1.0               # 缓坡/平地每帧地面限高抬升的容差，超过即视为障碍
+const DETOUR_MAX := 140.0                  # 横移被挡时，上下探测通路的范围
+const DETOUR_STEP := 4.0                   # 上下探测通路的采样步长
+
 # --- 本体（32×32，节点原点在身体中心）---
 const BODY_HALF_W := 16.0
 const BODY_HALF_H := 16.0
@@ -117,6 +129,7 @@ var _low_phase_active: bool = false
 var _low_dive_count: int = 0
 var _low_dives_target: int = 2        # 本次低空连击的俯冲次数（随机 2~3）
 var _lost_player_time: float = 0.0   # 未发现玩家累计时长：够久才回 idle 悬停
+var _probe_shape: RectangleShape2D = null  # 地形避让复用的形状查询矩形
 
 func _ready() -> void:
 	hp = max_hp
@@ -193,11 +206,16 @@ func _physics_process(delta: float) -> void:
 			if _state_timer >= windup_time:
 				_enter_dive(p)
 		State.DIVE:
-			# 放慢俯冲：朝锁定位置直线扎下，attack 帧 2→3，判定只在此时开
+			# 放慢俯冲：朝锁定位置直线扎下，attack 帧 2→3，判定只在此时开；
+			# 走 _fly_move：不扎进地面，途中遇台沿/平台挡路会向上绕行
 			_state_timer += delta
 			_show_frame("attack", 2 if _state_timer < dive_time * 0.5 else 3)
 			var t := clampf(_state_timer / dive_time, 0.0, 1.0)
-			global_position = _dive_from.lerp(_dive_to, t)
+			var desired := _dive_from.lerp(_dive_to, t)
+			var move := desired - global_position
+			var max_step := (_dive_from.distance_to(_dive_to) / maxf(dive_time, 0.001)) * delta * 1.5
+			move = move.limit_length(max_step)
+			_fly_move(move.x, move.y, delta, CLIMB_SPEED)
 			if _state_timer >= dive_time:
 				# 不立即拉高：转入低空近身游走，重复 2~3 次后再拉升
 				_enter_low_roam(p)
@@ -214,12 +232,14 @@ func _physics_process(delta: float) -> void:
 				else:
 					_enter_windup(p)
 		State.RISE:
-			# 低空连击结束：用 walk 飞行动作限速飞回玩家头顶 80px 盘旋层，不滑行/瞬移
+			# 低空连击结束：用 walk 飞行动作限速飞回玩家头顶 80px 盘旋层，不滑行/瞬移；
+			# 途中遇台沿/平台向上绕行，不穿进地形
 			_state_timer += delta
 			var step := rise_speed * delta
-			global_position = global_position.move_toward(_rise_to, step)
+			var move := (_rise_to - global_position).limit_length(step)
 			# 飞行中轻微上下浮动，避免直线滑行感
-			global_position.y += sin(_bob_time * 5.0) * 0.8
+			move.y += sin(_bob_time * 5.0) * 0.8
+			_fly_move(move.x, move.y, delta, CLIMB_SPEED)
 			if global_position.distance_to(_rise_to) <= 2.0 or _state_timer >= rise_time:
 				# 不做任何位置修正：游走阶段以这一帧的实际位置为基准，保证切换无缝
 				_enter_roam(p)
@@ -283,6 +303,10 @@ func _enter_dive(p: Node2D) -> void:
 	# 目标高度不低于盘旋层——玩家即使起跳到雪鸮上方也绝不向上追飞
 	_dive_to = p.global_position if p != null else _dive_from + Vector2(0, 100.0)
 	_dive_to.y = maxf(_dive_to.y, _hover_y)
+	# 绝不扎到地平面以下：目标中心高度不得低于落点脚下地面的安全高度（脚下无地面则不限制）
+	var ground_limit := _center_y_limit(_dive_to.x, minf(_dive_from.y, _dive_to.y))
+	if not is_nan(ground_limit) and _dive_to.y > ground_limit:
+		_dive_to.y = ground_limit
 	_set_dive_hitbox(true)
 	_show_frame("attack", 2)
 	print("[雪鸮 %s] 俯冲 %.1fs（判定开启，目标 %.0f,%.0f）" % [name, dive_time, _dive_to.x, _dive_to.y])
@@ -417,7 +441,7 @@ func _hover_move(p: Node2D, delta: float, fixed_y := NAN) -> void:
 	var max_step := hover_speed * delta
 	if v.length() > max_step:
 		v = v.normalized() * max_step
-	global_position += v
+	_fly_move(v.x, v.y, delta, CLIMB_SPEED)
 
 ## 随机游走：玩家在附近时绕本次中心左右飞 ±ROAM_OFFSET_X；
 ## 玩家跑太快（超出 ROAM_CHASE_GAP）时改用 walk 飞行动作限速追随，绝不滑行/瞬移
@@ -432,7 +456,7 @@ func _roam_step(p: Node2D, delta: float) -> void:
 	if hovering:
 		if _anim != "idle":
 			_play("idle", true)
-		global_position.y = y
+		_fly_move(0.0, y - global_position.y, delta, CLIMB_SPEED)
 		_face_player(p)
 		return
 	if _anim != "walk":
@@ -448,9 +472,141 @@ func _roam_step(p: Node2D, delta: float) -> void:
 		elif next_x < _roam_anchor_x - offset:
 			_roam_dir = 1.0
 			next_x = mini(_roam_anchor_x - offset, global_position.x + _roam_speed * delta)
-		global_position.x = next_x
-		global_position.y = y
+		# 走地形避让：遇悬空岩体从下方穿过、遇落地台沿/高墙向上翻越，不会钻到地面下面或卡住
+		_fly_move(next_x - global_position.x, y - global_position.y, delta, CLIMB_SPEED)
 	_face_player(p)
+
+# --- 地形避让 ---
+## 探测位置是否与地形（layer 2）重叠；用比本体四周各大 1px 的矩形，保证鸟体不穿入/不擦进地形。
+func _terrain_overlaps(pos: Vector2) -> bool:
+	if _probe_shape == null:
+		_probe_shape = RectangleShape2D.new()
+		_probe_shape.size = Vector2(BODY_HALF_W * 2.0 + 2.0, BODY_HALF_H * 2.0 + 2.0)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _probe_shape
+	query.transform = Transform2D(0.0, pos)
+	query.collision_mask = TERRAIN_MASK
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+## x 处、参考高度 ref_y 下方最近的地面所允许的鸟体中心最低高度（y 上限 = 地面顶 y - 半高 - 安全间隙）。
+## 射线从参考高度处鸟体底边稍下方开始朝下打：只认脚下的地面，不会把头顶/上方的悬空平台当成地面；
+## 脚下 GROUND_PROBE_DOWN 内没有地面（深坑/悬崖外）返回 NAN 不限制。
+func _center_y_limit(x: float, ref_y: float) -> float:
+	var from_y := ref_y + BODY_HALF_H + 1.0
+	var query := PhysicsRayQueryParameters2D.create(
+		Vector2(x, from_y), Vector2(x, from_y + GROUND_PROBE_DOWN), TERRAIN_MASK)
+	query.collide_with_areas = false
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return NAN
+	return float((hit["position"] as Vector2).y) - BODY_HALF_H - BODY_CLEARANCE
+
+## 飞行位移统一入口（不穿地形、不钻到地面以下）：
+##   1) 先走纵向：低于脚下地面安全高度时钳回地面之上；会顶进地形（如上方平台底/侧）时本帧不走纵向；
+##   2) 再走横向：前方地面比当前高度还高（台沿/斜坡/墙脚）→ 原地向上抬升翻越；
+##      目标点与地形重叠（挡路的悬空岩体/高墙）→ 探测上下哪边有通路，朝通路一侧纵向绕行（优先顺着原纵向意图）；
+##      上下都绕不过时水平后退一点离开障碍面，避免贴死。
+func _fly_move(dx: float, dy: float, delta: float, climb_speed: float) -> void:
+	var pos := global_position
+	var want_x := pos.x + dx
+	var want_y := pos.y + dy
+	# 1) 纵向
+	var limit_v := _center_y_limit(pos.x, minf(pos.y, want_y))
+	if not is_nan(limit_v) and want_y > limit_v:
+		want_y = limit_v
+	var vert := Vector2(pos.x, want_y)
+	if not _terrain_overlaps(vert):
+		global_position = vert
+	var cur := global_position
+	# 2) 横向：前方地面顶上来
+	var limit_x := _center_y_limit(want_x, cur.y)
+	if not is_nan(limit_x) and limit_x < cur.y - GROUND_STEP_TOL:
+		_climb_up(dx, delta, climb_speed)
+		return
+	var cand_y := cur.y
+	if not is_nan(limit_x) and cand_y > limit_x:
+		cand_y = limit_x
+	var cand := Vector2(want_x, cand_y)
+	if not _terrain_overlaps(cand):
+		global_position = cand
+		return
+	# 3) 横移被挡：找上下通路绕行
+	_detour_blocked(dx, dy, limit_x, delta, climb_speed)
+
+## 向上翻越：原地抬升，升到障碍顶上方后下一帧即可横移过去；上方也被挡就水平后退一点避免贴死。
+func _climb_up(dx: float, delta: float, climb_speed: float) -> void:
+	var up_pos := global_position + Vector2(0.0, -climb_speed * delta)
+	if not _terrain_overlaps(up_pos):
+		global_position = up_pos
+		return
+	_retreat(dx)
+
+## 横向被挡时的纵向绕行：探测 cand_x 处当前高度的上方/下方哪边有通路，
+## 顺着本帧的纵向意图（想往下飞就优先从下方绕，想往上飞就优先从上方绕），否则选更近的一侧。
+func _detour_blocked(dx: float, dy: float, limit_x: float, delta: float, climb_speed: float) -> void:
+	var cur := global_position
+	var cand_x := cur.x + dx
+	var direction := _pick_detour_dir(cand_x, cur.y, limit_x, dy)
+	if direction == 0.0:
+		_retreat(dx)
+		return
+	var ny := cur.y + direction * climb_speed * delta
+	if direction > 0.0:
+		var lim := _center_y_limit(cur.x, minf(cur.y, ny))
+		if not is_nan(lim):
+			ny = minf(ny, lim)
+			if ny - cur.y < 0.2:
+				direction = 0.0
+	if direction == 0.0:
+		_retreat(dx)
+		return
+	var cand := Vector2(cur.x, ny)
+	if _terrain_overlaps(cand):
+		_retreat(dx)
+		return
+	global_position = cand
+
+## 返回绕行方向：+1（往下）/-1（往上）/0（上下都被挡或通路太远）。
+func _pick_detour_dir(cand_x: float, cur_y: float, limit_x: float, dy: float) -> float:
+	var down_max := cur_y + DETOUR_MAX
+	if not is_nan(limit_x):
+		down_max = minf(down_max, limit_x)
+	var down_dist := INF
+	var y := cur_y + DETOUR_STEP
+	while y <= down_max + 0.001:
+		if not _terrain_overlaps(Vector2(cand_x, y)):
+			down_dist = y - cur_y
+			break
+		y += DETOUR_STEP
+	var up_dist := INF
+	y = cur_y - DETOUR_STEP
+	while y >= cur_y - DETOUR_MAX - 0.001:
+		if not _terrain_overlaps(Vector2(cand_x, y)):
+			up_dist = cur_y - y
+			break
+		y -= DETOUR_STEP
+	if is_inf(down_dist) and is_inf(up_dist):
+		return 0.0
+	if is_inf(up_dist):
+		return 1.0
+	if is_inf(down_dist):
+		return -1.0
+	if dy > 0.4:
+		return 1.0
+	if dy < -0.4:
+		return -1.0
+	return 1.0 if down_dist <= up_dist else -1.0
+
+## 水平后退一小步离开障碍面（保持不进入地形、不低于地面安全高度）。
+func _retreat(dx: float) -> void:
+	if absf(dx) <= 0.0001:
+		return
+	var back_pos := global_position + Vector2(-signf(dx) * absf(dx), 0.0)
+	var limit := _center_y_limit(back_pos.x, back_pos.y)
+	if not _terrain_overlaps(back_pos) and (is_nan(limit) or back_pos.y <= limit):
+		global_position = back_pos
 
 func _face_player(p: Node2D) -> void:
 	if p == null:
@@ -479,8 +635,13 @@ func _on_dive_body_entered(body: Node) -> void:
 func _set_dive_hitbox(on: bool) -> void:
 	dive_box.set_deferred("monitoring", on)
 
-## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）
-func _check_touch_damage(p: Node2D) -> void:
+## 贴身接触伤害（挨着就掉 5，玩家有无敌帧不会连扣）；对重叠的所有玩家生效（玩家1与火狐灵宠同在 players 组）
+func _check_touch_damage(_p: Node2D) -> void:
+	for n in get_tree().get_nodes_in_group("players"):
+		if n is Node2D:
+			_touch_damage_one(n as Node2D)
+
+func _touch_damage_one(p: Node2D) -> void:
 	if p == null or (not p.has_method("receive_enemy_hit") and not p.has_method("take_damage")):
 		return
 	var mine := Rect2(global_position.x - BODY_HALF_W, global_position.y - BODY_HALF_H,

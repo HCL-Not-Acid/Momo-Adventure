@@ -1,11 +1,12 @@
 extends Node2D
 ## 第二关（冰雪遗迹）整合验收场景：原样实例化 winter_level、正式玩家与第二关敌人。
 ## 玩法与第一关整合场景一致（固定机位战斗房间 + 清怪闸门 + 相机状态机）：
-##   - 开局只有一只敌人形态火狐（fox_spirit_enemy），击败后掉蛋，玩家捡蛋孵化出可控玩家2；
-##   - 孵化出玩家2之前不刷房间敌人；之后按 7 间战斗房间推进：相机滑入房间固定机位并立起左右
+##   - 开局先不出现敌人；玩家1向右走一段路（x≥FOX_TRIGGER_X）后，敌人形态火狐（fox_spirit_enemy）才从
+##     画面外右侧走进来攻击，击败后掉蛋，玩家捡蛋孵化出可控玩家2；
+##   - 孵化出玩家2之前不刷房间敌人；之后按 5 间战斗房间推进：相机滑入房间固定机位并立起左右
 ##     清怪闸门，Enemies 上的 winter_enemy_controller.gd 从镜头外逐只放怪走进画面（未入画不攻击）；
 ##   - 清空房间后撤下闸门、相机收尾推进回探索跟随；
-##   - 7 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
+##   - 5 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
 ## 敌人分布：第 1 间只出飞鸟（雪鸮）；第 2 间起加入冰雪孢子菇；第 3 间起加入霜角鹿；
 ##           第 4 间起四种齐全（灯笼菇数量与孢子菇相近）。
 ## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 N=伤害 Boss 20 / P=强制 Boss 二阶段
@@ -24,6 +25,14 @@ const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const BOSS_FOOT_OFFSET := 48.0        # 第二关 Boss 碰撞体 96 高，脚底 = 节点 y + 48
 const BOSS_X := 9560.0                # 终段高台（x=9296..9872，地面顶面 y=208，上方无跳台）
 const BOSS_TRIGGER_X := 8900.0        # 玩家走到终段草地后 Boss 出场
+
+# --- 开局火狐遭遇：玩家先走一段，火狐再从画面外右侧走进来 ---
+const FOX_TRIGGER_X := 520.0          # 玩家1走过此横坐标后才生成火狐（出生点 x=200 起算约 320px）
+const FOX_SPAWN_MARGIN := 72.0        # 火狐出生点距当前画面右缘的距离（完全在画外）
+const FOX_SPAWN_MIN_X := 560.0        # 火狐出生 x 下限（x≈480 起是 y=240 草地）
+const FOX_SPAWN_MAX_X := 1120.0       # 火狐出生 x 上限（草地右端 x≈1152 之前）
+const FOX_FOOT_OFFSET := 16.0         # 敌人形态火狐脚底 = 节点 y + 16
+const FOX_GROUND_FROM_Y := 200.0      # 探测出生点草地顶面的射线起点（草地在 y=240）
 
 # --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
 enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
@@ -102,6 +111,7 @@ var _boss_spawned := false
 var _boss_defeated := false
 var _boss_trigger_x := BOSS_TRIGGER_X
 var _boss_born := Vector2(BOSS_X, 112.0)
+var _fox_spawned := false             # 开局火狐是否已经在玩家走过 FOX_TRIGGER_X 后生成
 
 
 func _ready() -> void:
@@ -154,8 +164,7 @@ func _start_test() -> void:
 	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
-	# 第二关开头先放敌人形态火狐（整个场景只有这一只），击败后再收服为玩家2
-	_spawn_firefox_enemy()
+	# 开局先不放火狐：等玩家走过 FOX_TRIGGER_X 后由 _update_firefox_encounter() 从画面外右侧生成
 
 	# 清怪闸门：房间锁定时在可视区左右缘立起不可见墙（只挡玩家/灵宠）
 	var left_gate := _create_gate("AdvanceGateLeft")
@@ -169,7 +178,7 @@ func _start_test() -> void:
 	integration_camera = Camera2D.new()
 	integration_camera.name = "IntegrationCamera"
 	integration_camera.position_smoothing_enabled = false
-	integration_camera.offset = Vector2(0.0, -80.0)
+	integration_camera.offset = Vector2(0.0, -112.0) # 镜头整体上抬 32px（原 -80）
 	integration_camera.zoom = Vector2(0.85, 0.85) # 第二关沿用原机位：可视约 753x424
 	integration_camera.limit_left = -200
 	integration_camera.limit_top = -900
@@ -193,16 +202,36 @@ func _process(delta: float) -> void:
 	_update_pet_exp_label()
 	_update_pet_hud()
 	_update_camera(delta)
+	_update_firefox_encounter()
 	_update_boss_encounter()
 
 
-## 第二关开头的火狐先是敌人形态：击败后掉火狐蛋，玩家捡到蛋再孵化成可控玩家2。
-## 敌人形态脚底 = 节点 y+16，放在首段地面 x≈300、顶 y=256 → 节点 y=240。
+## 玩家走一段路才遇见开局火狐：玩家1走到 FOX_TRIGGER_X 右侧后，火狐从当前画面外右侧的草地上走进来攻击。
+func _update_firefox_encounter() -> void:
+	if _fox_spawned or not is_instance_valid(player) or integration_camera == null:
+		return
+	if player.global_position.x < FOX_TRIGGER_X:
+		return
+	_spawn_firefox_enemy()
+
+
+## 第二关开头的火狐是敌人形态（整个场景只有这一只）：击败后掉火狐蛋，玩家捡到蛋再孵化成可控玩家2。
+## 出生在画面右缘外侧的草地上（x≈890..1000、草地顶 y=240），自己走进画面；
+## 敌人形态脚底 = 节点 y+16。
 func _spawn_firefox_enemy() -> void:
+	_fox_spawned = true
+	var half_w := _view_half_width()
+	var edge_x := integration_camera.global_position.x + half_w
+	var spawn_x := clampf(edge_x + FOX_SPAWN_MARGIN, FOX_SPAWN_MIN_X, FOX_SPAWN_MAX_X)
+	var ground_y := _probe_ground_y(spawn_x, FOX_GROUND_FROM_Y)
+	if is_nan(ground_y):
+		ground_y = 240.0
 	var fox_enemy := FIREFOX_ENEMY_SCENE.instantiate() as Node2D
 	fox_enemy.name = "FoxSpiritEnemy"
-	fox_enemy.global_position = Vector2(300.0, 240.0)
+	fox_enemy.global_position = Vector2(spawn_x, ground_y - FOX_FOOT_OFFSET)
 	add_child(fox_enemy)
+	print("[火狐遭遇] 玩家走到 x=%.0f，火狐在画面外右侧 x=%.0f（地面 y=%.0f）出现并走进来" % [
+		player.global_position.x, spawn_x, ground_y])
 
 
 # ============================== 相机状态机 ==============================
@@ -662,7 +691,7 @@ func _build_hud() -> void:
 	var help := Label.new()
 	help.name = "HelpLabel"
 	help.position = Vector2(12.0, 120.0)
-	help.text = "7 间房：第1间只出飞鸟 · 第2间+冰雪孢子菇 · 第3间+霜角鹿 · 第4间+灯笼菇\n清完全部房间走到地图末端，Boss 幽林古树灵出现\nN=伤害Boss20  P=强制Boss二阶段"
+	help.text = "5 间房：第1间只出飞鸟 · 第2间+冰雪孢子菇 · 第3间+霜角鹿 · 第4间+灯笼菇\n清完全部房间走到地图末端，Boss 幽林古树灵出现\nN=伤害Boss20  P=强制Boss二阶段"
 	help.modulate = Color(1.0, 1.0, 1.0, 0.8)
 	canvas.add_child(help)
 	boss_label = Label.new()
@@ -796,6 +825,7 @@ func _restart_test() -> void:
 	_boss_defeated = false
 	_boss_trigger_x = BOSS_TRIGGER_X
 	_boss_born = Vector2(BOSS_X, 112.0)
+	_fox_spawned = false
 	_results_screen = null
 	_enemy_spawner = null
 	_advance_gate_left = null
