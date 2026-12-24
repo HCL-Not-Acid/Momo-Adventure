@@ -205,7 +205,9 @@ func _build_card_page() -> void:
 	content.add_child(bg)
 	selected = 2 if page in ["final","defeat_mist"] else 1
 	var actions := ["retry","select"]
-	if page == "final":
+	if page == "first":
+		actions = ["next","exit"]
+	elif page == "final":
 		actions = ["select","exit"]
 	_add_actions(actions)
 

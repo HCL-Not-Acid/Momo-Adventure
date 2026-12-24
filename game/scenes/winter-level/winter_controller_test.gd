@@ -29,7 +29,7 @@ func _ready() -> void:
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
 	player.position = Vector2(32.0, 200.0)
-	player.collision_mask = 3
+	player.collision_mask = 3 | (1 << 4)
 	player.add_to_group("players")
 	add_child(player)
 

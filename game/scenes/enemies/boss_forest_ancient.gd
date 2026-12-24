@@ -166,9 +166,6 @@ const DEATH_FRAME_TIME := 0.14
 
 var _hp_bar = null
 const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
-const HP_BAR_X := -72.5                 # 血条宽约 145px，中心对准节点 x=0（水平居中）
-const HP_BAR_GAP := 8.0                 # 血条底边与头顶的间距
-const HP_BAR_CONTENT_H := 24.0          # 血条控件内容高度（名字行 + 条体 + 余量）
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 
@@ -178,11 +175,10 @@ func _ready() -> void:
 	add_to_group("attack_targets")
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
+	# 屏幕顶部血条（固定在画面上方居中、名字在血条左侧；二阶段缩半变橙并弹出阶段弹窗，见 scenes/enemies/boss_hp_bar.gd）
 	_hp_bar = BOSS_BAR_SCRIPT.new()
 	_hp_bar.boss_name_text = "幽林古树灵"
-	_hp_bar.position = Vector2(HP_BAR_X, -95.0)
 	add_child(_hp_bar)
-	_place_hp_bar()
 	_hp_bar.update_hp(hp, max_hp)
 	health_changed.connect(_hp_bar.update_hp)
 	for k in _cd:
@@ -681,19 +677,6 @@ func _apply_frame_align(anim: String, frame: int) -> void:
 	var anchor_adj := (FOOT_OFFSET / base_scl) * (1.0 / BOSS_SCALE - 1.0)
 	sprite.scale = Vector2(scl, scl)
 	sprite.offset.y = float(ANCHOR[anim]) + anchor_adj + float(arr[fi])
-	_place_hp_bar()
-
-## 血条始终悬在当前帧渲染头顶上方、水平居中，不随 1.5 倍放大而与本体重合。
-## BossHpBar 是 Control，position 即其左上角；内容从局部 y=-2 起、高度约 HP_BAR_CONTENT_H，
-## 故把控件底边（position.y + HP_BAR_CONTENT_H）对齐到「头顶点 - 间距」。
-func _place_hp_bar() -> void:
-	if _hp_bar == null:
-		return
-	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
-	if tex == null:
-		return
-	var head_top := sprite.scale.y * (-tex.get_size().y * 0.5 + sprite.offset.y)
-	_hp_bar.position = Vector2(HP_BAR_X, head_top - HP_BAR_GAP - HP_BAR_CONTENT_H)
 
 ## --- 工具 ---
 func _add_world(node: Node) -> void:

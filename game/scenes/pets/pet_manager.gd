@@ -184,6 +184,7 @@ func _finish_hatching(spawn: Vector2) -> void:
 	active_pet = (FIREFOX_PET_SCENE if _hatching_species == "firefox" else MOSS_PET_SCENE).instantiate() as CharacterBody2D
 	active_pet.set("player", player)
 	active_pet.set_collision_mask_value(8, true)
+	active_pet.set_collision_mask_value(5, true) # 第5层=Boss身体，玩家2也不能穿过 Boss
 	active_pet.position = to_local(spawn)
 	add_child(active_pet)
 	var intro_card := player.get_node_or_null("BuffIntroCard")

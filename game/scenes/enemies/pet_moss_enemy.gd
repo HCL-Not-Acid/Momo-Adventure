@@ -90,11 +90,13 @@ var _roll_time_left: float = 0.0     # 滚动剩余时长（反弹会加时）
 var _bounce_count: int = 0
 var _correct_timer: float = 0.0      # 追踪修正计时
 var _roll_hit_done: bool = false     # 一次滚动只结算一次碾压
+var _engaged: bool = false           # 是否已进入相机画面（入画后才允许起手攻击）
 var _anim: String = ""
 var _anim_frame: int = 0
 var _anim_time: float = 0.0
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 func _ready() -> void:
 	hp = max_hp
@@ -143,9 +145,10 @@ func _physics_process(delta: float) -> void:
 					velocity.x = 0.0
 				else:
 					velocity.x = EnemySlope.patrol_velocity(self, delta, _facing, 14.0)
-			elif state == State.IDLE and _chasing and p != null and d > detect_range:
+			elif state == State.IDLE and _chasing and p != null and (d > detect_range or not _can_attack()):
 				# 追击中但还在卷曲攻击距离外：朝玩家慢慢走来（从屏幕外入场，不凭空出现）。
 				# 走到 detect_range 内后再由状态推进切到 WINDUP 卷曲滚动。
+				# 未入画时即使已进 detect_range 也要继续走近，避免屏外站定永远不入画。
 				var dir := 1 if p.global_position.x > global_position.x else -1
 				_facing = dir
 				if not EnemySlope.has_floor_ahead(self, dir, 24.0, FOOT_OFFSET, FLOOR_MASK) \
@@ -162,7 +165,7 @@ func _physics_process(delta: float) -> void:
 	# --- 状态推进 ---
 	match state:
 		State.IDLE:
-			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() \
+			if _chasing and p != null and _cooldown_left <= 0.0 and is_on_floor() and _can_attack() \
 					and d <= detect_range:
 				_enter_windup(p)
 		State.WINDUP:
@@ -528,6 +531,13 @@ func get_behavior_name() -> String:
 			return "死亡"
 		_:
 			return "待机" if not _chasing else "锁定玩家"
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("players")
