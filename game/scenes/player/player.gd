@@ -18,6 +18,8 @@ signal vine_passage_ended(player: CharacterBody2D, platform: Node2D)
 const CoopMotion := preload("res://scenes/player/coop_motion.gd")
 const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
 const JumpPuff := preload("res://scenes/player/jump_puff.gd")
+const LAND_DUST_TEXTURE := preload("res://assets/sprites/player/player_land_dust.png")
+const LAND_DUST_MIN_SPEED := 100.0
 const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
@@ -167,6 +169,8 @@ var _hurt_flash_remaining := 0.0
 var dash_remaining := 0.0
 var _dash_started_in_air := false
 var _air_dash_used := false
+var _air_dash_ghost_delay := 0.0
+var _air_dash_ghost_material: ShaderMaterial
 var dash_cooldown_remaining := 0.0
 var dash_end_lag_remaining := 0.0
 var dash_direction := 1
@@ -325,7 +329,9 @@ func _physics_process(delta: float) -> void:
 		_stomp_armed = false
 	elif _has_stood_on_floor and (not is_on_floor() or velocity.y < 0.0):
 		_stomp_armed = true
-	var falling_before_move := velocity.y > 0.0
+	var was_on_floor := is_on_floor()
+	var landing_speed := velocity.y
+	var falling_before_move := landing_speed > 0.0
 	_update_vine_passage(delta)
 	velocity.x = CoopMotion.limit_x(self, controlled_pet, velocity.x, delta)
 	var normal_snap := floor_snap_length
@@ -351,10 +357,15 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if _stomp_armed and falling_before_move and giant_time_remaining > 0.0 and not is_climbing_ladder:
 			_spawn_giant_stomp()
+		elif (_has_stood_on_floor and not was_on_floor and not is_climbing_ladder
+				and giant_time_remaining <= 0.0 and landing_speed >= LAND_DUST_MIN_SPEED):
+			_spawn_landing_dust(landing_speed)
 		_stomp_armed = false
 		_has_stood_on_floor = true
 	_update_coop_camera(delta)
 	_update_locomotion_animation(horizontal)
+	if moving_in_dash and _dash_started_in_air and not is_on_floor() and dash_remaining > 0.0:
+		_update_air_dash_afterimage(delta)
 
 
 func _exit_tree() -> void:
@@ -481,6 +492,30 @@ func _update_shield_visual(delta: float) -> void:
 func _on_shield_projectile_blocked() -> void:
 	_shield_flash_remaining = 0.15
 	_update_shield_visual(0.0)
+
+
+func _spawn_landing_dust(landing_speed: float) -> void:
+	var dust := Sprite2D.new()
+	dust.name = "LandingDust"
+	dust.texture = LAND_DUST_TEXTURE
+	dust.hframes = 4
+	dust.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# 每帧中心在 (32, 32)，落地基线在 y=48。
+	dust.offset.y = -16.0
+	var impact := clampf(inverse_lerp(LAND_DUST_MIN_SPEED, 520.0, landing_speed), 0.0, 1.0)
+	var dust_scale := lerpf(0.78, 1.15, impact)
+	dust.scale = Vector2.ONE * dust_scale
+	dust.z_index = z_index
+	var world := get_parent()
+	world.add_child(dust, true)
+	world.move_child(dust, get_index())
+	dust.global_position = global_position + Vector2.DOWN * BODY_FEET_OFFSET
+	var animation := dust.create_tween()
+	for next_frame in range(1, 4):
+		animation.tween_interval(0.05)
+		animation.tween_property(dust, "frame", next_frame, 0.0)
+	animation.tween_interval(0.05)
+	animation.tween_callback(dust.queue_free)
 
 
 func _spawn_giant_stomp() -> void:
@@ -633,6 +668,7 @@ func _try_start_dash(horizontal: float) -> void:
 		return
 	if _dash_started_in_air:
 		_air_dash_used = true
+		_air_dash_ghost_delay = 0.0
 		velocity.y = 0.0
 	dash_direction = (1 if horizontal > 0.0 else -1) if not is_zero_approx(horizontal) else facing
 	dash_remaining = air_dash_duration if _dash_started_in_air else dash_duration
@@ -641,6 +677,35 @@ func _try_start_dash(horizontal: float) -> void:
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
+
+
+func _update_air_dash_afterimage(delta: float) -> void:
+	_air_dash_ghost_delay -= delta
+	if _air_dash_ghost_delay > 0.0 or absf(get_position_delta().x) < 0.5:
+		return
+	_air_dash_ghost_delay = 0.09
+	if _air_dash_ghost_material == null:
+		_air_dash_ghost_material = ShaderMaterial.new()
+		_air_dash_ghost_material.shader = _hurt_flash_material.shader
+		_air_dash_ghost_material.set_shader_parameter("flash", 0.68)
+	var ghost := Sprite2D.new()
+	ghost.name = "AirDashAfterimage"
+	ghost.texture = body_visual.sprite_frames.get_frame_texture(body_visual.animation, body_visual.frame)
+	ghost.centered = body_visual.centered
+	ghost.offset = body_visual.offset
+	ghost.flip_h = body_visual.flip_h
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ghost.z_index = z_index
+	ghost.material = _air_dash_ghost_material
+	ghost.modulate = Color(0.45, 0.9, 1.0, 0.64)
+	# 与主角共用绘制层，避免地图背景盖住残影。
+	var world := get_parent()
+	world.add_child(ghost, true)
+	world.move_child(ghost, get_index())
+	ghost.global_transform = body_visual.global_transform
+	var fade := ghost.create_tween()
+	fade.tween_property(ghost, "modulate:a", 0.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	fade.tween_callback(ghost.queue_free)
 
 
 func player_dash_step(delta: float, horizontal: float) -> void:

@@ -138,7 +138,7 @@ func _update_attack_hit(delta: float) -> void:
 	_attack_hit_pending = false
 	if _sprite.animation == &"volley":
 		if has_volley():
-			fire_pet_bolts(_attack_facing, Vector2(18.0, -12.0), true, [-0.13, 0.0, 0.13])
+			fire_pet_bolts(_attack_facing, Vector2(18.0, -12.0), true, [0.0, 0.0, 0.0])
 		return
 	var previous_facing := facing
 	facing = _attack_facing
