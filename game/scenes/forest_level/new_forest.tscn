@@ -263,7 +263,7 @@ position = Vector2(8208, 32)
 [node name="Room" type="Node2D" parent="Enemy" unique_id=2091790805]
 
 [node name="G01" type="Marker2D" parent="Enemy/Room" unique_id=410000535]
-position = Vector2(944, 176)
+position = Vector2(960, 256)
 
 [node name="G02" type="Marker2D" parent="Enemy/Room" unique_id=2038278434]
 position = Vector2(1728, 112)
@@ -363,3 +363,6 @@ offset_right = 410.0
 offset_bottom = 38.0
 focus_mode = 0
 flat = true
+
+[node name="Player1" type="Marker2D" parent="." unique_id=1365479337]
+position = Vector2(80, 288)

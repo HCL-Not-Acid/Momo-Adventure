@@ -23,11 +23,13 @@ var _boss_spawned := false
 var _boss_defeated := false
 var _boss_trigger_x := 9088.0          # 关卡末端 Boss 触发点（取场景 Enemy/Boss/BossTrigger）
 var _boss_born := Vector2(9904.0, 88.0) # 关卡末端 Boss 出生点（取场景 Enemy/Boss/BossBorn）
+var _player1_spawn := Vector2(200.0, 252.0) # 玩家1出生点（取场景根 Player1）
 var _results_screen: CanvasLayer = null # 击败 Boss 后的通关卡片
 
 # --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
 enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
 
+const CAM_ENTRY_Y := 256.0          # 玩家进场时相机初始高度（世界坐标 y，不跟随玩家出生 y）
 const CAM_Y_DEADZONE := 28.0        # 探索态竖向：站地高度死区（斜坡连续小起伏镜头不动）
 const CAM_JUMP_RATIO := 0.25        # 探索态竖向：跳跃离地时相机只吃 25% 抬升
 const CAM_X_DEADZONE := 80.0        # 探索态水平死区：人物/两人中点在此范围内镜头不追
@@ -124,6 +126,9 @@ func _start_test() -> void:
 	var boss_born := forest.get_node_or_null("Enemy/Boss/BossBorn") as Node2D
 	if boss_born != null:
 		_boss_born = boss_born.global_position
+	var player1_marker := forest.get_node_or_null("Player1") as Node2D
+	if player1_marker != null:
+		_player1_spawn = player1_marker.global_position
 
 	drop_spawner = Node2D.new()
 	drop_spawner.name = "TestDropSpawner"
@@ -133,7 +138,7 @@ func _start_test() -> void:
 
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
-	player.position = Vector2(200.0, 252.0) # 森林测试地面顶面 y=272，玩家碰撞体高40
+	player.position = _player1_spawn # 取场景根 Player1 点位（默认 (200,252)，ground 顶面 y=272 时玩家中心 252）
 	# 第1、2 层地形碰撞 + 第5层（Boss 身体，挡住玩家不让穿过）+ 第8层（清怪闸门专用碰撞层）
 	player.collision_mask = 3 | (1 << 4) | (1 << 7)
 	# 相机由本场景独占驱动（地形1:1跟随/跳跃30%/右边界锁定），禁用 player.gd 的中点抢相机
@@ -172,8 +177,8 @@ func _start_test() -> void:
 	integration_camera.limit_right = 10000 # 新关卡宽 9600px，右边界放宽让玩家走到最右侧时相机仍能跟随
 	integration_camera.limit_bottom = 1300
 	add_child(integration_camera)
-	integration_camera.global_position = Vector2(player.global_position.x, player.global_position.y)
-	_cam_ground_y = player.global_position.y
+	integration_camera.global_position = Vector2(player.global_position.x, CAM_ENTRY_Y)
+	_cam_ground_y = CAM_ENTRY_Y
 	integration_camera.make_current()
 
 	_on_player_health_changed(player.health, player.max_health)
