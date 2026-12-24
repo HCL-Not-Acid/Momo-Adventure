@@ -26,18 +26,15 @@ var _boss_born := Vector2(9904.0, 88.0) # 关卡末端 Boss 出生点（取场�
 var _player1_spawn := Vector2(200.0, 252.0) # 玩家1出生点（取场景根 Player1）
 var _results_screen: CanvasLayer = null # 击败 Boss 后的通关卡片
 
-# --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
-enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
+# --- 相机状态机：EXPLORE 沿轨迹 / LOCKED 房间固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
+enum CamState { EXPLORE, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
 
 const CAM_ENTRY_Y := 256.0          # 玩家进场时相机初始高度（世界坐标 y，不跟随玩家出生 y）
 const CAM_Y_DEADZONE := 28.0        # 探索态竖向：站地高度死区（斜坡连续小起伏镜头不动）
 const CAM_JUMP_RATIO := 0.25        # 探索态竖向：跳跃离地时相机只吃 25% 抬升
 const CAM_X_DEADZONE := 80.0        # 探索态水平死区：人物/两人中点在此范围内镜头不追
-const CAM_X_SMOOTH_TIME := 0.36     # 探索态水平 SmoothDamp 平滑时间（临界阻尼，无过冲）
-const CAM_Y_SMOOTH_TIME := 0.50     # 探索态竖向 SmoothDamp 平滑时间
-const CAM_TRANSITION_SPEED := 150.0    # 进房滑行时长 = 位移 / 该速度，再夹在 MIN/MAX 之间（带初速度衔接的 Hermite 缓动）
-const CAM_TRANSITION_MIN_TIME := 0.85  # 进房滑行最短时长
-const CAM_TRANSITION_MAX_TIME := 1.50  # 进房滑行最长时长
+const CAM_X_SMOOTH_TIME := 0.36     # 无轨道回退：探索态水平 SmoothDamp 平滑时间（临界阻尼，无过冲）
+const CAM_Y_SMOOTH_TIME := 0.50     # 无轨道回退：探索态竖向 SmoothDamp 平滑时间
 const CAM_CLEAR_PAUSE_TIME := 0.40  # 清怪后短暂停顿
 const CAM_CLEAR_ADVANCE_SPEED := 160.0 # 清怪收尾二维缓动时长 = 位移 / 该速度 + SETTLE，再夹在 MIN/MAX 之间
 const CAM_CLEAR_ADVANCE_SETTLE := 0.20 # 清怪收尾二维缓动基础时长
@@ -46,7 +43,6 @@ const CAM_CLEAR_ADVANCE_TIME_MAX := 1.35 # 清怪收尾二维缓动最长时长
 const CAM_CLEAR_ADVANCE_DISTANCE := 120.0 # 清怪后自动前移的理想距离（像素；实际落点会按玩家站位/探索稳态收放）
 const COOP_MARGIN := 40.0           # 双人同屏时每个角色中心距画面边缘的最小留白
 const COOP_VERTICAL_MARGIN := 44.0  # 玩家2 与玩家1 不同高度层时，镜头为她保留的画面留白
-const ROOM_ENTRY_MARGIN := 57.0     # 进房触发时两人中心距新画面边缘的最小距离（同时保证都在闸门内侧）
 const GATE_HALF_WIDTH := 18.0       # 闸门半宽（只挡玩家/灵宠）
 const GATE_EDGE_INSET := 28.0       # 闸门中心放在可视区边缘内缩量
 
@@ -60,10 +56,6 @@ var _cam_room_index := -1           # 当前锁定/清怪收尾中的房间
 var _cam_room_cam_x := 0.0          # 当前房间固定机位 x
 var _cam_room_cam_y := 0.0          # 当前房间固定机位 y
 var _cam_state_timer := 0.0
-var _cam_transition_from := Vector2.ZERO
-var _cam_transition_to := Vector2.ZERO
-var _cam_transition_v0 := Vector2.ZERO   # 进房滑行起点速度（沿用探索态相机速度）
-var _cam_transition_time := 0.85         # 本次进房滑行时长（按位移自适应）
 var _cam_advance_from := Vector2.ZERO
 var _cam_advance_to := Vector2.ZERO
 var _cam_advance_time := 0.95            # 本次清怪收尾缓动时长（按位移自适应）
@@ -200,21 +192,19 @@ func _process(delta: float) -> void:
 
 
 ## 相机状态机：
-##  EXPLORE          探索态：x 由 SmoothDamp 缓随双人（死区 + 双人同屏硬约束）；y 严格贴合 new_forest/CameraTrack
-##                   轨迹曲线（y = track_y(cam_x)，镜头中心始终落在轨迹上，随平滑后的 x 连续移动），
-##                   不受玩家跳跃/伙伴高低差拉扯；无有效轨道时退回地形层次跟随
-##  TRANSITION_IN    进房：带初速度衔接的三次 Hermite 滑行到房间固定机位（x/y 同时、终点速度 0、时长按位移自适应），同时立起左右闸门
-##  LOCKED           战斗：机位完全固定（无跟随、无呼吸），刷怪器按房间表从镜头外放敌人
+##  EXPLORE          探索态（有轨道）：镜头中心完全按 new_forest/CameraTrack 轨迹移动——
+##                   cam_x = 玩家1 x（水平 1:1，与玩家移动速度一致），cam_y = 轨迹在 cam_x 处的采样值，
+##                   不做死区/平滑/双人夹紧，镜头中心始终落在轨迹曲线上；无有效轨道时退回地形层次缓随双人
+##  LOCKED           战斗：玩家1经过下一房间 Room 点位时直接把镜头固定到房间中心（无进房缓动），
+##                   机位完全固定，刷怪器按房间表从镜头外放敌人、立起左右闸门
 ##  CLEARED_PAUSE    清怪后短暂停顿
-##  CLEARED_ADVANCE  清怪后单段二维缓动到"落点"（理想前移 120px 按玩家站位收放 + 竖向对齐到轨道高度），到位即探索稳态
+##  CLEARED_ADVANCE  清怪后单段二维缓动回玩家当前 x 处的轨迹点，到位即探索稳态
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(player) or integration_camera == null:
 		return
 	match _cam_state:
 		CamState.EXPLORE:
 			_update_camera_explore(delta)
-		CamState.TRANSITION_IN:
-			_update_camera_transition(delta)
 		CamState.LOCKED:
 			_update_camera_locked()
 		CamState.CLEARED_PAUSE:
@@ -227,14 +217,18 @@ func _view_half_width() -> float:
 	return get_viewport_rect().size.x / integration_camera.zoom.x * 0.5
 
 
-## 镜头高度轨道由关卡 new_forest.tscn 的 CameraTrack (Path2D) 提供，
+## 镜头轨迹由关卡 new_forest.tscn 的 CameraTrack (Path2D) 提供，
 ## 由 enemy_spawner.gd 负责读取与按世界 x 采样；这里只做转发。
-## 探索态相机 y 由该曲线按相机 x 采样决定，房间战斗态仍锁固定机位。
-func _track_y_at_x(x: float) -> float:
+## 探索态镜头中心完全沿该轨迹移动，房间战斗态仍锁固定机位。
+func _track_point_at_x(x: float) -> Vector2:
 	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner) \
-			or not _enemy_spawner.has_method("track_y_at_x"):
-		return NAN
-	return float(_enemy_spawner.call("track_y_at_x", x))
+			or not _enemy_spawner.has_method("track_point_at_x"):
+		return Vector2(NAN, NAN)
+	return _enemy_spawner.call("track_point_at_x", x)
+
+
+func _track_y_at_x(x: float) -> float:
+	return _track_point_at_x(x).y
 
 
 func _has_camera_track() -> bool:
@@ -243,10 +237,20 @@ func _has_camera_track() -> bool:
 		and bool(_enemy_spawner.call("has_camera_track"))
 
 
-## 探索态：x 跟双人（死区 + 双人同屏），y 严格取镜头轨道在相机 x 处的采样值，使镜头中心
-## 精确落在 new_forest/CameraTrack 轨迹上（无轨道时退回地形层次跟随）；
-## 玩家1走到下一房间 trigger_x 且两人都在新画面安全区内时开始进房缓动。
+## 探索态（有轨迹）：镜头中心完全按 new_forest/CameraTrack 轨迹移动——
+##   cam_x = 玩家1 x（与玩家水平速度 1:1 一致，无死区、无平滑滞后），
+##   cam_y = 轨迹在 cam_x 处的采样值，镜头中心始终落在轨迹曲线上，不随跳跃/伙伴上下拉扯；
+##   玩家1经过下一房间 Room 点位时直接固定镜头。无有效轨道时退回地形层次缓随双人。
 func _update_camera_explore(delta: float) -> void:
+	if _has_camera_track():
+		var pt := _track_point_at_x(player.global_position.x)
+		if not is_nan(pt.x):
+			integration_camera.global_position = pt
+			_cam_vel = Vector2.ZERO
+			_try_start_room_transition()
+			return
+
+	# --- 无轨道回退：x 跟双人（死区 + 双人同屏），y 按"地形层次"平缓跟随 ---
 	var px := player.global_position.x
 	var py := player.global_position.y
 	var on_floor := player.is_on_floor()
@@ -255,9 +259,7 @@ func _update_camera_explore(delta: float) -> void:
 	var partner_pos := _partner_pos()
 	var has_partner := not is_nan(partner_pos.x)
 	var half_w := _view_half_width()
-	var use_track := _has_camera_track()
 
-	# --- 水平：以双人中点为焦点，死区 + 双人同屏安全区 ---
 	var focus_x := px
 	if has_partner:
 		focus_x = (px + partner_pos.x) * 0.5
@@ -276,12 +278,9 @@ func _update_camera_explore(delta: float) -> void:
 		else:
 			target_x = (px + partner_pos.x) * 0.5
 
-	# 临界阻尼平滑：水平/竖向分别用各自平滑时间，速度连续、无过冲。
 	var x_step := _smooth_damp(cam_x, target_x, _cam_vel.x, CAM_X_SMOOTH_TIME, delta)
 	var new_x: float = x_step[0]
 	_cam_vel.x = float(x_step[1])
-
-	# 双人同屏水平硬约束：平滑有惯性，再对最终机位钳一次（竖向在轨道态完全由轨道决定）。
 	if has_partner and edge_lo <= edge_hi:
 		var clamped_x := clampf(new_x, edge_lo, edge_hi)
 		if not is_equal_approx(clamped_x, new_x):
@@ -289,55 +288,39 @@ func _update_camera_explore(delta: float) -> void:
 			if (new_x <= edge_lo and _cam_vel.x < 0.0) or (new_x >= edge_hi and _cam_vel.x > 0.0):
 				_cam_vel.x = 0.0
 
-	# --- 竖向：有轨道时镜头中心严格贴合轨迹（y = track_y(new_x)，不做竖向平滑，
-	#         镜头中心始终在轨迹曲线上，x 平滑带动 y 连续移动、不随人物上下跳动）；
-	#         无轨道时退回"地形层次" SmoothDamp 跟随 ---
-	var new_y: float
-	var ty := _track_y_at_x(new_x)
-	if use_track and not is_nan(ty):
-		new_y = ty
-		_cam_vel.y = 0.0
-	else:
-		if on_floor:
-			var dy := py - _cam_ground_y
-			if absf(dy) > CAM_Y_DEADZONE:
-				_cam_ground_y = py - signf(dy) * CAM_Y_DEADZONE
-		elif py > _cam_ground_y + CAM_Y_DEADZONE:
-			_cam_ground_y = py - CAM_Y_DEADZONE
-		var target_y := _cam_ground_y
-		if not on_floor and py < _cam_ground_y:
-			target_y = _cam_ground_y + (py - _cam_ground_y) * CAM_JUMP_RATIO
-		target_y = maxf(target_y, cam_y_ceiling)
-		var y_step := _smooth_damp(cam_y, target_y, _cam_vel.y, CAM_Y_SMOOTH_TIME, delta)
-		new_y = float(y_step[0])
-		_cam_vel.y = float(y_step[1])
-		# 仅无轨道时：双人高低差过大时把伙伴拉回画面；轨道态 y 由轨道独占，不做伙伴竖向夹紧。
-		if has_partner:
-			var half_h := get_viewport_rect().size.y / integration_camera.zoom.y * 0.5
-			var view_center_y := new_y + integration_camera.offset.y
-			if partner_pos.y < view_center_y - half_h + COOP_VERTICAL_MARGIN:
-				new_y = partner_pos.y - integration_camera.offset.y + half_h - COOP_VERTICAL_MARGIN
-				if _cam_vel.y > 0.0:
-					_cam_vel.y = 0.0
-			elif partner_pos.y > view_center_y + half_h - COOP_VERTICAL_MARGIN:
-				new_y = partner_pos.y - integration_camera.offset.y - half_h + COOP_VERTICAL_MARGIN
-				if _cam_vel.y < 0.0:
-					_cam_vel.y = 0.0
+	if on_floor:
+		var dy := py - _cam_ground_y
+		if absf(dy) > CAM_Y_DEADZONE:
+			_cam_ground_y = py - signf(dy) * CAM_Y_DEADZONE
+	elif py > _cam_ground_y + CAM_Y_DEADZONE:
+		_cam_ground_y = py - CAM_Y_DEADZONE
+	var target_y := _cam_ground_y
+	if not on_floor and py < _cam_ground_y:
+		target_y = _cam_ground_y + (py - _cam_ground_y) * CAM_JUMP_RATIO
+	target_y = maxf(target_y, cam_y_ceiling)
+	var y_step := _smooth_damp(cam_y, target_y, _cam_vel.y, CAM_Y_SMOOTH_TIME, delta)
+	var new_y: float = y_step[0]
+	_cam_vel.y = float(y_step[1])
+	if has_partner:
+		var half_h := get_viewport_rect().size.y / integration_camera.zoom.y * 0.5
+		var view_center_y := new_y + integration_camera.offset.y
+		if partner_pos.y < view_center_y - half_h + COOP_VERTICAL_MARGIN:
+			new_y = partner_pos.y - integration_camera.offset.y + half_h - COOP_VERTICAL_MARGIN
+			if _cam_vel.y > 0.0:
+				_cam_vel.y = 0.0
+		elif partner_pos.y > view_center_y + half_h - COOP_VERTICAL_MARGIN:
+			new_y = partner_pos.y - integration_camera.offset.y - half_h + COOP_VERTICAL_MARGIN
+			if _cam_vel.y < 0.0:
+				_cam_vel.y = 0.0
 	integration_camera.global_position = Vector2(new_x, new_y)
 	_try_start_room_transition()
 
 
-func _is_in_room_entry(x: float, room_cam_x: float, half_w: float) -> bool:
-	return x >= room_cam_x - half_w + ROOM_ENTRY_MARGIN and x <= room_cam_x + half_w - ROOM_ENTRY_MARGIN
-
-
-## 玩家1越过下一房间的 trigger_x，且双人（含孵化中的蛋）都在新画面安全区内时，开始进房缓动。
-## 玩家2还没跟上时先保持探索态等她入画，避免固定机位把伙伴留在画外。
+## 玩家1经过下一房间的 Room 点位（Enemy/Room 的 Marker2D，即 room.cam_x）时，
+## 直接把镜头固定到该房间中心 (cam_x, cam_y)：无进房缓动、不等伙伴入画，
+## 同时立起左右闸门并立刻激活该房间刷怪。
 func _try_start_room_transition() -> bool:
 	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
-		return false
-	# 开局的苔藓团子先单独登场；玩家把它掉落的蛋孵化成玩家二之后，才开始刷房间里的其他敌人。
-	if not _has_partner_formed():
 		return false
 	if not _enemy_spawner.has_method("get_room_count") or not _enemy_spawner.has_method("get_room"):
 		return false
@@ -347,47 +330,21 @@ func _try_start_room_transition() -> bool:
 	var room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
 	if room.is_empty():
 		return false
-	if player.global_position.x < float(room["trigger_x"]):
-		return false
 	var target_cam_x := float(room["cam_x"])
 	var target_cam_y := float(room["cam_y"])
-	var half_w := _view_half_width()
-	if not _is_in_room_entry(player.global_position.x, target_cam_x, half_w):
-		return false
-	var partner_pos := _partner_pos()
-	if not is_nan(partner_pos.x) and not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
+	if player.global_position.x < target_cam_x:
 		return false
 	_cam_room_index = _cam_next_room
 	_cam_room_cam_x = target_cam_x
 	_cam_room_cam_y = target_cam_y
-	_cam_transition_from = integration_camera.global_position
-	_cam_transition_to = Vector2(_cam_room_cam_x, _cam_room_cam_y)
-	var span := maxf(absf(_cam_transition_to.x - _cam_transition_from.x), absf(_cam_transition_to.y - _cam_transition_from.y))
-	_cam_transition_time = clampf(span / CAM_TRANSITION_SPEED, CAM_TRANSITION_MIN_TIME, CAM_TRANSITION_MAX_TIME)
-	_cam_transition_v0 = _cam_vel   # 起点速度 = 当前探索态相机速度（_hermite_axis 内只保留朝目标分量并限幅）
-	_cam_state = CamState.TRANSITION_IN
-	_cam_state_timer = 0.0
-	_cam_vel = Vector2.ZERO
-	_apply_room_gates(_cam_room_cam_x, _cam_room_cam_y, true)
-	return true
-
-
-## 进房过渡：三次 Hermite 滑行，起点速度衔接探索相机当前速度、终点速度 0，x/y 同时缓动，
-## 时长按位移自适应（CAM_TRANSITION_SPEED / MIN / MAX），避免触发瞬间突然加速右冲。
-func _update_camera_transition(delta: float) -> void:
-	_cam_state_timer += delta
-	var t := clampf(_cam_state_timer / _cam_transition_time, 0.0, 1.0)
-	integration_camera.global_position = Vector2(
-		_hermite_axis(_cam_transition_from.x, _cam_transition_to.x, _cam_transition_v0.x, t, _cam_transition_time),
-		_hermite_axis(_cam_transition_from.y, _cam_transition_to.y, _cam_transition_v0.y, t, _cam_transition_time))
-	if t < 1.0:
-		return
-	integration_camera.global_position = _cam_transition_to
+	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
 	_cam_state = CamState.LOCKED
 	_cam_state_timer = 0.0
 	_cam_vel = Vector2.ZERO
-	if _enemy_spawner != null and is_instance_valid(_enemy_spawner) and _enemy_spawner.has_method("activate_room"):
-		_enemy_spawner.call("activate_room", _cam_room_index, _cam_transition_to)
+	_apply_room_gates(_cam_room_cam_x, _cam_room_cam_y, true)
+	if _enemy_spawner.has_method("activate_room"):
+		_enemy_spawner.call("activate_room", _cam_room_index, integration_camera.global_position)
+	return true
 
 
 ## 战斗态：机位完全固定（不跟随玩家、不做竖向呼吸），清空本房间全部敌人后进入收尾。
@@ -509,13 +466,14 @@ func _begin_cleared_advance() -> void:
 	var target_x := cam_x + CAM_CLEAR_ADVANCE_DISTANCE
 	_cam_advance_base_y = cam_y
 	if _has_camera_track():
-		# 轨道态：清怪收尾直接把竖向落点对齐到轨道在目标 x 处的高度，解锁即与探索态稳态一致。
-		var ty := _track_y_at_x(target_x)
-		if not is_nan(ty):
-			_cam_advance_base_y = ty
+		# 轨道态：清怪收尾落点 = 玩家当前 x 处的轨迹点，解锁回探索态时镜头中心无缝接上轨迹。
+		var dest := _track_point_at_x(player.global_position.x) if is_instance_valid(player) else Vector2(NAN, NAN)
+		if is_nan(dest.x):
+			dest = _track_point_at_x(cam_x)
+		_cam_advance_base_y = dest.y
 		_cam_advance_from = Vector2(cam_x, cam_y)
-		_cam_advance_to = Vector2(target_x, _cam_advance_base_y)
-		var span := maxf(absf(target_x - cam_x), absf(_cam_advance_base_y - cam_y))
+		_cam_advance_to = dest
+		var span := maxf(absf(dest.x - cam_x), absf(dest.y - cam_y))
 		_cam_advance_time = clampf(span / CAM_CLEAR_ADVANCE_SPEED + CAM_CLEAR_ADVANCE_SETTLE,
 			CAM_CLEAR_ADVANCE_TIME_MIN, CAM_CLEAR_ADVANCE_TIME_MAX)
 		return
@@ -590,24 +548,6 @@ func _reset_explore_follow_baseline(aligned_to_settle := false) -> void:
 		_cam_ground_y = maxf(_cam_advance_base_y, cam_y_ceiling)
 	elif is_instance_valid(player):
 		_cam_ground_y = player.global_position.y
-
-
-## 单轴三次 Hermite 缓动：p0 处速度为 v0、p1 处速度为 0，t∈[0,1]。
-## v0 只保留朝目标方向的分量并限幅到 2*|p1-p0|/T 内，保证不越过终点、不回头。
-func _hermite_axis(p0: float, p1: float, v0: float, t: float, duration: float) -> float:
-	var span := p1 - p0
-	var limit := 2.0 * absf(span) / maxf(duration, 0.001)
-	var v := 0.0
-	if span >= 0.0:
-		v = clampf(v0, 0.0, limit)
-	else:
-		v = clampf(v0, -limit, 0.0)
-	var t2 := t * t
-	var t3 := t2 * t
-	var h00 := 2.0 * t3 - 3.0 * t2 + 1.0
-	var h10 := t3 - 2.0 * t2 + t
-	var h01 := -2.0 * t3 + 3.0 * t2
-	return h00 * p0 + h10 * duration * v + h01 * p1
 
 
 ## 临界阻尼平滑（SmoothDamp）：返回 [新位置, 新速度]，无过冲、速度连续。
@@ -851,10 +791,6 @@ func _restart_test() -> void:
 	_cam_room_cam_x = 0.0
 	_cam_room_cam_y = 0.0
 	_cam_state_timer = 0.0
-	_cam_transition_from = Vector2.ZERO
-	_cam_transition_to = Vector2.ZERO
-	_cam_transition_v0 = Vector2.ZERO
-	_cam_transition_time = 0.85
 	_cam_advance_from = Vector2.ZERO
 	_cam_advance_to = Vector2.ZERO
 	_cam_advance_time = 0.95

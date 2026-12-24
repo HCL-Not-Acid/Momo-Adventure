@@ -167,28 +167,34 @@ func has_camera_track() -> bool:
 		and _camera_track.curve.get_baked_points().size() >= 2
 
 
-## 在镜头高度轨道（new_forest/CameraTrack）上按给定世界 x 采样世界 y；
-## 曲线按 x 单调前进，超出端点则钳到端点 y。无有效轨道返回 NAN。
-func track_y_at_x(x: float) -> float:
+## 在镜头轨迹（new_forest/CameraTrack）上按给定世界 x 取世界坐标点；
+## 曲线按 x 单调前进，x 超出端点则钳到端点，y 线性插值。无有效轨道返回 (NAN, NAN)。
+func track_point_at_x(x: float) -> Vector2:
 	if not has_camera_track():
-		return NAN
+		return Vector2(NAN, NAN)
 	var pts := _camera_track.curve.get_baked_points()
 	var xf := _camera_track.global_transform
 	var first: Vector2 = xf * pts[0]
 	var last: Vector2 = xf * pts[pts.size() - 1]
-	if x <= first.x:
-		return first.y
-	if x >= last.x:
-		return last.y
+	var cx := clampf(x, first.x, last.x)
+	if cx <= first.x:
+		return first
+	if cx >= last.x:
+		return last
 	for i in range(pts.size() - 1):
 		var a: Vector2 = xf * pts[i]
 		var b: Vector2 = xf * pts[i + 1]
-		if (x >= a.x and x <= b.x) or (x >= b.x and x <= a.x):
+		if (cx >= a.x and cx <= b.x) or (cx >= b.x and cx <= a.x):
 			var span := b.x - a.x
 			if is_zero_approx(span):
-				return a.y
-			return lerpf(a.y, b.y, clampf((x - a.x) / span, 0.0, 1.0))
-	return NAN
+				return a
+			return Vector2(cx, lerpf(a.y, b.y, clampf((cx - a.x) / span, 0.0, 1.0)))
+	return Vector2(NAN, NAN)
+
+
+## 镜头轨迹在给定世界 x 处的 y（兼容旧接口）。
+func track_y_at_x(x: float) -> float:
+	return track_point_at_x(x).y
 
 
 ## 游戏开始时就在 Enemy/Single 的每个 Marker2D 位置固定放一只藤蔓投手（不随机、不移动、一直待在原地）。
