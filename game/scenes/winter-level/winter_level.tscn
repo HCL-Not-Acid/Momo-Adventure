@@ -5,7 +5,6 @@
 [ext_resource type="TileSet" uid="uid://cbypjir6woray" path="res://scenes/winter-level/WinterPipe.tres" id="3_ignfr"]
 [ext_resource type="Script" uid="uid://ditlu3nqpubac" path="res://scenes/winter-level/winter_enemy_controller.gd" id="4_hf34j"]
 [ext_resource type="PackedScene" uid="uid://c1wnt3rch3st" path="res://scenes/winter-level/chest_normal.tscn" id="4_wntchst"]
-[ext_resource type="PackedScene" uid="uid://dbnjf7gt7mjwc" path="res://scenes/player/player.tscn" id="5_i8c5i"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_444n0"]
 size = Vector2(16, 320)
@@ -207,8 +206,6 @@ curve = SubResource("Curve2D_i8c5i")
 
 [node name="Player1" type="Marker2D" parent="." unique_id=2010941511]
 position = Vector2(16, 208)
-
-[node name="Player" parent="Player1" unique_id=971601796 instance=ExtResource("5_i8c5i")]
 
 [node name="Player2" type="Marker2D" parent="." unique_id=1063232441]
 position = Vector2(320, 224)

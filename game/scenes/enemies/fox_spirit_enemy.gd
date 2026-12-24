@@ -215,6 +215,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("fox_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_enter_hurt()
 
 # --- 状态切换 ---
@@ -237,6 +238,7 @@ func _enter_windup(p: Node2D) -> void:
 	sprite.flip_h = _facing < 0.0
 	# 顺序播放攻击动画（蓝色灵光素材里自带，不再额外染色）
 	_play("attack", true)
+	SfxManager.play("fox_charge", global_position, 1.0, -5.0)
 	print("[火狐 %s] 锁定玩家，攻击动画 %.1fs（朝%s）" % [name, windup_time, "右" if _facing > 0.0 else "左"])
 
 ## 出手：帧序 3 的火焰离手瞬间，从手中发出火球在空中水平移动；
@@ -255,6 +257,7 @@ func _fire_ball() -> void:
 	# 即火球正好在原先静止火焰的高度出现，再水平飞向玩家（朝左时 x 取反）
 	ball.global_position = global_position + Vector2(_facing * FIREBALL_SPAWN_OFFSET.x, FIREBALL_SPAWN_OFFSET.y)
 	ball.setup(bullet_damage, bullet_speed, bullet_life, Vector2(_facing, 0.0))
+	SfxManager.play("fox_fire", global_position, 1.0, -3.0)
 	print("[火狐 %s] 蓝色火球离手（伤害 %d，速度 %.0f，寿命 %.1fs）" % [name, bullet_damage, bullet_speed, bullet_life])
 
 func _enter_hurt() -> void:
@@ -278,6 +281,7 @@ func _die() -> void:
 	state = State.DEATH
 	velocity = Vector2.ZERO
 	body_collision.set_deferred("disabled", true)
+	SfxManager.play("fox_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	print("[火狐 %s] 死亡，0.15s 后掉落 pet_firefox_egg" % name)
 	var drop_timer := get_tree().create_timer(0.15)

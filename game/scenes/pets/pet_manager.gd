@@ -187,6 +187,7 @@ func _finish_hatching(spawn: Vector2) -> void:
 	active_pet.set_collision_mask_value(5, true) # 第5层=Boss身体，玩家2也不能穿过 Boss
 	active_pet.position = to_local(spawn)
 	add_child(active_pet)
+	SfxManager.play("pet_hatch", active_pet.global_position, 1.0, -3.0)
 	var intro_card := player.get_node_or_null("BuffIntroCard")
 	if intro_card != null and intro_card.has_method("present_first_time"):
 		active_pet.connect("rainbow_effect_acquired", Callable(intro_card, "present_first_time"))
