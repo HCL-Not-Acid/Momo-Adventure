@@ -76,6 +76,7 @@ const FRAME_H := {
 
 const FRAMES := preload("res://scenes/enemies/ice_owl_frames.tres")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 enum State { IDLE, WALK, WINDUP, DIVE, LOW_ROAM, RISE, ROAM, HURT, DEATH }
 
@@ -90,6 +91,7 @@ var _state_timer: float = 0.0
 var _hurt_guard: float = 0.0
 var _alive: bool = true
 var _chasing: bool = false
+var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
 var _facing: float = 1.0
 var _anim: String = ""
 var _anim_frame: int = 0
@@ -264,6 +266,8 @@ func _enter_walk() -> void:
 	print("[雪鸮 %s] 盘旋对位（walk）" % name)
 
 func _enter_windup(p: Node2D) -> void:
+	if not _can_attack():
+		return
 	state = State.WINDUP
 	_state_timer = 0.0
 	_face_player(p)
@@ -392,10 +396,14 @@ func _update_hover_layer(p: Node2D) -> void:
 		if on_floor:
 			_hover_layer_set = true
 
-## 水平跟随玩家 x；垂直高度固定在 _hover_y，idle/roam 仅 ±2px 小幅浮动
+## 水平跟随玩家 x；垂直高度固定在 _hover_y，idle/roam 仅 ±2px 小幅浮动。
+## 还没进入仇恨范围（尚未 _chasing）时也朝玩家方向飞：从画面外刷出的雪鸮会自己飞进画面，
+## 与第一关史莱姆"出现后朝玩家 x 靠拢"一致；靠近到 detect_range 内才转入追击/俯冲。
 func _hover_target(p: Node2D) -> Vector2:
-	if p == null or not _chasing:
+	if p == null:
 		return Vector2(_home_pos.x, _hover_y)
+	if not _chasing:
+		return Vector2(p.global_position.x, _hover_y)
 	var bob := 0.0
 	if state == State.IDLE or state == State.ROAM or state == State.LOW_ROAM:
 		bob = sin(_bob_time * 3.0) * ROAM_BOB
@@ -578,6 +586,13 @@ func _advance_anim(delta: float) -> void:
 		_apply_frame()
 
 ## 供测试 HUD 显示行为状态
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
+
 func get_behavior_name() -> String:
 	match state:
 		State.WALK:

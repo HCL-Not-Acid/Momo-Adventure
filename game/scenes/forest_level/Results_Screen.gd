@@ -9,6 +9,8 @@ extends CanvasLayer
 const SELECT_SCENE := "res://scenes/ui/level_select.tscn"
 const LEVEL_SCENE := "res://scenes/integration/winter_player_enemy_test.tscn"
 const SAVE_PATH := "user://progress.cfg"
+## 与 level_select.gd 的 SAVE_VERSION 保持一致
+const SAVE_VERSION := 1
 const FIRST_PAGE := preload("res://momo_ui/first.tscn")
 const FINAL_PAGE := preload("res://momo_ui/final.tscn")
 
@@ -41,14 +43,17 @@ func _resolve_level() -> int:
 
 
 ## 通关后把进度写进 user://progress.cfg（两关通关都解锁到第二关）。
-## 只在真正通关时由 win_door.gd 调用；单独打开本场景预览不会改存档。
+## 由第一关击败 Boss 后的通关卡片（forest_player_enemy_test._show_victory_card）调用；
+## 单独打开本场景预览不会改存档。写入时带上 SAVE_VERSION，选关页只认当前版本的存档。
 func mark_cleared() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	var unlocked := int(cfg.get_value("progress", "unlocked", 1))
 	if unlocked < 2:
-		cfg.set_value("progress", "unlocked", 2)
-		cfg.save(SAVE_PATH)
+		unlocked = 2
+	cfg.set_value("progress", "version", SAVE_VERSION)
+	cfg.set_value("progress", "unlocked", unlocked)
+	cfg.save(SAVE_PATH)
 
 
 func _on_action_requested(action: String, _level: int) -> void:

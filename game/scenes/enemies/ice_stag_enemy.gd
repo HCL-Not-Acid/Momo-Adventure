@@ -86,6 +86,7 @@ const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
 const ICE_SCENE := preload("res://scenes/combat/ice_stag_icefloor.tscn")
 const FRAMES := preload("res://scenes/enemies/ice_stag_frames.tres")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 enum State { IDLE, WALK, WINDUP, CHARGE, RECOVER, HURT, DEATH }
 
@@ -102,6 +103,7 @@ var _alive: bool = true
 var _chasing: bool = false
 var _patrol_dir: float = 1.0
 var _facing: float = 1.0
+var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
 var _turn_timer: float = 0.0
 var _charge_start_x: float = 0.0
 var _charge_hit_done: bool = false
@@ -269,6 +271,8 @@ func _enter_walk() -> void:
 	print("[霜角鹿 %s] 地面靠近对位（walk）" % name)
 
 func _enter_windup(p: Node2D) -> void:
+	if not _can_attack():
+		return
 	state = State.WINDUP
 	_state_timer = 0.0
 	velocity.x = 0.0
@@ -549,6 +553,13 @@ func _advance_anim(delta: float) -> void:
 		else:
 			_anim_frame += 1
 		_apply_frame()
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func get_behavior_name() -> String:
 	match state:

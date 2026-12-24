@@ -1,39 +1,56 @@
 extends Node2D
 ## 第二关（冰雪遗迹）整合验收场景：原样实例化 winter_level、正式玩家与第二关敌人。
-## 不修改关卡源、玩家、project.godot，也不碰第一关测试场景。
-## 敌人构成：
-##   - 飞鸟（雪鸮 ice_owl）：群体出现，每组 2~3 只，在玩家附近上空盘旋
-##   - 蓝色孢子菇（ice_spore）：群体出现，每组 2~3 只，落在地面
-##   - 霜角鹿（ice_stag）：单独随机分布在地面
-##   - 灯笼菇（forest_lamp_shroom）：单独随机分布在地面，正面灯焰横扫、背后回身杖砸
-##   - 火狐：开头先是敌人形态（fox_spirit_enemy），击败后掉蛋，玩家捡蛋孵化成可控玩家2
-##   - 第二关 Boss（幽林古树灵 boss_forest_ancient）：固定在地图末端（最后一段地面）出现
-## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键，不按键就不动；
-##       调试 N=伤害 Boss 20 / P=强制 Boss 二阶段
+## 玩法与第一关整合场景一致（固定机位战斗房间 + 清怪闸门 + 相机状态机）：
+##   - 开局只有一只敌人形态火狐（fox_spirit_enemy），击败后掉蛋，玩家捡蛋孵化出可控玩家2；
+##   - 孵化出玩家2之前不刷房间敌人；之后按 7 间战斗房间推进：相机滑入房间固定机位并立起左右
+##     清怪闸门，Enemies 上的 winter_enemy_controller.gd 从镜头外逐只放怪走进画面（未入画不攻击）；
+##   - 清空房间后撤下闸门、相机收尾推进回探索跟随；
+##   - 7 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
+## 敌人分布：第 1 间只出飞鸟（雪鸮）；第 2 间起加入冰雪孢子菇；第 3 间起加入霜角鹿；
+##           第 4 间起四种齐全（灯笼菇数量与孢子菇相近）。
+## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 N=伤害 Boss 20 / P=强制 Boss 二阶段
 
 const WINTER_SCENE := preload("res://scenes/winter-level/winter_level.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const FIREFOX_ENEMY_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
-const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
-const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
-const ICE_SPORE_SCENE := preload("res://scenes/enemies/ice_spore_enemy.tscn")
-const LAMP_SHROOM_SCENE := preload("res://scenes/enemies/forest_lamp_shroom.tscn")
 const BOSS_SCENE := preload("res://scenes/enemies/boss_forest_ancient.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
+const RESULTS_SCREEN_SCENE := preload("res://scenes/forest_level/Results_Screen.tscn")
 const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 
-# 群体规模：飞鸟与孢子菇每组 2~3 只
-const GROUP_MIN := 2
-const GROUP_MAX := 3
-const OWL_GROUP_COUNT := 3      # 飞鸟群体组数
-const SPORE_GROUP_COUNT := 3    # 孢子菇群体组数
-const STAG_COUNT := 5           # 单独随机鹿数量
-const LAMP_SHROOM_COUNT := 4    # 灯笼菇总数（含出生点固定 1 只）
-const LAMP_SHROOM_START_X := 360.0  # 第一只在关卡最开始（首段地面 x=0..400）
-const BOSS_X := 9040.0          # 地图末端地面段 x=8560..9520，Boss 放这里
+const BOSS_FOOT_OFFSET := 48.0        # 第二关 Boss 碰撞体 96 高，脚底 = 节点 y + 48
+const BOSS_X := 9560.0                # 终段高台（x=9296..9872，地面顶面 y=208，上方无跳台）
+const BOSS_TRIGGER_X := 8900.0        # 玩家走到终段草地后 Boss 出场
+
+# --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
+enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
+
+const CAM_Y_DEADZONE := 28.0        # 探索态竖向：站地高度死区（斜坡连续小起伏镜头不动）
+const CAM_JUMP_RATIO := 0.25        # 探索态竖向：跳跃离地时相机只吃 25% 抬升
+const CAM_X_DEADZONE := 80.0        # 探索态水平死区：人物/两人中点在此范围内镜头不追
+const CAM_X_SMOOTH_TIME := 0.36     # 探索态水平 SmoothDamp 平滑时间（临界阻尼，无过冲）
+const CAM_Y_SMOOTH_TIME := 0.50     # 探索态竖向 SmoothDamp 平滑时间
+const CAM_TRANSITION_SPEED := 150.0    # 进房滑行时长 = 位移 / 该速度，再夹在 MIN/MAX 之间
+const CAM_TRANSITION_MIN_TIME := 0.85  # 进房滑行最短时长
+const CAM_TRANSITION_MAX_TIME := 1.50  # 进房滑行最长时长
+const CAM_CLEAR_PAUSE_TIME := 0.40  # 清怪后短暂停顿
+const CAM_CLEAR_ADVANCE_SPEED := 160.0 # 清怪收尾二维缓动时长 = 位移 / 该速度 + SETTLE，再夹在 MIN/MAX 之间
+const CAM_CLEAR_ADVANCE_SETTLE := 0.20 # 清怪收尾二维缓动基础时长
+const CAM_CLEAR_ADVANCE_TIME_MIN := 0.70 # 清怪收尾二维缓动最短时长
+const CAM_CLEAR_ADVANCE_TIME_MAX := 1.35 # 清怪收尾二维缓动最长时长
+const CAM_CLEAR_ADVANCE_DISTANCE := 120.0 # 清怪后自动前移的理想距离
+const COOP_MARGIN := 40.0           # 双人同屏时每个角色中心距画面边缘的最小留白
+const COOP_VERTICAL_MARGIN := 44.0  # 玩家2 与玩家1 不同高度层时，镜头为她保留的画面留白
+const ROOM_ENTRY_MARGIN := 57.0     # 进房触发时两人中心距新画面边缘的最小距离
+const GATE_HALF_WIDTH := 18.0       # 闸门半宽（只挡玩家/灵宠）
+const GATE_EDGE_INSET := 28.0       # 闸门中心放在可视区边缘内缩量
+
+## 相机 y 上限（世界坐标，越小越高）：玩家跳到这个高度后镜头不再向上抬。
+## 第二关地面/平台顶面都在 y≥160，正常站立/跳跃远低于此值，留 40 与第一关一致。
+@export var cam_y_ceiling := 40.0
 
 var player: CharacterBody2D
 var pet_player: MossPlayer2
@@ -47,14 +64,44 @@ var pet_stamina_label: Label
 var xp_label: Label
 var boss_label: Label
 var failure_screen: CanvasLayer
+var _results_screen: CanvasLayer = null
 
 var _player_level := 1
 var _player_xp := 0
 var _player_xp_required := 0
-var _random_serial := 0
 var _ui_layer: CanvasLayer
 var _world_started := false
+
+# --- 相机状态 ---
+var _cam_state: int = CamState.EXPLORE
+var _cam_next_room := 0             # 下一间待触发的战斗房间
+var _cam_room_index := -1           # 当前锁定/清怪收尾中的房间
+var _cam_room_cam_x := 0.0
+var _cam_room_cam_y := 0.0
+var _cam_state_timer := 0.0
+var _cam_transition_from := Vector2.ZERO
+var _cam_transition_to := Vector2.ZERO
+var _cam_transition_v0 := Vector2.ZERO
+var _cam_transition_time := 0.85
+var _cam_advance_from := Vector2.ZERO
+var _cam_advance_to := Vector2.ZERO
+var _cam_advance_time := 0.95
+var _cam_advance_base_y := 0.0
+var _cam_vel := Vector2.ZERO
+var _cam_ground_y := 0.0
+
+# --- 清怪闸门：房间锁定时在可视区左右缘立起不可见墙，把双人关在当前房间内 ---
+var _enemy_spawner: Node            # winter_level/Enemies 上的房间刷怪器
+var _advance_gate_left: StaticBody2D
+var _advance_gate_left_shape: CollisionShape2D
+var _advance_gate_right: StaticBody2D
+var _advance_gate_right_shape: CollisionShape2D
+
+# --- Boss ---
+var _boss_spawned := false
 var _boss_defeated := false
+var _boss_trigger_x := BOSS_TRIGGER_X
+var _boss_born := Vector2(BOSS_X, 112.0)
 
 
 func _ready() -> void:
@@ -62,6 +109,7 @@ func _ready() -> void:
 	_start_test()
 
 
+## 搭建关卡世界：背景、第二关地形、玩家、刷怪器、相机与闸门、HUD。
 func _start_test() -> void:
 	if _world_started:
 		return
@@ -73,21 +121,27 @@ func _start_test() -> void:
 	_build_background()
 	_build_hud()
 
-	# 原样实例化第二关关卡（不改地形/碰撞层）
-	add_child(WINTER_SCENE.instantiate())
+	# 原样实例化第二关关卡（地形碰撞由 Sprite/JumpFloor 提供；Enemies 节点挂房间刷怪器）
+	var winter := WINTER_SCENE.instantiate()
+	add_child(winter)
+	_enemy_spawner = winter.get_node_or_null("Enemies")
 
 	drop_spawner = Node2D.new()
 	drop_spawner.name = "TestDropSpawner"
 	drop_spawner.set_script(DROP_SPAWNER_SCRIPT)
 	# 第二关草丛比第一关厚（可视顶面比碰撞顶低约 16px），掉落物再上抬 8px 坐到草丛顶，不陷进土里
 	drop_spawner.set("ground_lift_extra", 8.0)
+	drop_spawner.add_to_group("drop_spawner")
 	add_child(drop_spawner)
 
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
-	# 出生在最左地面段 x=0..400，顶面 y=256；玩家脚底 = y+20，故中心 y=236
+	# 出生在最左地面段 x=0..464，顶面 y=256；玩家脚底 = y+20，故中心 y=236
 	player.position = Vector2(200.0, 236.0)
-	player.collision_mask = 3 | (1 << 4)
+	# 第1、2 层地形 + 第5层（Boss 身体）+ 第8层（清怪闸门专用碰撞层）
+	player.collision_mask = 3 | (1 << 4) | (1 << 7)
+	# 相机由本场景独占驱动，禁用 player.gd 的中点抢相机
+	player.set("external_camera_control", true)
 	player.set("visual_scale_multiplier", 1.15)
 	player.add_to_group("players")
 	player.health_changed.connect(_on_player_health_changed)
@@ -100,40 +154,46 @@ func _start_test() -> void:
 	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
-	# 第二关开头先放敌人形态火狐，击败后再收服为玩家2
+	# 第二关开头先放敌人形态火狐（整个场景只有这一只），击败后再收服为玩家2
 	_spawn_firefox_enemy()
 
+	# 清怪闸门：房间锁定时在可视区左右缘立起不可见墙（只挡玩家/灵宠）
+	var left_gate := _create_gate("AdvanceGateLeft")
+	_advance_gate_left = left_gate["body"] as StaticBody2D
+	_advance_gate_left_shape = left_gate["shape"] as CollisionShape2D
+	var right_gate := _create_gate("AdvanceGateRight")
+	_advance_gate_right = right_gate["body"] as StaticBody2D
+	_advance_gate_right_shape = right_gate["shape"] as CollisionShape2D
+
+	# 相机不挂在玩家身上：本脚本在 _process 里单独驱动。
 	integration_camera = Camera2D.new()
 	integration_camera.name = "IntegrationCamera"
 	integration_camera.position_smoothing_enabled = false
 	integration_camera.offset = Vector2(0.0, -80.0)
-	integration_camera.zoom = Vector2(0.85, 0.85)
+	integration_camera.zoom = Vector2(0.85, 0.85) # 第二关沿用原机位：可视约 753x424
 	integration_camera.limit_left = -200
 	integration_camera.limit_top = -900
 	integration_camera.limit_right = 10000
 	integration_camera.limit_bottom = 1300
-	player.add_child(integration_camera)
+	add_child(integration_camera)
+	integration_camera.global_position = Vector2(player.global_position.x, player.global_position.y)
+	_cam_ground_y = player.global_position.y
 	integration_camera.make_current()
 
 	_on_player_health_changed(player.health, player.max_health)
 	_on_player_inventory_changed(player.coins, player.xp, player.potions_used)
 	var level_info: Dictionary = player.call("get_level_info")
 	_on_player_level_changed(int(level_info["level"]), int(level_info["xp"]), int(level_info["required"]))
-	# 等关卡碰撞进入物理空间后再按地面撒怪
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	_spawn_owls()
-	_spawn_spores()
-	_spawn_stags()
-	_spawn_lamp_shrooms()
-	_spawn_boss()
+	_update_pet_exp_label()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _world_started:
 		return
 	_update_pet_exp_label()
 	_update_pet_hud()
+	_update_camera(delta)
+	_update_boss_encounter()
 
 
 ## 第二关开头的火狐先是敌人形态：击败后掉火狐蛋，玩家捡到蛋再孵化成可控玩家2。
@@ -142,193 +202,435 @@ func _spawn_firefox_enemy() -> void:
 	var fox_enemy := FIREFOX_ENEMY_SCENE.instantiate() as Node2D
 	fox_enemy.name = "FoxSpiritEnemy"
 	fox_enemy.global_position = Vector2(300.0, 240.0)
-	# 敌人脚本死亡时自行在脚下生成 pet_firefox_egg，捡到后由玩家侧 PetManager 孵化成玩家2
 	add_child(fox_enemy)
 
 
-## 飞鸟群体：每组 2~3 只，参差散落——每只独立随机 x、飞行高度、初始帧与朝向，
-## 不再在同一高度并排、姿态一致。
-func _spawn_owls() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	for _g in OWL_GROUP_COUNT:
-		var size := rng.randi_range(GROUP_MIN, GROUP_MAX)
-		var center_x := rng.randf_range(500.0, 3200.0)
-		for _i in size:
-			var x := center_x + rng.randf_range(-130.0, 130.0)
-			var ground_y := _probe_top_ground_y(x)
-			if is_nan(ground_y):
-				continue
-			_random_serial += 1
-			var owl := ICE_OWL_SCENE.instantiate() as Node2D
-			owl.name = "IceOwl_%02d" % _random_serial
-			# 飞行单位：各自不同高度（地面上空 55~140px），错落分布
-			owl.position = Vector2(x, ground_y - rng.randf_range(55.0, 140.0))
-			owl.connect("drop_requested", _spawn_owl_drop)
-			add_child(owl)
-			# 随机初始帧与朝向，避免同组姿态一致
-			_scatter_pose(owl, rng)
+# ============================== 相机状态机 ==============================
 
-
-## 蓝色孢子菇群体：每组 2~3 只，参差散落——每只独立随机 x 与初始帧/朝向，
-## 并按各自落点重新探地面（斜坡上不再并排等高）。
-func _spawn_spores() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	for _g in SPORE_GROUP_COUNT:
-		var size := rng.randi_range(GROUP_MIN, GROUP_MAX)
-		var center_x := rng.randf_range(900.0, 7000.0)
-		for _i in size:
-			var x := center_x + rng.randf_range(-150.0, 150.0)
-			var ground_y := _probe_top_ground_y(x)
-			if is_nan(ground_y):
-				continue
-			_random_serial += 1
-			var spore := ICE_SPORE_SCENE.instantiate() as Node2D
-			spore.name = "IceSpore_%02d" % _random_serial
-			spore.position = Vector2(x, ground_y - 24.0)
-			spore.connect("drop_requested", drop_spawner.spawn)
-			add_child(spore)
-			_scatter_pose(spore, rng)
-
-
-## 给群怪随机初始 idle 帧与朝向，让同组姿态各异、不并排雷同。
-func _scatter_pose(enemy: Node, rng: RandomNumberGenerator) -> void:
-	# 用敌人自己的 SpriteFrames 数 idle 帧，随机停一帧（两者都有 _show_frame 接口）
-	var sprite := enemy.get_node_or_null("Sprite") as AnimatedSprite2D
-	if sprite != null and sprite.sprite_frames != null and enemy.has_method("_show_frame"):
-		var n: int = sprite.sprite_frames.get_frame_count("idle")
-		if n > 0:
-			enemy.call("_show_frame", "idle", rng.randi_range(0, n - 1))
-	# 随机朝向：两者都用 _facing 驱动 flip_h
-	if enemy.get("_facing") != null:
-		enemy.set("_facing", -1.0 if rng.randf() < 0.5 else 1.0)
-
-
-## 霜角鹿：单独随机分布在各地面段（脚底 = 节点 y + 24）。
-func _spawn_stags() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var placed: Array[float] = []
-	for _i in STAG_COUNT:
-		for _attempt in 30:
-			var x := rng.randf_range(600.0, 8400.0)
-			var too_close := false
-			for px in placed:
-				if absf(px - x) < 260.0:
-					too_close = true
-					break
-			if too_close:
-				continue
-			var ground_y := _probe_top_ground_y(x)
-			if is_nan(ground_y):
-				continue
-			_random_serial += 1
-			var stag := ICE_STAG_SCENE.instantiate() as Node2D
-			stag.name = "IceStag_%02d" % _random_serial
-			stag.position = Vector2(x, ground_y - 24.0)
-			stag.connect("drop_requested", drop_spawner.spawn)
-			add_child(stag)
-			placed.append(x)
-			break
-
-
-## 灯笼菇：第一只固定在关卡最开始，其余单独随机分布在地面（脚底 = 节点 y + 24），
-## 彼此拉开距离，避免同时围攻。
-func _spawn_lamp_shrooms() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var placed: Array[float] = []
-	_place_lamp_shroom(LAMP_SHROOM_START_X, rng, placed)
-	for _i in LAMP_SHROOM_COUNT - 1:
-		for _attempt in 30:
-			var x := rng.randf_range(1200.0, 8400.0)
-			var too_close := false
-			for px in placed:
-				if absf(px - x) < 300.0:
-					too_close = true
-					break
-			if too_close:
-				continue
-			_place_lamp_shroom(x, rng, placed)
-			break
-
-
-func _place_lamp_shroom(x: float, rng: RandomNumberGenerator, placed: Array[float]) -> void:
-	var ground_y := _probe_top_ground_y(x)
-	if is_nan(ground_y):
+##  EXPLORE          探索态：SmoothDamp 缓随双人（水平死区 + 双人同屏硬约束 + 按地形层次平缓竖向）
+##  TRANSITION_IN    进房：带初速度衔接的三次 Hermite 滑行到房间固定机位，同时立起左右闸门
+##  LOCKED           战斗：机位完全固定，刷怪器按房间表从镜头外放敌人
+##  CLEARED_PAUSE    清怪后短暂停顿
+##  CLEARED_ADVANCE  清怪后单段二维缓动到落点（理想前移 120px 按玩家站位收放 + 竖向对齐），到位即回探索态
+func _update_camera(delta: float) -> void:
+	if not is_instance_valid(player) or integration_camera == null:
 		return
-	_random_serial += 1
-	var shroom := LAMP_SHROOM_SCENE.instantiate() as Node2D
-	shroom.name = "ForestLampShroom_%02d" % _random_serial
-	shroom.position = Vector2(x, ground_y - 24.0)
-	shroom.connect("drop_requested", drop_spawner.spawn)
-	add_child(shroom)
-	_scatter_pose(shroom, rng)
-	var sprite := shroom.get_node_or_null("Sprite") as AnimatedSprite2D
-	if sprite != null:
-		sprite.flip_h = float(shroom.get("_facing")) > 0.0
-	placed.append(x)
+	match _cam_state:
+		CamState.EXPLORE:
+			_update_camera_explore(delta)
+		CamState.TRANSITION_IN:
+			_update_camera_transition(delta)
+		CamState.LOCKED:
+			_update_camera_locked()
+		CamState.CLEARED_PAUSE:
+			_update_camera_cleared_pause(delta)
+		CamState.CLEARED_ADVANCE:
+			_update_camera_cleared_advance(delta)
 
 
-## 第二关 Boss 放在地图末端地面段（最后出现），脚底 = 节点 y + 48。
+func _view_half_width() -> float:
+	return get_viewport_rect().size.x / integration_camera.zoom.x * 0.5
+
+
+## 探索态：镜头跟双人；玩家1走到下一房间 trigger_x 且两人都在新画面安全区内时开始进房滑行。
+func _update_camera_explore(delta: float) -> void:
+	var px := player.global_position.x
+	var py := player.global_position.y
+	var on_floor := player.is_on_floor()
+	var cam_x := integration_camera.global_position.x
+	var cam_y := integration_camera.global_position.y
+	var partner_pos := _partner_pos()
+	var has_partner := not is_nan(partner_pos.x)
+	var half_w := _view_half_width()
+
+	# --- 竖向：按"地形层次"平缓跟随（斜坡连续起伏被死区过滤，跳跃只吃 25%）---
+	if on_floor:
+		var dy := py - _cam_ground_y
+		if absf(dy) > CAM_Y_DEADZONE:
+			_cam_ground_y = py - signf(dy) * CAM_Y_DEADZONE
+	elif py > _cam_ground_y + CAM_Y_DEADZONE:
+		_cam_ground_y = py - CAM_Y_DEADZONE
+	var target_y := _cam_ground_y
+	if not on_floor and py < _cam_ground_y:
+		target_y = _cam_ground_y + (py - _cam_ground_y) * CAM_JUMP_RATIO
+	target_y = maxf(target_y, cam_y_ceiling)
+
+	# --- 水平：以双人中点为焦点，死区 + 双人同屏安全区 ---
+	var focus_x := px
+	if has_partner:
+		focus_x = (px + partner_pos.x) * 0.5
+	var target_x := cam_x
+	if focus_x > cam_x + CAM_X_DEADZONE:
+		target_x = focus_x - CAM_X_DEADZONE
+	elif focus_x < cam_x - CAM_X_DEADZONE:
+		target_x = focus_x + CAM_X_DEADZONE
+	var edge_lo := -INF
+	var edge_hi := INF
+	if has_partner:
+		edge_lo = maxf(px, partner_pos.x) - half_w + COOP_MARGIN
+		edge_hi = minf(px, partner_pos.x) + half_w - COOP_MARGIN
+		if edge_lo <= edge_hi:
+			target_x = clampf(target_x, edge_lo, edge_hi)
+		else:
+			target_x = (px + partner_pos.x) * 0.5
+
+	var x_step := _smooth_damp(cam_x, target_x, _cam_vel.x, CAM_X_SMOOTH_TIME, delta)
+	var new_x: float = x_step[0]
+	_cam_vel.x = float(x_step[1])
+	var y_step := _smooth_damp(cam_y, target_y, _cam_vel.y, CAM_Y_SMOOTH_TIME, delta)
+	var new_y: float = y_step[0]
+	_cam_vel.y = float(y_step[1])
+
+	# 双人同屏硬约束：平滑有惯性，再对最终机位钳一次；竖向在高低差过大时把伙伴拉回画面。
+	if has_partner:
+		if edge_lo <= edge_hi:
+			var clamped_x := clampf(new_x, edge_lo, edge_hi)
+			if not is_equal_approx(clamped_x, new_x):
+				new_x = clamped_x
+				if (new_x <= edge_lo and _cam_vel.x < 0.0) or (new_x >= edge_hi and _cam_vel.x > 0.0):
+					_cam_vel.x = 0.0
+		var half_h := get_viewport_rect().size.y / integration_camera.zoom.y * 0.5
+		var view_center_y := new_y + integration_camera.offset.y
+		if partner_pos.y < view_center_y - half_h + COOP_VERTICAL_MARGIN:
+			new_y = partner_pos.y - integration_camera.offset.y + half_h - COOP_VERTICAL_MARGIN
+			if _cam_vel.y > 0.0:
+				_cam_vel.y = 0.0
+		elif partner_pos.y > view_center_y + half_h - COOP_VERTICAL_MARGIN:
+			new_y = partner_pos.y - integration_camera.offset.y - half_h + COOP_VERTICAL_MARGIN
+			if _cam_vel.y < 0.0:
+				_cam_vel.y = 0.0
+	integration_camera.global_position = Vector2(new_x, new_y)
+	_try_start_room_transition()
+
+
+func _is_in_room_entry(x: float, room_cam_x: float, half_w: float) -> bool:
+	return x >= room_cam_x - half_w + ROOM_ENTRY_MARGIN and x <= room_cam_x + half_w - ROOM_ENTRY_MARGIN
+
+
+## 玩家1越过下一房间的 trigger_x，且双人（含孵化中的蛋）都在新画面安全区内时，开始进房缓动。
+## 玩家2还没跟上时先保持探索态等她入画，避免固定机位把伙伴留在画外。
+func _try_start_room_transition() -> bool:
+	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
+		return false
+	# 开局的火狐先单独登场；把火狐蛋孵化成玩家二之后，才开始刷房间里的其他敌人。
+	if not _has_partner_formed():
+		return false
+	if not _enemy_spawner.has_method("get_room_count") or not _enemy_spawner.has_method("get_room"):
+		return false
+	var room_count := int(_enemy_spawner.call("get_room_count"))
+	if _cam_next_room < 0 or _cam_next_room >= room_count:
+		return false
+	var room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
+	if room.is_empty():
+		return false
+	if player.global_position.x < float(room["trigger_x"]):
+		return false
+	var target_cam_x := float(room["cam_x"])
+	var target_cam_y := float(room["cam_y"])
+	var half_w := _view_half_width()
+	if not _is_in_room_entry(player.global_position.x, target_cam_x, half_w):
+		return false
+	var partner_pos := _partner_pos()
+	if not is_nan(partner_pos.x) and not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
+		return false
+	_cam_room_index = _cam_next_room
+	_cam_room_cam_x = target_cam_x
+	_cam_room_cam_y = target_cam_y
+	_cam_transition_from = integration_camera.global_position
+	_cam_transition_to = Vector2(_cam_room_cam_x, _cam_room_cam_y)
+	var span := maxf(absf(_cam_transition_to.x - _cam_transition_from.x), absf(_cam_transition_to.y - _cam_transition_from.y))
+	_cam_transition_time = clampf(span / CAM_TRANSITION_SPEED, CAM_TRANSITION_MIN_TIME, CAM_TRANSITION_MAX_TIME)
+	_cam_transition_v0 = _cam_vel   # 起点速度 = 当前探索态相机速度
+	_cam_state = CamState.TRANSITION_IN
+	_cam_state_timer = 0.0
+	_cam_vel = Vector2.ZERO
+	_apply_room_gates(_cam_room_cam_x, _cam_room_cam_y, true)
+	return true
+
+
+## 进房过渡：三次 Hermite 滑行，起点速度衔接探索相机当前速度、终点速度 0，x/y 同时缓动。
+func _update_camera_transition(delta: float) -> void:
+	_cam_state_timer += delta
+	var t := clampf(_cam_state_timer / _cam_transition_time, 0.0, 1.0)
+	integration_camera.global_position = Vector2(
+		_hermite_axis(_cam_transition_from.x, _cam_transition_to.x, _cam_transition_v0.x, t, _cam_transition_time),
+		_hermite_axis(_cam_transition_from.y, _cam_transition_to.y, _cam_transition_v0.y, t, _cam_transition_time))
+	if t < 1.0:
+		return
+	integration_camera.global_position = _cam_transition_to
+	_cam_state = CamState.LOCKED
+	_cam_state_timer = 0.0
+	_cam_vel = Vector2.ZERO
+	if _enemy_spawner != null and is_instance_valid(_enemy_spawner) and _enemy_spawner.has_method("activate_room"):
+		_enemy_spawner.call("activate_room", _cam_room_index, _cam_transition_to)
+
+
+## 战斗态：机位完全固定（不跟随玩家、不做竖向呼吸），清空本房间全部敌人后进入收尾。
+func _update_camera_locked() -> void:
+	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
+	if _is_current_room_clear():
+		_cam_state = CamState.CLEARED_PAUSE
+		_cam_state_timer = 0.0
+		_cam_vel = Vector2.ZERO
+
+
+## 玩家二是否已经成形（火狐蛋已孵化出出战宠物）。
+func _has_partner_formed() -> bool:
+	if not is_instance_valid(player):
+		return false
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null:
+		return false
+	return is_instance_valid(manager.get("active_pet"))
+
+
+## 清怪后停顿：机位保持固定，闸门仍立着。
+func _update_camera_cleared_pause(delta: float) -> void:
+	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
+	_cam_state_timer += delta
+	if _cam_state_timer < CAM_CLEAR_PAUSE_TIME:
+		return
+	_cam_state = CamState.CLEARED_ADVANCE
+	_cam_state_timer = 0.0
+	_begin_cleared_advance()
+
+
+## 清怪收尾落点：x = clamp(cam_x + 理想前移, 玩家焦点 ± 水平死区, 双人同屏安全区)；
+## y = 与探索态一致的地形层次基准（房间机位 + 28px 死区 + 机位上限）。
+func _begin_cleared_advance() -> void:
+	var cam_x := _cam_room_cam_x
+	var cam_y := _cam_room_cam_y
+	var target_x := cam_x + CAM_CLEAR_ADVANCE_DISTANCE
+	_cam_advance_base_y = cam_y
+	if is_instance_valid(player):
+		var px := player.global_position.x
+		var py := player.global_position.y
+		var focus_x := px
+		var partner_pos := _partner_pos()
+		var has_partner := not is_nan(partner_pos.x)
+		if has_partner:
+			focus_x = (px + partner_pos.x) * 0.5
+		target_x = clampf(target_x, focus_x - CAM_X_DEADZONE, focus_x + CAM_X_DEADZONE)
+		if has_partner:
+			var half_w := _view_half_width()
+			var edge_lo := maxf(px, partner_pos.x) - half_w + COOP_MARGIN
+			var edge_hi := minf(px, partner_pos.x) + half_w - COOP_MARGIN
+			if edge_lo <= edge_hi:
+				target_x = clampf(target_x, edge_lo, edge_hi)
+		if player.is_on_floor():
+			var dy := py - cam_y
+			if absf(dy) > CAM_Y_DEADZONE:
+				_cam_advance_base_y = py - signf(dy) * CAM_Y_DEADZONE
+		elif py > cam_y + CAM_Y_DEADZONE:
+			_cam_advance_base_y = py - CAM_Y_DEADZONE
+	var target_y := maxf(_cam_advance_base_y, cam_y_ceiling)
+	if is_instance_valid(player):
+		var partner_pos := _partner_pos()
+		if not is_nan(partner_pos.x):
+			var half_h := get_viewport_rect().size.y / integration_camera.zoom.y * 0.5
+			var view_center_y := target_y + integration_camera.offset.y
+			if partner_pos.y < view_center_y - half_h + COOP_VERTICAL_MARGIN:
+				target_y = partner_pos.y - integration_camera.offset.y + half_h - COOP_VERTICAL_MARGIN
+			elif partner_pos.y > view_center_y + half_h - COOP_VERTICAL_MARGIN:
+				target_y = partner_pos.y - integration_camera.offset.y - half_h + COOP_VERTICAL_MARGIN
+	_cam_advance_from = Vector2(cam_x, cam_y)
+	_cam_advance_to = Vector2(target_x, target_y)
+	var span := maxf(absf(target_x - cam_x), absf(target_y - cam_y))
+	_cam_advance_time = clampf(span / CAM_CLEAR_ADVANCE_SPEED + CAM_CLEAR_ADVANCE_SETTLE,
+		CAM_CLEAR_ADVANCE_TIME_MIN, CAM_CLEAR_ADVANCE_TIME_MAX)
+
+
+## 清怪收尾：单段二维缓动（x/y 同时，smoothstep，起止速度为 0）；到位即解锁回探索态。
+func _update_camera_cleared_advance(delta: float) -> void:
+	_cam_state_timer += delta
+	var t := clampf(_cam_state_timer / _cam_advance_time, 0.0, 1.0)
+	var eased := t * t * (3.0 - 2.0 * t)
+	integration_camera.global_position = _cam_advance_from.lerp(_cam_advance_to, eased)
+	if t < 1.0:
+		return
+	integration_camera.global_position = _cam_advance_to
+	_cam_state = CamState.EXPLORE
+	_cam_state_timer = 0.0
+	_cam_next_room += 1
+	_cam_room_index = -1
+	_apply_room_gates(0.0, 0.0, false)
+	_reset_explore_follow_baseline(true)
+
+
+## 解锁回探索态时重置跟随基准：竖向基准直接用清怪缓动已对齐的 _cam_advance_base_y。
+func _reset_explore_follow_baseline(aligned_to_settle := false) -> void:
+	_cam_vel = Vector2.ZERO
+	if aligned_to_settle:
+		_cam_ground_y = maxf(_cam_advance_base_y, cam_y_ceiling)
+	elif is_instance_valid(player):
+		_cam_ground_y = player.global_position.y
+
+
+## 单轴三次 Hermite 缓动：p0 处速度为 v0、p1 处速度为 0，t∈[0,1]。
+func _hermite_axis(p0: float, p1: float, v0: float, t: float, duration: float) -> float:
+	var span := p1 - p0
+	var limit := 2.0 * absf(span) / maxf(duration, 0.001)
+	var v := 0.0
+	if span >= 0.0:
+		v = clampf(v0, 0.0, limit)
+	else:
+		v = clampf(v0, -limit, 0.0)
+	var t2 := t * t
+	var t3 := t2 * t
+	var h00 := 2.0 * t3 - 3.0 * t2 + 1.0
+	var h10 := t3 - 2.0 * t2 + t
+	var h01 := -2.0 * t3 + 3.0 * t2
+	return h00 * p0 + h10 * duration * v + h01 * p1
+
+
+## 临界阻尼平滑（SmoothDamp）：返回 [新位置, 新速度]，无过冲、速度连续。
+func _smooth_damp(current: float, target: float, velocity: float, smooth_time: float, delta: float) -> Array:
+	var smooth := maxf(0.0001, smooth_time)
+	var omega := 2.0 / smooth
+	var x := omega * delta
+	var decay := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := current - target
+	var temp := (velocity + omega * change) * delta
+	var new_velocity := (velocity - omega * temp) * decay
+	var new_position := target + (change + temp) * decay
+	return [new_position, new_velocity]
+
+
+## 当前同屏伙伴（宠物/玩家2）的位置；宠物已孵化取宠物，孵化中取蛋位置，否则 NAN。
+func _partner_pos() -> Vector2:
+	if not is_instance_valid(player):
+		return Vector2(NAN, NAN)
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null:
+		return Vector2(NAN, NAN)
+	var pet := manager.get("active_pet") as Node2D
+	if is_instance_valid(pet):
+		return pet.global_position
+	if manager.has_method("is_hatching") and bool(manager.call("is_hatching")) \
+			and manager.has_method("hatch_camera_target"):
+		var target: Variant = manager.call("hatch_camera_target")
+		if target is Vector2:
+			return target as Vector2
+	return Vector2(NAN, NAN)
+
+
+## 创建一道不可见闸门（第8层，只挡玩家/灵宠；敌人和掉落不受影响）。
+func _create_gate(gate_name: String) -> Dictionary:
+	var gate := StaticBody2D.new()
+	gate.name = gate_name
+	gate.collision_layer = 1 << 7
+	gate.collision_mask = 0
+	var shape_node := CollisionShape2D.new()
+	var gate_shape := RectangleShape2D.new()
+	gate_shape.size = Vector2(GATE_HALF_WIDTH * 2.0, 4000.0) # 足够高，跳不过去
+	shape_node.shape = gate_shape
+	gate.add_child(shape_node)
+	add_child(gate)
+	shape_node.disabled = true
+	return {"body": gate, "shape": shape_node}
+
+
+## 在当前房间固定机位的可视区左右缘立起/撤下闸门。
+func _apply_room_gates(room_cam_x: float, room_cam_y: float, active: bool) -> void:
+	if _advance_gate_left_shape != null and is_instance_valid(_advance_gate_left_shape):
+		_advance_gate_left_shape.set_deferred("disabled", not active)
+	if _advance_gate_right_shape != null and is_instance_valid(_advance_gate_right_shape):
+		_advance_gate_right_shape.set_deferred("disabled", not active)
+	if not active:
+		return
+	if integration_camera == null:
+		return
+	var half_w := _view_half_width()
+	var gate_y := room_cam_y + integration_camera.offset.y
+	if _advance_gate_left != null and is_instance_valid(_advance_gate_left):
+		_advance_gate_left.global_position = Vector2(room_cam_x - half_w + GATE_EDGE_INSET, gate_y)
+	if _advance_gate_right != null and is_instance_valid(_advance_gate_right):
+		_advance_gate_right.global_position = Vector2(room_cam_x + half_w - GATE_EDGE_INSET, gate_y)
+
+
+func _is_current_room_clear() -> bool:
+	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
+		return true
+	if _cam_room_index < 0 or not _enemy_spawner.has_method("is_room_clear"):
+		return true
+	return bool(_enemy_spawner.call("is_room_clear", _cam_room_index))
+
+
+# ============================== Boss ==============================
+
+## 关卡末端 Boss：所有房间清完且玩家走过 BOSS_TRIGGER_X 后，在终段高台出现。
+func _update_boss_encounter() -> void:
+	if _boss_spawned or _boss_defeated or not is_instance_valid(player):
+		return
+	if is_instance_valid(_results_screen) or is_instance_valid(failure_screen):
+		return
+	if player.global_position.x < _boss_trigger_x:
+		return
+	if _enemy_spawner != null and is_instance_valid(_enemy_spawner) and _enemy_spawner.has_method("get_room_count"):
+		var room_count := int(_enemy_spawner.call("get_room_count"))
+		if _cam_next_room < room_count:
+			return
+	_spawn_boss()
+
+
 func _spawn_boss() -> void:
-	var ground_y := _probe_top_ground_y(BOSS_X)
-	if is_nan(ground_y):
-		push_warning("Boss 落点未探到地面，退回固定 y=96")
-		ground_y = 96.0
+	if _boss_spawned or not is_instance_valid(player):
+		return
+	_boss_spawned = true
+	var spawn_pos := _boss_born
+	var gy := _probe_ground_y(spawn_pos.x, spawn_pos.y)
+	if not is_nan(gy):
+		spawn_pos.y = gy - BOSS_FOOT_OFFSET
 	boss = BOSS_SCENE.instantiate() as CharacterBody2D
 	boss.name = "BossForestAncient"
-	boss.global_position = Vector2(BOSS_X, ground_y - 48.0)
-	boss.drop_requested.connect(drop_spawner.spawn)
+	if boss.has_signal("drop_requested") and drop_spawner != null:
+		boss.connect("drop_requested", Callable(drop_spawner, "spawn"))
+	if boss.has_signal("boss_defeated"):
+		boss.connect("boss_defeated", Callable(self, "_on_boss_defeated"))
 	add_child(boss)
+	boss.global_position = spawn_pos
 	if is_instance_valid(boss_label):
 		boss_label.text = "第二关 Boss：幽林古树灵（地图末端）"
+	print("[Boss] 第二关 Boss 幽林古树灵在场景最后出场 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
 
 
-## 飞鸟在空中死亡时，掉落物不落在鸟尸正下方的平台，而是落在玩家当前所站平台。
-## 用玩家脚底向下短射线取脚下的那层地形（不能用 _probe_top_ground_y：它会先命中上层平台）。
-func _spawn_owl_drop(drop_table_id: String, _death_pos: Vector2, enemy_id: String, is_boss: bool) -> void:
-	var drop_pos := _death_pos
-	var ground_y := _probe_ground_below_player()
-	if not is_nan(ground_y) and is_instance_valid(player):
-		drop_pos = Vector2(player.global_position.x, ground_y)
-	drop_spawner.spawn(drop_table_id, drop_pos, enemy_id, is_boss)
-
-
-## 玩家脚底正下方的地面顶边（只找脚下这层，排除玩家1/玩家2本体）。
-func _probe_ground_below_player() -> float:
-	if not is_instance_valid(player):
-		return NAN
+## 向下探测地形顶面 y（只打地形层 2，从 from_y 起向下，避开上方跳台）。
+func _probe_ground_y(x: float, from_y: float) -> float:
 	var space := get_world_2d().direct_space_state
-	var from := player.global_position + Vector2(0.0, 16.0)   # 脚底 = 节点 y+20，从脚底上方起射
-	var params := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, 120.0), 3)
-	params.collide_with_areas = false
-	var exclude: Array[RID] = []
-	for n in get_tree().get_nodes_in_group("players"):
-		var body := n as PhysicsBody2D
-		if body != null:
-			exclude.append(body.get_rid())
-	params.exclude = exclude
-	var hit := space.intersect_ray(params)
-	if hit.is_empty():
-		return NAN
-	return float(hit["position"].y)
-
-
-## 长射线找地面：第二关地面由 TileMapLayer 生成，没有 Floors 分组。
-func _probe_top_ground_y(x: float) -> float:
-	var space := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(
-		Vector2(x, -600.0), Vector2(x, 900.0), 3)
+	var query := PhysicsRayQueryParameters2D.create(Vector2(x, from_y), Vector2(x, 900.0), 2)
 	query.collide_with_areas = false
-	if is_instance_valid(player):
-		query.exclude = [player.get_rid()]
+	if is_instance_valid(player) and player is CollisionObject2D:
+		query.exclude = [(player as CollisionObject2D).get_rid()]
 	var hit := space.intersect_ray(query)
 	if hit.is_empty():
 		return NAN
-	return float(hit["position"].y)
+	return float((hit["position"] as Vector2).y)
 
+
+func _on_boss_defeated() -> void:
+	if _boss_defeated:
+		return
+	_boss_defeated = true
+	print("[Boss] 幽林古树灵被击败，第二关通关卡片即将出现")
+	var timer := get_tree().create_timer(1.0)
+	timer.timeout.connect(_show_victory_card)
+
+
+## 击败第二关 Boss 后弹出通关结算（final.tscn：返回选关 / 退出），并记录第二关已通关。
+func _show_victory_card() -> void:
+	if not _boss_defeated:
+		return
+	if is_instance_valid(_results_screen) or is_instance_valid(failure_screen):
+		return
+	_results_screen = RESULTS_SCREEN_SCENE.instantiate() as CanvasLayer
+	_results_screen.name = "VictoryResults"
+	_results_screen.set("level", 2)
+	add_child(_results_screen)
+	if _results_screen.has_method("mark_cleared"):
+		_results_screen.call("mark_cleared")
+
+
+# ============================== HUD / 输入 ==============================
 
 func _build_background() -> void:
 	var parallax := ParallaxBackground.new()
@@ -360,7 +662,7 @@ func _build_hud() -> void:
 	var help := Label.new()
 	help.name = "HelpLabel"
 	help.position = Vector2(12.0, 120.0)
-	help.text = "飞鸟/孢子菇各 2~3 只成群 · 鹿/灯笼菇随机 · Boss 在地图末端\nN=伤害Boss20  P=强制Boss二阶段"
+	help.text = "7 间房：第1间只出飞鸟 · 第2间+冰雪孢子菇 · 第3间+霜角鹿 · 第4间+灯笼菇\n清完全部房间走到地图末端，Boss 幽林古树灵出现\nN=伤害Boss20  P=强制Boss二阶段"
 	help.modulate = Color(1.0, 1.0, 1.0, 0.8)
 	canvas.add_child(help)
 	boss_label = Label.new()
@@ -386,6 +688,8 @@ func _on_pet_spawned(pet: Node2D) -> void:
 	pet_player.stamina_changed.connect(_on_pet_stamina_changed)
 	pet_player.notice_requested.connect(_on_player_notice)
 	pet_player.died.connect(_on_player_died)
+	_on_pet_health_changed(pet_player.health, pet_player.max_health)
+	_on_pet_stamina_changed(pet_player.stamina, MossPlayer2.MAX_STAMINA)
 
 
 func _on_pet_health_changed(current: int, maximum: int) -> void:
@@ -398,7 +702,11 @@ func _on_pet_stamina_changed(current: int, _maximum: int) -> void:
 
 
 func _update_pet_hud() -> void:
-	pass
+	if not is_instance_valid(pet_player):
+		if is_instance_valid(pet_hp_label):
+			pet_hp_label.text = "玩家 2：等待火狐蛋孵化"
+		if is_instance_valid(pet_stamina_label):
+			pet_stamina_label.text = ""
 
 
 func _on_player_died() -> void:
@@ -412,7 +720,11 @@ func _on_player_died() -> void:
 
 
 func _update_pet_exp_label() -> void:
-	pass
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_node_or_null("PetManager")
+	if manager == null or not manager.has_method("get_exp_info"):
+		return
 
 
 func _on_player_inventory_changed(_coins: int, xp: int, _potions_used: int) -> void:
@@ -461,7 +773,35 @@ func _restart_test() -> void:
 		child.queue_free()
 	_ui_layer = null
 	_world_started = false
-	_random_serial = 0
+	_player_level = 1
+	_player_xp = 0
+	_player_xp_required = 0
+	_cam_state = CamState.EXPLORE
+	_cam_next_room = 0
+	_cam_room_index = -1
+	_cam_room_cam_x = 0.0
+	_cam_room_cam_y = 0.0
+	_cam_state_timer = 0.0
+	_cam_transition_from = Vector2.ZERO
+	_cam_transition_to = Vector2.ZERO
+	_cam_transition_v0 = Vector2.ZERO
+	_cam_transition_time = 0.85
+	_cam_advance_from = Vector2.ZERO
+	_cam_advance_to = Vector2.ZERO
+	_cam_advance_time = 0.95
+	_cam_advance_base_y = 0.0
+	_cam_vel = Vector2.ZERO
+	_cam_ground_y = 0.0
+	_boss_spawned = false
+	_boss_defeated = false
+	_boss_trigger_x = BOSS_TRIGGER_X
+	_boss_born = Vector2(BOSS_X, 112.0)
+	_results_screen = null
+	_enemy_spawner = null
+	_advance_gate_left = null
+	_advance_gate_left_shape = null
+	_advance_gate_right = null
+	_advance_gate_right_shape = null
 	player = null
 	pet_player = null
 	integration_camera = null
