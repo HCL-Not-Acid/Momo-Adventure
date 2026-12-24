@@ -22,12 +22,12 @@ var boss: CharacterBody2D
 var _boss_spawned := false
 var _boss_defeated := false
 var _boss_trigger_x := 9088.0          # 关卡末端 Boss 触发点（取场景 Enemy/Boss/BossTrigger）
-var _boss_born := Vector2(9904.0, 88.0) # 关卡末端 Boss 出生点（取场景 Enemy/Boss/BossBorn）
+var _boss_born := Vector2(9904.0, 96.0) # 关卡末端 Boss 出生点（取场景 Enemy/Boss/BossBorn）
 var _player1_spawn := Vector2(200.0, 252.0) # 玩家1出生点（取场景根 Player1）
 var _results_screen: CanvasLayer = null # 击败 Boss 后的通关卡片
 
 # --- 相机状态机：EXPLORE 沿轨迹 / LOCKED 房间固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
-enum CamState { EXPLORE, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
+enum CamState { EXPLORE, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE, CLEARED_WAIT_PLAYER }
 
 const CAM_ENTRY_Y := 256.0          # 玩家进场时相机初始高度（世界坐标 y，不跟随玩家出生 y）
 const CAM_Y_DEADZONE := 28.0        # 探索态竖向：站地高度死区（斜坡连续小起伏镜头不动）
@@ -211,6 +211,8 @@ func _update_camera(delta: float) -> void:
 			_update_camera_cleared_pause(delta)
 		CamState.CLEARED_ADVANCE:
 			_update_camera_cleared_advance(delta)
+		CamState.CLEARED_WAIT_PLAYER:
+			_update_camera_cleared_wait_player()
 
 
 func _view_half_width() -> float:
@@ -527,11 +529,26 @@ func _update_camera_cleared_advance(delta: float) -> void:
 	if t < 1.0:
 		return
 	integration_camera.global_position = _cam_advance_to
-	_cam_state = CamState.EXPLORE
-	_cam_state_timer = 0.0
 	_cam_next_room += 1
 	_cam_room_index = -1
 	_apply_room_gates(0.0, 0.0, false)
+	if is_instance_valid(player) and player.global_position.x < integration_camera.global_position.x:
+		# 解锁后镜头先保持在当前位置，等玩家向右追平镜头中心再恢复跟随。
+		_cam_state = CamState.CLEARED_WAIT_PLAYER
+		_cam_state_timer = 0.0
+		return
+	_cam_state = CamState.EXPLORE
+	_cam_state_timer = 0.0
+	_reset_explore_follow_baseline(true)
+
+
+## 清怪解锁后，如果玩家还在镜头左侧，保持镜头不动，等待玩家追到镜头中心。
+func _update_camera_cleared_wait_player() -> void:
+	integration_camera.global_position = _cam_advance_to
+	if not is_instance_valid(player) or player.global_position.x < integration_camera.global_position.x:
+		return
+	_cam_state = CamState.EXPLORE
+	_cam_state_timer = 0.0
 	_reset_explore_follow_baseline(true)
 
 
@@ -602,9 +619,9 @@ func _create_gate(gate_name: String) -> Dictionary:
 ## 两人都稳定落在 COOP_MARGIN(40px) 安全区内。
 func _apply_room_gates(room_cam_x: float, room_cam_y: float, active: bool) -> void:
 	if _advance_gate_left_shape != null and is_instance_valid(_advance_gate_left_shape):
-		_advance_gate_left_shape.set_deferred("disabled", not active)
+		_advance_gate_left_shape.disabled = not active
 	if _advance_gate_right_shape != null and is_instance_valid(_advance_gate_right_shape):
-		_advance_gate_right_shape.set_deferred("disabled", not active)
+		_advance_gate_right_shape.disabled = not active
 	if not active:
 		return
 	if integration_camera == null:
@@ -801,7 +818,7 @@ func _restart_test() -> void:
 	_boss_spawned = false
 	_boss_defeated = false
 	_boss_trigger_x = 9088.0
-	_boss_born = Vector2(9904.0, 88.0)
+	_boss_born = Vector2(9904.0, 96.0)
 	_results_screen = null
 	_enemy_spawner = null
 	_advance_gate_left = null

@@ -27,8 +27,8 @@ const FOOT_LIFT := {
 }
 
 const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
-const SPAWN_GAP := 0.55             # 同房间普通敌人逐个生成的间隔
-const SPAWN_START_DELAY := 0.2      # 锁房后第一只地面敌人出现前的短暂停顿（藤蔓先就位）
+const SPAWN_GAP := 2.5              # 同房间普通敌人逐个生成的间隔；最多 8 只时 1+7*2.5=18.5 秒内出完
+const SPAWN_START_DELAY := 1.0      # 锁房后第一只地面敌人最晚 1 秒出现（藤蔓先就位）
 const SPAWN_SPACING := 26.0         # 同侧普通敌人生成点的理想间距（优先集中在靠画面边缘一侧，减少画外等待）
 const SPAWN_EDGE_CLEAR := 28.0      # 地面敌人生成中心距画面边缘的最小距离（约半个身位，保证初始整个人在画外）
 const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大允许高差，防止落到别的层
@@ -63,7 +63,7 @@ const HIGH_SEGMENTS := [
 ##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
 ##   y=[cam_y-320.0, cam_y+160.0]。
 ## 实际生效的房间表 _rooms 在 _ready() 中按 Enemy/Room 的 Marker2D 点位构建：
-##   房间数 = 点位数（当前 G01..G09 共 9 间），每间 cam_x/cam_y 取对应点位坐标，
+##   房间数 = 点位数（当前共 8 间），按点位世界 x 从左到右排列，每间 cam_x/cam_y 取对应点位坐标，
 ##   trigger_x 按模板相对中心的固定偏移跟随，其余字段（highs / ground_enemies / spawn 带 / 标记）
 ##   沿用模板（超出模板数的房间复用最后一间模板）。因此挪动 Enemy/Room 点位即可改变房间中心。
 ## 约束：
@@ -82,21 +82,21 @@ const ROOM_TEMPLATES := [
 		# 开局草地 + H0/H1 双高台；左侧画外 G0 向右走入，右侧画外 G2 向左经斜坡走进画面。
 		# 第一间房只出史莱姆（ground_enemies 为史莱姆上限，实际 2~4 只按左右各 1~2 配）。
 		"name": "R01_start_meadow",
-		"cam_x": 1000.0, "cam_y": 280.0, "trigger_x": 690.0,
+		"cam_x": 784.0, "cam_y": 256.0, "trigger_x": 690.0,
 		"highs": [0, 1], "ground_enemies": 4, "only_slimes": true,
 		"spawn_left": [64.0, 540.0, 328.0], "spawn_right": [1548.0, 1660.0, 264.0],
 	},
 	{
 		# 阶梯高台 H2/H3；左侧画外 G1 向右下斜坡到画面内 G2，右侧画外 G3 向左走入画面。
 		"name": "R02_vine_steps",
-		"cam_x": 1950.0, "cam_y": 250.0, "trigger_x": 1610.0,
+		"cam_x": 1792.0, "cam_y": 256.0, "trigger_x": 1610.0,
 		"highs": [2, 3], "ground_enemies": 4,
 		"spawn_left": [1200.0, 1436.0, 328.0], "spawn_right": [2408.0, 2796.0, 264.0],
 	},
 	{
 		# 三连高台 H4/H5/H6 + G4/G5/G6；左侧画外 G3 经凹地走上 G4，右侧画外 G7 经斜坡上到 G6。
 		"name": "R03_high_road",
-		"cam_x": 3410.0, "cam_y": 200.0, "trigger_x": 3048.0,
+		"cam_x": 3360.0, "cam_y": 224.0, "trigger_x": 3048.0,
 		"highs": [4, 5, 6], "ground_enemies": 7,
 		"spawn_left": [2500.0, 2790.0, 264.0], "spawn_right": [3968.0, 4040.0, 200.0],
 	},
@@ -104,28 +104,35 @@ const ROOM_TEMPLATES := [
 		# 高空平台 H7/H8 + G7 与台阶平台；左侧画外 G6 经斜坡下到 G7，
 		# 右侧画外台阶平台（顶面 y=54）向左走入画面（玩家可沿台阶平台上去接战）。
 		"name": "R04_sky_terraces",
-		"cam_x": 4320.0, "cam_y": 190.0, "trigger_x": 4000.0,
+		"cam_x": 4896.0, "cam_y": 224.0, "trigger_x": 4000.0,
 		"highs": [7, 8], "ground_enemies": 6, "boar_allowed": true,
 		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4776.0, 4800.0, 54.0],
 	},
 	{
 		# 桥面高台 H9/H10 + G8/G9/G10；画面左侧没有可走进画面的画外实地，敌人统一从右侧画外 G10 向左走入。
 		"name": "R05_bridge_gate",
-		"cam_x": 5160.0, "cam_y": 210.0, "trigger_x": 4860.0,
+		"cam_x": 6224.0, "cam_y": 272.0, "trigger_x": 4860.0,
 		"highs": [9, 10], "ground_enemies": 7, "boar_allowed": true,
 		"spawn_left": [], "spawn_right": [5618.0, 5692.0, 200.0],
 	},
 	{
 		# 高冠三连 H11/H12/H13 + G11/G12；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G12 向左走入。
 		"name": "R06_high_canopy",
-		"cam_x": 6100.0, "cam_y": 250.0, "trigger_x": 6100.0,
+		"cam_x": 6912.0, "cam_y": 304.0, "trigger_x": 6100.0,
 		"highs": [11, 12, 13], "ground_enemies": 8, "boar_allowed": true,
 		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6564.0, 6636.0, 392.0],
 	},
 	{
 		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 向左走入。
 		"name": "R07_last_gate",
-		"cam_x": 8050.0, "cam_y": 215.0, "trigger_x": 7705.0,
+		"cam_x": 8208.0, "cam_y": 192.0, "trigger_x": 7705.0,
+		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
+		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
+	},
+	{
+		# 末段房间：对应当前 Enemy/Room/G07，沿用终段敌人配置。
+		"name": "R08_final_gate",
+		"cam_x": 9472.0, "cam_y": 64.0, "trigger_x": 9127.0,
 		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
 		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
 	},
@@ -262,7 +269,7 @@ func _build_rooms() -> void:
 			if child is Marker2D:
 				markers.append(child as Marker2D)
 	markers.sort_custom(func(a: Marker2D, b: Marker2D) -> bool:
-		return String(a.name) < String(b.name))
+		return a.global_position.x < b.global_position.x)
 	if markers.is_empty():
 		for tpl in ROOM_TEMPLATES:
 			_rooms.append((tpl as Dictionary).duplicate(true))
