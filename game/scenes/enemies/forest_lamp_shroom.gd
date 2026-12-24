@@ -24,7 +24,8 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 
 # --- 数值（全部可导出调整）---
 @export var max_hp: int = 60
-@export var detect_range: float = 180.0       # 玩家进入即追击
+@export var detect_range: float = 180.0       # 玩家进入即追击（贴身出招范围）
+@export var aggro_range: float = 800.0        # 同平台察觉范围：与第一关野猪/孢子菇一致，进这个距离就从远处走来
 @export var chase_speed: float = 55.0
 @export var return_speed: float = 55.0
 @export var attack_range: float = 44.0        # 正面出招距离
@@ -55,6 +56,7 @@ const CHASE_KEEP_HEIGHT := 180.0
 const FRAMES := preload("res://scenes/enemies/forest_lamp_shroom_frames.tres")
 const SLASH_SCENE := preload("res://scenes/combat/forest_lamp_flame_slash.tscn")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 # 各状态 region 平均高度 → 统一映射到 48px 本体高度（走路帧为准，切状态不忽大忽小）
 const STATE_SCALE := {
@@ -78,6 +80,7 @@ var _back_behind_t := 0.0
 var _back_turn_t := 0.0
 var _back_phase := 0            # 0 前摇 / 1 出手 / 2 后摇
 var _alive := true
+var _engaged := false       # 是否已进入相机画面（入画后才允许起手攻击）
 var _facing := 1.0
 var _sprite_facing := 1.0   # 精灵显示朝向：始终朝玩家/移动方向，不受背后判定保留旧朝向影响
 var _home_pos: Vector2
@@ -85,7 +88,7 @@ var _anim := ""
 var _anim_frame := 0
 var _anim_t := 0.0
 var _sway_t := 0.0
-var _hit_done := false
+var _hit_bodies: Array[Node] = []
 var _slash_spawned := false
 
 func _ready() -> void:
@@ -127,9 +130,11 @@ func _physics_process(delta: float) -> void:
 	var d := INF
 	if p != null:
 		d = global_position.distance_to(p.global_position)
-	var visible := p != null and d <= detect_range
-	if visible and not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, CHASE_KEEP_HEIGHT):
-		visible = false
+	# 察觉范围：同平台且进入 aggro_range 即朝玩家靠近（与第一关野猪一致），从画面外刷出后会自己走进画面；
+	# 出招仍由 attack_range(44) 与入画门控 _can_attack 限制。
+	var aware := p != null and d <= maxf(detect_range, aggro_range)
+	if aware and not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, CHASE_KEEP_HEIGHT):
+		aware = false
 
 	var dx := 0.0
 	if p != null:
@@ -139,7 +144,7 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.IDLE:
 			velocity.x = 0.0
-			if visible:
+			if aware:
 				_face_towards(p)
 				_lost_t = 0.0
 				_no_target_t = 0.0
@@ -151,7 +156,7 @@ func _physics_process(delta: float) -> void:
 
 		State.CHASE:
 			_state_t += delta
-			if not visible:
+			if not aware:
 				_lost_t += delta
 				if _lost_t >= lost_target_delay:
 					_enter_return()
@@ -179,7 +184,7 @@ func _physics_process(delta: float) -> void:
 				else:
 					velocity.x = 0.0
 				# 正面 44px 内出主招式（占比约 85%）
-				if visible and not behind and d <= attack_range and _cd <= 0.0:
+				if aware and not behind and d <= attack_range and _cd <= 0.0:
 					_enter_windup(p)
 				_play("walk" if absf(velocity.x) > 0.1 else "idle")
 
@@ -219,7 +224,7 @@ func _physics_process(delta: float) -> void:
 						_back_phase = 1
 						_state_t = 0.0
 						_set_frame_index(3)
-						_hit_done = false
+						_hit_bodies.clear()
 						_apply_attack_box_facing()
 						_set_attack_box(true)
 				1:
@@ -233,7 +238,7 @@ func _physics_process(delta: float) -> void:
 
 		State.RETURN:
 			_lost_t = 0.0
-			if visible:
+			if aware:
 				_enter_chase()
 			else:
 				var dx_home := _home_pos.x - global_position.x
@@ -259,7 +264,7 @@ func _physics_process(delta: float) -> void:
 	if state in [State.WINDUP, State.ATTACK, State.RECOVER, State.BACK_SWING]:
 		# 出招期间朝向锁死在起手方向，玩家绕到另一侧也不能让身体反过来
 		visual_dir = _facing
-	elif visible and p != null:
+	elif aware and p != null:
 		visual_dir = signf(dx)
 	if is_zero_approx(visual_dir):
 		visual_dir = signf(velocity.x)
@@ -316,6 +321,8 @@ func _enter_return() -> void:
 	_play("walk")
 
 func _enter_windup(p: Node2D) -> void:
+	if not _can_attack():
+		return
 	state = State.WINDUP
 	_state_t = 0.0
 	velocity.x = 0.0
@@ -385,16 +392,15 @@ func _spawn_slash() -> void:
 	slash.global_position = global_position + Vector2(_facing * 6.0, 8.0)
 	slash.call("setup", slash.global_position, slash_damage, _facing > 0.0, self)
 
-## 回身杖砸判定（只在 BACK_SWING 帧3 开启，命中一次即关）
+## 回身杖砸判定（只在 BACK_SWING 帧3 开启；每个目标一次杖砸只结算一次）
 func _on_attack_body_entered(body: Node) -> void:
-	if state != State.BACK_SWING or _back_phase != 1 or _hit_done or not _alive:
+	if state != State.BACK_SWING or _back_phase != 1 or not _alive:
 		return
 	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
-	if body.is_in_group("player_two"):
+	if body in _hit_bodies:
 		return
-	_hit_done = true
-	_set_attack_box(false)
+	_hit_bodies.append(body)
 	if body.has_method("receive_enemy_hit"):
 		body.call("receive_enemy_hit", slam_damage, self)
 	elif body.has_method("take_damage"):
@@ -421,20 +427,22 @@ func _has_floor_ahead(dir: float) -> bool:
 	return EnemySlope.has_floor_ahead(self, dir, EDGE_PROBE_X, FOOT_OFFSET, FLOOR_MASK)
 
 func _nearest_player() -> Node2D:
-	# 只认玩家1：火狐灵宠也在 players/player_two 组，不能把宠物当目标
-	var main := get_tree().root.find_child("Player", true, false)
-	if main is Node2D:
-		return main
+	# 玩家1与火狐灵宠（玩家2）都在 players 组，谁最近就选谁
 	var best: Node2D = null
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("players"):
-		if not n is Node2D or n.is_in_group("player_two"):
+		if not n is Node2D:
 			continue
 		var d := global_position.distance_to((n as Node2D).global_position)
 		if d < best_d:
 			best_d = d
 			best = n
-	return best
+	if best != null:
+		return best
+	var main := get_tree().root.find_child("Player", true, false)
+	if main is Node2D:
+		return main
+	return null
 
 func _body_rect(body: Node2D) -> Rect2:
 	for c in body.find_children("*", "CollisionShape2D", true, false):
@@ -518,6 +526,13 @@ func _advance_anim(delta: float) -> void:
 		else:
 			_anim_frame += 1
 		_apply_frame()
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 ## 供测试 HUD 显示行为状态
 func get_behavior_name() -> String:

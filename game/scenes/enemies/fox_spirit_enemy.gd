@@ -11,8 +11,10 @@ extends CharacterBody2D
 ##        帧序 3(火焰离手)出现瞬间从手中水平发出火球，火球就是素材里的那团火焰在空中移动)
 ##        -> IDLE(冷却 0.9s，冷却结束且玩家仍在射程才再蓄力)；
 ##   受击进 HURT(0.3s 硬直，可打断蓄力) -> 硬直结束回 IDLE（仇恨按距离重算，不保留中断状态）；
-##   生命归零进 DEATH(4 帧灵火飘散)：死亡期间不移动、不攻击、本体判定关闭，
+##   已入画后：生命归零进 DEATH(4 帧灵火飘散)：死亡期间不移动、不攻击、本体判定关闭，
 ##   0.15s 后原地掉落火狐灵宠蛋（蛋外观/拾取在 fox_egg.gd，本板块自管，不改他人文件）。
+##   画外进场：尚未入画、玩家在同平台附近（APPROACH_RANGE 内）但还没进 detect_range 时，
+##   会先朝玩家方向小步走过来，进入 detect_range 后转为正常追击/攻击（入画前仍不会起手攻击）。
 ##
 ## 帧全部取自 assets/sprites/enemies/fox_spirit_sheet_transparent.png（透明背景图集，
 ## AtlasTexture region 见 fox_spirit_frames.tres），不另切图片文件。
@@ -61,6 +63,7 @@ const FLOOR_MASK := 3        # 地形 layer 2（兼容 layer 1），结果再按
 const PLATFORM_TOLERANCE := 16.0   # 玩家脚底与火狐脚底高度差在此范围内算"同一平台"
 const CHASE_HEIGHT_RANGE := 160.0  # 玩家跳起或站在斜坡上也要追，不再要求脚底几乎齐平
 const CHASE_KEEP_HEIGHT := 200.0   # 已追击的滞回范围
+const APPROACH_RANGE := 600.0      # 未入画时的进场走近范围（比 detect_range 大：从画外先走进仇恨范围）
 const EDGE_PROBE_X := 30.0
 const EDGE_PROBE_DOWN := 20.0
 
@@ -86,6 +89,7 @@ var _anim_time: float = 0.0
 var _alive: bool = true
 var _patrol_dir: float = 1.0
 var _chasing: bool = false
+var _approaching: bool = false   # 未入画时朝玩家走近（画外进场）；入画/进仇恨范围后交回正常追击
 var _turn_timer: float = 0.0
 var _facing: float = 1.0   # 当前朝向，火球朝这个方向水平发射
 var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
@@ -118,6 +122,7 @@ func _physics_process(delta: float) -> void:
 	if p != null:
 		d = global_position.distance_to(p.global_position)
 	_update_chase_state(p, d)
+	_update_approach_state(p, d)
 
 	# 攻击全程（含出手后）站定不动：既不边滑边播攻击动画，也不在出手后往后挪；
 	# 出手帧的 SpriteFrames 也不再画静止火球，画面里只有飞出去的那颗火球
@@ -139,15 +144,25 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = 0.0
 	else:
-		# 巡逻：在自己平台上左右走，到边缘/撞墙折返，绝不越出平台
-		if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
-			_patrol_dir = -_patrol_dir
-			_turn_timer = patrol_pause
-			velocity.x = 0.0
+		# 画外进场：玩家在同平台附近但还没进 detect_range 时先朝玩家走过去（守平台边缘，不掉坑）
+		var approach_dir := 0.0
+		if _approaching and p != null:
+			approach_dir = signf(p.global_position.x - global_position.x)
+			if approach_dir != 0.0:
+				_facing = approach_dir
+			sprite.flip_h = _facing < 0.0
+		if _approaching and approach_dir != 0.0:
+			velocity.x = approach_dir * move_speed if _has_floor_ahead(approach_dir) else 0.0
 		else:
-			velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
-		_facing = _patrol_dir
-		sprite.flip_h = _facing < 0.0
+			# 巡逻：在自己平台上左右走，到边缘/撞墙折返，绝不越出平台
+			if not _has_floor_ahead(_patrol_dir) or (is_on_wall() and signf(get_wall_normal().x) == -_patrol_dir):
+				_patrol_dir = -_patrol_dir
+				_turn_timer = patrol_pause
+				velocity.x = 0.0
+			else:
+				velocity.x = EnemySlope.patrol_velocity(self, delta, _patrol_dir, patrol_speed)
+			_facing = _patrol_dir
+			sprite.flip_h = _facing < 0.0
 
 	match state:
 		State.IDLE:
@@ -322,6 +337,18 @@ func _update_chase_state(p: Node2D, d: float) -> void:
 		print("[火狐 %s] %s -> %s" % [name,
 			"巡逻" if not was_chasing else "追击",
 			"追击" if _chasing else "巡逻"])
+
+## 画外进场：还没入画、也还没进仇恨范围，但玩家在同平台 APPROACH_RANGE 内时先朝玩家方向走近；
+## 走进 detect_range 后由 _update_chase_state 接管为正常追击，入画后此分支不再生效。
+func _update_approach_state(p: Node2D, d: float) -> void:
+	_approaching = false
+	if p == null or _engaged or _chasing or d > APPROACH_RANGE:
+		return
+	if absf(_foot_y(p) - _self_foot_y()) > CHASE_HEIGHT_RANGE:
+		return
+	if not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
+		return
+	_approaching = true
 
 # --- 工具 ---
 ## 前方 dir 方向一小段距离内是否还有地面（平台边缘保护，不跳坑）

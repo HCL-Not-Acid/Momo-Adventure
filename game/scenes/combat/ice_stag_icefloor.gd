@@ -15,7 +15,7 @@ const SPRITE_OFFSET := Vector2(0.0, -25.0)
 const IMG_W := 128.0
 const IMG_H := 70.0
 
-var _triggered := false
+var _hit_bodies: Array[Node] = []
 
 @onready var anim: AnimatedSprite2D = $AnimatedSprite2D
 @onready var hit_shape: CollisionShape2D = $CollisionShape2D
@@ -45,10 +45,10 @@ func _ready() -> void:
 	guard.timeout.connect(queue_free)
 
 func _on_body_entered(body: Node) -> void:
-	# 每块地刺对同一玩家只结算一次伤害；离开不解除
-	if _triggered or not body.is_in_group("players"):
+	# 每块地刺对同一玩家只结算一次伤害；离开不解除（玩家1与火狐灵宠同在 players 组）
+	if body in _hit_bodies or not body.is_in_group("players"):
 		return
-	_triggered = true
+	_hit_bodies.append(body)
 	var source := self
 	if body.has_method("receive_enemy_hit"):
 		body.call("receive_enemy_hit", DAMAGE, source)

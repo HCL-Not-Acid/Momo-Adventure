@@ -1,5 +1,5 @@
 extends Area2D
-## 灯笼菇·灯焰横扫的剑光：暖色灯焰弧形剑光，出手帧生成，一次性命中判定。
+## 灯笼菇·灯焰横扫的剑光：暖色灯焰弧形剑光，出手帧生成，短暂存在并对范围内每个玩家各结算一次。
 ## 弧光由脚本直接绘制（橙红外焰 + 金黄内焰 + 白热刃口），不复用已取消的血刃斩击素材。
 ## 朝左用绘制镜像 + 判定盒负偏移（不用负缩放），物理判定和视觉都只在面朝一侧。
 
@@ -14,7 +14,7 @@ var damage_source: Node2D
 
 var _t := 0.0
 var _dir := 1.0
-var _hit := false
+var _hit_bodies: Array[Node] = []
 
 @onready var hit_box: CollisionShape2D = $HitBox
 
@@ -88,15 +88,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _try_hit(body: Node2D) -> void:
-	if _hit or body == null or not body.is_in_group("players"):
-		return
-	if body.is_in_group("player_two"):
+	if body == null or not body.is_in_group("players") or body in _hit_bodies:
 		return
 	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
-	_hit = true
-	# 在 body_entered 信号中直接改 monitoring 会被 Godot 拦下，必须延后一帧
-	set_deferred("monitoring", false)
+	_hit_bodies.append(body)
 	var source := damage_source if is_instance_valid(damage_source) else null
 	if body.has_method("receive_enemy_hit"):
 		body.call("receive_enemy_hit", damage, source)
