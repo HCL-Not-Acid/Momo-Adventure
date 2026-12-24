@@ -229,10 +229,10 @@ position = Vector2(3184, 120)
 position = Vector2(3664, 152)
 
 [node name="C06" parent="Chests" unique_id=608790311 instance=ExtResource("5_xua56")]
-position = Vector2(4768, 60)
+position = Vector2(4320, -8)
 
 [node name="C07" parent="Chests" unique_id=1477575802 instance=ExtResource("5_xua56")]
-position = Vector2(5072, 140)
+position = Vector2(4768, 60)
 
 [node name="C08" parent="Chests" unique_id=614107248 instance=ExtResource("5_xua56")]
 position = Vector2(8304, 60)
@@ -258,7 +258,7 @@ position = Vector2(3600, 128)
 position = Vector2(4544, 128)
 
 [node name="E06" type="Marker2D" parent="Enemy/Single" unique_id=574573969]
-position = Vector2(5024, 112)
+position = Vector2(4224, 96)
 
 [node name="E07" type="Marker2D" parent="Enemy/Single" unique_id=1663025852]
 position = Vector2(6272, 128)
@@ -276,7 +276,7 @@ position = Vector2(784, 272)
 position = Vector2(1792, 272)
 
 [node name="G03" type="Marker2D" parent="Enemy/Room" unique_id=604073258]
-position = Vector2(4896, 240)
+position = Vector2(4416, 240)
 
 [node name="G08" type="Marker2D" parent="Enemy/Room" unique_id=278758553]
 position = Vector2(3360, 240)
@@ -285,18 +285,12 @@ position = Vector2(3360, 240)
 position = Vector2(6224, 288)
 
 [node name="G05" type="Marker2D" parent="Enemy/Room" unique_id=786271321]
-position = Vector2(6912, 320)
+position = Vector2(6912, 336)
 
 [node name="G06" type="Marker2D" parent="Enemy/Room" unique_id=1517905413]
 position = Vector2(8208, 208)
 
-[node name="G07" type="Marker2D" parent="Enemy/Room" unique_id=167302361]
-position = Vector2(9472, 80)
-
 [node name="Boss" type="Node2D" parent="Enemy" unique_id=1268219876]
-
-[node name="BossTrigger" type="Marker2D" parent="Enemy/Boss" unique_id=855380569]
-position = Vector2(9088, 96)
 
 [node name="BossBorn" type="Marker2D" parent="Enemy/Boss" unique_id=747688106]
 position = Vector2(9904, 96)
