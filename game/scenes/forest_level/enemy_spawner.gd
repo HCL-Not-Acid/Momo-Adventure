@@ -134,9 +134,13 @@ const ROOM_TEMPLATES := [
 @export var enable_debug_print := true
 @export var enemy_speed_scale := 1.5   # 实例上提高移速，让"从远处走来"不至于太慢
 @export var rng_seed := 0              # 调试/测试用：非 0 时固定随机种子；0 表示每次随机
+## 镜头高度轨道（Path2D，位于 new_forest 根下，场景里自己画曲线）：
+## 探索态相机 y 由该曲线按世界 x 采样决定，房间战斗态仍锁固定机位。留空则退回原地形层次跟随。
+@export var camera_track_path: NodePath = NodePath("../CameraTrack")
 
 var player: Node2D
 var drop_target: Node = null
+var _camera_track: Path2D = null        # 关卡内的镜头高度轨道（new_forest/CameraTrack）
 var _rooms: Array[Dictionary] = []       # 运行时房间表：按 Enemy/Room 点位构建
 var _room_states: Array[Dictionary] = []
 var _active_room := -1
@@ -146,6 +150,7 @@ var _prologue_moss: Node = null
 
 
 func _ready() -> void:
+	_camera_track = get_node_or_null(camera_track_path) as Path2D
 	await get_tree().physics_frame
 	player = get_tree().get_first_node_in_group("players") as Node2D
 	if drop_target == null:
@@ -154,6 +159,36 @@ func _ready() -> void:
 	_init_room_states()
 	_spawn_all_single_vines()
 	_spawn_prologue_moss()
+
+
+## 关卡内是否配置了有效的镜头高度轨道（至少两个烘焙点）。
+func has_camera_track() -> bool:
+	return _camera_track != null and _camera_track.curve != null \
+		and _camera_track.curve.get_baked_points().size() >= 2
+
+
+## 在镜头高度轨道（new_forest/CameraTrack）上按给定世界 x 采样世界 y；
+## 曲线按 x 单调前进，超出端点则钳到端点 y。无有效轨道返回 NAN。
+func track_y_at_x(x: float) -> float:
+	if not has_camera_track():
+		return NAN
+	var pts := _camera_track.curve.get_baked_points()
+	var xf := _camera_track.global_transform
+	var first: Vector2 = xf * pts[0]
+	var last: Vector2 = xf * pts[pts.size() - 1]
+	if x <= first.x:
+		return first.y
+	if x >= last.x:
+		return last.y
+	for i in range(pts.size() - 1):
+		var a: Vector2 = xf * pts[i]
+		var b: Vector2 = xf * pts[i + 1]
+		if (x >= a.x and x <= b.x) or (x >= b.x and x <= a.x):
+			var span := b.x - a.x
+			if is_zero_approx(span):
+				return a.y
+			return lerpf(a.y, b.y, clampf((x - a.x) / span, 0.0, 1.0))
+	return NAN
 
 
 ## 游戏开始时就在 Enemy/Single 的每个 Marker2D 位置固定放一只藤蔓投手（不随机、不移动、一直待在原地）。
