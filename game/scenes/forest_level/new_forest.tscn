@@ -240,54 +240,54 @@ script = ExtResource("9_ypumc")
 position = Vector2(1088, 64)
 
 [node name="E02" type="Marker2D" parent="Enemy/Single" unique_id=1916097214]
-position = Vector2(1840, 192)
+position = Vector2(1888, 192)
 
 [node name="E03" type="Marker2D" parent="Enemy/Single" unique_id=1511360551]
-position = Vector2(3200, 96)
+position = Vector2(3232, 96)
 
 [node name="E04" type="Marker2D" parent="Enemy/Single" unique_id=1456989111]
 position = Vector2(3600, 128)
 
 [node name="E05" type="Marker2D" parent="Enemy/Single" unique_id=999079960]
-position = Vector2(4544, 96)
+position = Vector2(4544, 128)
 
 [node name="E06" type="Marker2D" parent="Enemy/Single" unique_id=574573969]
-position = Vector2(5104, 112)
+position = Vector2(5136, 112)
 
 [node name="E07" type="Marker2D" parent="Enemy/Single" unique_id=1663025852]
-position = Vector2(6336, 128)
+position = Vector2(6272, 128)
 
 [node name="E08" type="Marker2D" parent="Enemy/Single" unique_id=747525228]
-position = Vector2(8256, 16)
+position = Vector2(8208, 32)
 
-[node name="Group" type="Node2D" parent="Enemy" unique_id=2091790805]
+[node name="Room" type="Node2D" parent="Enemy" unique_id=2091790805]
 
-[node name="G01" type="Marker2D" parent="Enemy/Group" unique_id=410000535]
-position = Vector2(704, 288)
+[node name="G01" type="Marker2D" parent="Enemy/Room" unique_id=410000535]
+position = Vector2(944, 176)
 
-[node name="G02" type="Marker2D" parent="Enemy/Group" unique_id=2038278434]
-position = Vector2(1904, 288)
+[node name="G02" type="Marker2D" parent="Enemy/Room" unique_id=2038278434]
+position = Vector2(1728, 112)
 
-[node name="G03" type="Marker2D" parent="Enemy/Group" unique_id=1144319118]
-position = Vector2(2432, 224)
+[node name="G03" type="Marker2D" parent="Enemy/Room" unique_id=1144319118]
+position = Vector2(2512, 144)
 
-[node name="G04" type="Marker2D" parent="Enemy/Group" unique_id=1341844765]
-position = Vector2(3328, 224)
+[node name="G04" type="Marker2D" parent="Enemy/Room" unique_id=1341844765]
+position = Vector2(3408, 128)
 
-[node name="G05" type="Marker2D" parent="Enemy/Group" unique_id=604073258]
-position = Vector2(4736, 224)
+[node name="G05" type="Marker2D" parent="Enemy/Room" unique_id=604073258]
+position = Vector2(4944, 112)
 
-[node name="G06" type="Marker2D" parent="Enemy/Group" unique_id=1734977202]
-position = Vector2(5248, 224)
+[node name="G06" type="Marker2D" parent="Enemy/Room" unique_id=1734977202]
+position = Vector2(6272, 80)
 
-[node name="G07" type="Marker2D" parent="Enemy/Group" unique_id=786271321]
-position = Vector2(6272, 288)
+[node name="G07" type="Marker2D" parent="Enemy/Room" unique_id=786271321]
+position = Vector2(6912, 176)
 
-[node name="G08" type="Marker2D" parent="Enemy/Group" unique_id=1517905413]
-position = Vector2(6912, 320)
+[node name="G08" type="Marker2D" parent="Enemy/Room" unique_id=1517905413]
+position = Vector2(8208, 80)
 
-[node name="G09" type="Marker2D" parent="Enemy/Group" unique_id=167302361]
-position = Vector2(8192, 224)
+[node name="G09" type="Marker2D" parent="Enemy/Room" unique_id=167302361]
+position = Vector2(9488, -80)
 
 [node name="Boss" type="Node2D" parent="Enemy" unique_id=1268219876]
 

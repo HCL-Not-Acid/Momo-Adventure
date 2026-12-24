@@ -1,14 +1,15 @@
 extends Node2D
 ## 第一关稳定刷怪器：按"战斗房间表"刷怪，配合整合场景的固定机位相机状态机。
 ## 每个房间在 ROOMS 中写明固定机位（cam_x / cam_y）、玩家触发横坐标（trigger_x）、
-## 本房间负责的高台段（highs，按概率放藤蔓投手）、普通敌人数量（ground_enemies），
+## 本房间负责的高台段（highs，仅作地形记录）、普通敌人数量（ground_enemies），
 ## 以及左右两侧镜头外刷怪带（spawn_left / spawn_right，可为空表示该侧没有可用实地）。
+## 藤蔓投手不再按高台随机挑选，也不随进房激活：改为游戏开始时就在 Enemy/Single 的每个
+## Marker2D 点位固定放一只（不随机、不移动、一直待在原地），并归属对应房间的 live 参与清怪判定。
 ## 相机锁定进房后调用 activate_room()：
-##   - 高台藤蔓投手按概率挑选高台（不会每个高台都有），且房间机位保证它们完整在画面内；
 ##   - 普通敌人按概率分到左右两侧（左侧概率更高），在镜头视野边缘之外逐个生成，再自己走进画面；
 ##   - 同一房间史莱姆左右两侧各 1~2 只（两侧都会出现），总数最多 SLIME_MAX_COUNT(4) 只；
 ##   - 野猪只在后段房间出现（前三个房间没有），单房一般 2~3 只、最多 BOAR_MAX_COUNT(4) 只；
-##   - 开局固定生成 1 只苔藓团子（prologue，此时没有其他敌人），玩家孵化出玩家二后才开始房间刷怪；
+##   - 开局固定生成 1 只苔藓团子（prologue，位于开局画面内），玩家孵化出玩家二后才开始房间刷怪；
 ##   - 未进入画面（未入画）的敌人不会发起攻击，见 enemy_engagement.gd。
 
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
@@ -33,8 +34,7 @@ const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大�
 
 ## 左右两侧都有可用刷怪带时，每只普通敌人刷在左侧的概率（左侧略高）。
 const LEFT_SPAWN_CHANCE := 0.65
-## 每个高台生成藤蔓投手的概率；同一房间有多个高台时至少空出一个（不会每个高台都有）。
-const VINE_SPAWN_CHANCE := 0.5
+## 藤蔓投手改由 Enemy/Single 的固定点位生成，不再按高台随机概率出现。
 ## 史莱姆按左右两侧分别配置：每个可用侧只出 1~2 只（两侧都会出现），
 ## SLIME_TWO_CHANCE 为每侧出 2 只的概率；同一房间史莱姆总数上限 SLIME_MAX_COUNT(4) 只。
 const SLIME_MAX_COUNT := 4
@@ -145,10 +145,42 @@ func _ready() -> void:
 	if drop_target == null:
 		drop_target = _find_drop_target()
 	_init_room_states()
+	_spawn_all_single_vines()
 	_spawn_prologue_moss()
 
 
-## 开局固定生成 1 只苔藓团子（此时场上没有其他敌人）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
+## 游戏开始时就在 Enemy/Single 的每个 Marker2D 位置固定放一只藤蔓投手（不随机、不移动、一直待在原地）。
+## 按房间 trigger_x 区间认领归属房间，加入该房间 live 列表参与清怪判定。
+func _spawn_all_single_vines() -> void:
+	var single := get_node_or_null("Single")
+	if single == null:
+		return
+	var count := 0
+	for m in single.get_children():
+		if not (m is Marker2D):
+			continue
+		var marker := m as Marker2D
+		var idx := _room_index_for_x(marker.global_position.x)
+		if idx < 0:
+			continue
+		var live: Array = _room_states[idx]["live"]
+		_spawn_vine_at(marker.global_position.x, marker.global_position.y, live)
+		count += 1
+	if enable_debug_print:
+		print("[Spawner] 开局固定生成 %d 只 Single 藤蔓投手（不随进房激活）" % count)
+
+
+## 返回 x 所属的房间下标：区间 [ROOMS[i].trigger_x, ROOMS[i+1].trigger_x)，最后一间到无穷；
+## x 小于第一间 trigger_x 时归入第一间（0），避免开局段之前的 Single 点位被丢弃。
+func _room_index_for_x(x: float) -> int:
+	var idx := 0
+	for i in ROOMS.size():
+		if x >= float(ROOMS[i]["trigger_x"]):
+			idx = i
+	return idx
+
+
+## 开局固定生成 1 只苔藓团子（位于开局画面内）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
 func _spawn_prologue_moss() -> void:
 	if is_instance_valid(_prologue_moss):
 		return
@@ -157,7 +189,7 @@ func _spawn_prologue_moss() -> void:
 		gy = PROLOGUE_MOSS_GROUND_Y
 	_prologue_moss = _spawn_node("moss_pet", Vector2(PROLOGUE_MOSS_X, gy - float(FOOT_LIFT["moss_pet"])))
 	if enable_debug_print and _prologue_moss != null:
-		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)，此时没有其他敌人" % [PROLOGUE_MOSS_X, gy])
+		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)" % [PROLOGUE_MOSS_X, gy])
 
 
 func _process(delta: float) -> void:
@@ -181,8 +213,8 @@ func _init_room_states() -> void:
 	else:
 		_rng.randomize()
 	if enable_debug_print:
-		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，藤蔓生成概率 %.0f%%）" % [
-			ROOMS.size(), HIGH_SEGMENTS.size(), VINE_SPAWN_CHANCE * 100.0])
+		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，Single 固定藤蔓点位 %d）" % [
+			ROOMS.size(), HIGH_SEGMENTS.size(), _single_marker_count()])
 
 
 ## 调试/测试用：重设随机种子（0 表示恢复随机）。
@@ -205,7 +237,8 @@ func get_room(room_index: int) -> Dictionary:
 	return ROOMS[room_index]
 
 
-## 相机到达固定机位（LOCKED）时调用：布置高台藤蔓投手，并排好普通敌人的画外生成列表。
+## 相机到达固定机位（LOCKED）时调用：排好普通敌人的画外生成列表。
+## 固定藤蔓投手已在 _ready() 生成并归属本房间 live，这里不再重复生成。
 ## cam_pos 是锁定后的相机 global_position（此时相机可能还在缓动，不能用当前相机位置算视野）。
 func activate_room(room_index: int, cam_pos: Vector2) -> void:
 	if room_index < 0 or room_index >= ROOMS.size() or room_index >= _room_states.size():
@@ -223,26 +256,17 @@ func activate_room(room_index: int, cam_pos: Vector2) -> void:
 	var view_center := cam_pos
 	if cam != null:
 		view_center += cam.offset
-	var live: Array = state["live"]
-
-	# 高台藤蔓投手是固定炮台：按概率挑选高台（不是每个高台都有，多高台房间至少空出一个），
-	# 锁定瞬间就位，机位保证其整个人在画面内。
-	var highs: Array = room["highs"]
-	var chosen := _pick_vines(room)
-	for hi_value in chosen:
-		var h = HIGH_SEGMENTS[int(hi_value)]
-		_spawn_vine_at(float(h[1]) - 18.0, float(h[2]), live)
 	# 普通敌人：生成点全部落在镜头视野边缘之外（按左右概率分侧），再自己走进画面。
 	var pending := _build_room_spawn_list(room, view_center, half_w)
 	state["pending"] = pending
 	state["spawn_timer"] = SPAWN_START_DELAY
 	if enable_debug_print:
-		print("[Spawner] 房间 %d（%s）锁定：机位 (%.0f, %.0f)，藤蔓 %d/%d，待入画 %d" % [
+		print("[Spawner] 房间 %d（%s）锁定：机位 (%.0f, %.0f)，待入画 %d" % [
 			room_index + 1, str(room["name"]), cam_pos.x, cam_pos.y,
-			chosen.size(), highs.size(), pending.size()])
+			pending.size()])
 
 
-## 当前房间是否已清空：已激活、待生成列表为空、存活列表里没有活着的敌人（含高台藤蔓投手）。
+## 当前房间是否已清空：已激活、待生成列表为空、存活列表里没有活着的敌人（含固定藤蔓投手）。
 func is_room_clear(room_index: int) -> bool:
 	if room_index < 0 or room_index >= _room_states.size():
 		return false
@@ -273,7 +297,7 @@ func is_wave_active() -> bool:
 	return _active_room >= 0 and not is_room_clear(_active_room)
 
 
-## 当前所有已生成且进入相机视野的存活敌人数（含高台藤蔓投手，测试/调试用）。
+## 当前所有已生成且进入相机视野的存活敌人数（含固定藤蔓投手，测试/调试用）。
 func live_enemies_in_view() -> int:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
@@ -312,17 +336,16 @@ func _update_active_room(delta: float) -> void:
 	state["spawn_timer"] = SPAWN_GAP if not pending.is_empty() else 0.0
 
 
-## 为房间挑选要放藤蔓投手的高台：每个高台独立按 VINE_SPAWN_CHANCE 命中；
-## 两个及以上高台时至少空出一个（全中则随机撤掉一个）。
-func _pick_vines(room: Dictionary) -> Array:
-	var highs: Array = room["highs"]
-	var chosen: Array = []
-	for hi_value in highs:
-		if _rng.randf() < VINE_SPAWN_CHANCE:
-			chosen.append(int(hi_value))
-	if highs.size() >= 2 and chosen.size() == highs.size():
-		chosen.remove_at(_rng.randi_range(0, chosen.size() - 1))
-	return chosen
+## 统计 Enemy/Single 下的固定藤蔓点位数量（仅用于启动日志）。
+func _single_marker_count() -> int:
+	var single := get_node_or_null("Single")
+	if single == null:
+		return 0
+	var n := 0
+	for m in single.get_children():
+		if m is Marker2D:
+			n += 1
+	return n
 
 
 ## 为房间排普通敌人的画外生成点：
