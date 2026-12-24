@@ -29,8 +29,8 @@ const DROP_TABLE_ID := "drop_spore_forest_01"
 @export var hurt_stun: float = 0.3
 @export var hurt_flash: float = 0.0
 # --- 追击与转身（本次新增）---
-@export var move_speed: float = 20.0     # 朝玩家靠近的速度
-@export var patrol_speed: float = 12.0   # 玩家不在同一平台时的巡逻速度（左右走）
+@export var move_speed: float = 30.0     # 朝玩家靠近的速度
+@export var patrol_speed: float = 18.0   # 玩家不在同一平台时的巡逻速度（左右走）
 @export var patrol_pause: float = 0.6    # 到边界/撞墙折返前的停顿
 @export var aggro_range: float = 800.0   # 玩家在这个范围内就一直追
 @export var stop_distance: float = 50.0    # 贴脸这个距离才停
@@ -94,8 +94,10 @@ var _edge_confirm: int = 0   # 连续"前方无地面"帧数（单帧误报不�
 var _wall_confirm: int = 0   # 连续"撞墙但仍有地面"帧数
 var _chase_want: bool = false      # 当前判定的候选模式
 var _chase_confirm: int = 0        # 候选模式连续保持的帧数
+var _engaged: bool = false         # 是否已进入相机画面（入画后才允许起手攻击）
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 func _ready() -> void:
 	hp = max_hp
@@ -169,7 +171,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			_state_timer += delta
 			# 斜坡上只移动不开火；下了坡、根节点转回水平才进入蓄力
-			if p != null and _chasing and _on_flat_ground():
+			if p != null and _chasing and _on_flat_ground() and _can_attack():
 				var d2 := global_position.distance_to(p.global_position)
 				if d2 <= detect_range and _cooldown_left <= 0.0:
 					_enter_windup()
@@ -471,6 +473,13 @@ func _block_player(p: Node2D) -> void:
 ## 供测试 HUD 显示行为状态
 func get_behavior_name() -> String:
 	return "追击" if _chasing else "巡逻"
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	# 组里除了正式 player 还有 2P/灵宠（moss_player2 也 add_to_group("players")）。

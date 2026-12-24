@@ -68,6 +68,7 @@ const FRAMES := preload("res://scenes/enemies/fox_spirit_frames.tres")
 const FIREBALL_SCENE := preload("res://scenes/combat/fox_fireball.tscn")
 const EGG_SCENE := preload("res://scenes/enemies/fox_egg.tscn")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 enum State { IDLE, WINDUP, HURT, DEATH }
 
@@ -87,6 +88,7 @@ var _patrol_dir: float = 1.0
 var _chasing: bool = false
 var _turn_timer: float = 0.0
 var _facing: float = 1.0   # 当前朝向，火球朝这个方向水平发射
+var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
 
 func _ready() -> void:
 	hp = max_hp
@@ -155,7 +157,7 @@ func _physics_process(delta: float) -> void:
 				if fx != 0.0:
 					_facing = fx
 					sprite.flip_h = _facing < 0.0
-			if p != null and _chasing and d <= detect_range and _cooldown_left <= 0.0:
+			if p != null and _chasing and d <= detect_range and _cooldown_left <= 0.0 and _can_attack():
 				_enter_windup(p)
 		State.WINDUP:
 			# 攻击动画按 0→1→2→3 帧序顺序播放（蓝色灵光素材自带）；
@@ -365,6 +367,13 @@ func _block_player(p: Node2D) -> void:
 	p.global_position.x = global_position.x + dir * (BODY_HALF_W + pr.size.x * 0.5)
 	if p is CharacterBody2D and signf((p as CharacterBody2D).velocity.x) == -dir:
 		(p as CharacterBody2D).velocity.x = 0.0
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	# 正式 player 没有 group，按节点名查找；测试场景里给 player 加了 "players" group 作为兜底

@@ -1,14 +1,15 @@
 class_name BossHpBar
 extends Control
-## Boss 头顶血条（外框/填充恢复原版贴图样子，纯显示层）：
-##   第一阶段与原版完全一致：原贴图（压暗底轨 + 左对齐红色填充裁切），145×10px 悬在头顶；
-##   血条上方默认保留 BossName 文字，第一关可用 show_name=false 关掉；
+## 屏幕顶部的 Boss 血条（纯显示层，两个 Boss 共用）：
+##   血条固定在画面上方正中（自带 CanvasLayer，不随 Boss 移动/相机缩放），名字写在血条左侧；
+##   第一阶段与原版贴图一致：压暗底轨 + 左对齐红色填充裁切，145×10px；
 ##   二阶段（血量首次 ≤50%，即 0~1000 刻度 ≤500）变化：
-##     血条缩为原来的一半宽（scale.x 0.5）并保持头顶居中，填充颜色渐变为炽橙 #FF6B35；
+##     血条缩为原来的一半宽（scale.x 0.5）并在血条框内保持居中，填充颜色渐变为炽橙 #FF6B35；
 ##     颜色变化用微型 shader 重着色（不引入任何图片素材），一阶段 recolor=0 与原版逐像素一致；
+##     二阶段触发时屏幕上方弹出「二阶段：狂暴」大字弹窗
+##     （boss_phase_announcement.gd，CanvasLayer 20），血条下方不再常驻小标题；
 ##   二阶段不重置满血，但缩半后的血条以"剩余血量"为新满刻度（过半瞬间血条显示是满的）；
 ##   所有 Tween 在 _exit_tree 统一 kill。
-##   界面震荡由 Boss 脚本在进入二阶段时触发。
 
 const BAR_TEX := preload("res://assets/ui/ui_boss_bar_frame.png")
 const BAR_SCALE := 0.12                          # 1207×83 → 约 145×10px（原版尺寸）
@@ -19,11 +20,19 @@ const BAR_HEIGHT := 78   # 裁到 78 行：图最底部整行是白色像素（�
 # 条内容实际显示尺寸（用于二阶段缩放后重新居中）
 const BAR_W := 1207.0 * BAR_SCALE        # ≈144.8px
 const BAR_H := 78.0 * BAR_SCALE          # ≈9.4px
-const NAME_H := 14.0                     # BossName 行高
 const VALUE_MAX := 1000.0                # value 用 0~1000 整数刻度
 const PHASE2_THRESHOLD := 500.0          # 二阶段阈值：血量 ≤50%
 const P2_SHRINK := 0.5                   # 二阶段：缩为原来的一半
 const COL_FILL_P2 := Color("FF6B35")     # 二阶段填充颜色（炽橙）
+const PHASE_ANNOUNCEMENT := preload("res://scenes/ui/boss_phase_announcement.gd")
+
+# 屏幕布局（640×360 逻辑坐标；aspect=expand 时靠锚点自适应）
+const SCREEN_LAYER := 10                 # 血条层：高于 HUD（layer 1/5），低于失败/结算卡片（layer 20）
+const ANNOUNCE_LAYER := 20               # 二阶段弹窗层：高于血条与结算卡片
+const TOP_MARGIN := 6.0                  # 顶部行距屏幕上边
+const ROW_HEIGHT := 20.0                 # 顶部行高（名字与血条在行内垂直居中）
+const NAME_GAP := 6.0                    # 名字与血条之间的间距
+const NAME_FONT_SIZE := 12
 
 # 填充重着色 shader：recolor=0 时逐像素等于原图（一阶段原样）；
 # recolor=1 时按红色通道亮度重着色为 tint 颜色（底轨不走这个材质，外框永远原样）
@@ -39,9 +48,9 @@ void fragment() {
 "
 
 var boss_name_text := "苔林遗迹守卫"
-# 第一关 Boss 不显示名字；第二关沿用默认 true。只控制文字，不改变血条位置与布局。
-@export var show_name: bool = true
 
+var _screen_layer: CanvasLayer = null            # 屏幕层：承载顶部血条行
+var _bar_box: Control = null                     # 血条固定宽度的占位框（二阶段缩半时名字不跟着跳）
 var _holder: Node2D = null                       # 血条容器（二阶段缩放/重新居中作用在它身上）
 var _fill: Sprite2D = null                       # 红色填充层（region 裁切）
 var _fill_mat: ShaderMaterial = null             # 填充重着色材质
@@ -68,23 +77,61 @@ func update_hp(cur_hp: int, max_hp: int) -> void:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = Vector2(BAR_W, NAME_H + BAR_H + 6.0)
-	# BossName（血条上方文字；第一关通过 show_name=false 关掉，布局仍保留行高，血条不跳位）
-	if show_name:
-		_name_label = Label.new()
-		_name_label.text = boss_name_text
-		_name_label.position = Vector2(0, -2)
-		_name_label.size = Vector2(BAR_W, NAME_H)
-		_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_name_label.add_theme_font_size_override("font_size", 10)
-		_name_label.add_theme_color_override("font_color", Color("F5E6D3"))
-		add_child(_name_label)
-	# 血条容器：一阶段与原版完全一致（原贴图、原尺寸、头顶居中）
+	# 屏幕层：血条不挂在 Boss 身上，固定在画面上方正中
+	_screen_layer = CanvasLayer.new()
+	_screen_layer.name = "BossBarLayer"
+	_screen_layer.layer = SCREEN_LAYER
+	add_child(_screen_layer)
+
+	# 顶部行（名字 + 血条）：锚定屏幕顶边、整行水平居中
+	var top := CenterContainer.new()
+	top.name = "TopCenterBar"
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.anchor_left = 0.0
+	top.anchor_right = 1.0
+	top.anchor_top = 0.0
+	top.anchor_bottom = 0.0
+	top.offset_left = 0.0
+	top.offset_right = 0.0
+	top.offset_top = TOP_MARGIN
+	top.offset_bottom = TOP_MARGIN + ROW_HEIGHT
+	_screen_layer.add_child(top)
+
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(NAME_GAP))
+	top.add_child(row)
+
+	# BossName：写在血条左侧（深色描边，浅色天空背景上也清晰）
+	_name_label = Label.new()
+	_name_label.name = "BossName"
+	_name_label.text = boss_name_text
+	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name_label.add_theme_font_size_override("font_size", NAME_FONT_SIZE)
+	_name_label.add_theme_color_override("font_color", Color("F5E6D3"))
+	_name_label.add_theme_color_override("font_outline_color", Color("2A1810"))
+	_name_label.add_theme_constant_override("outline_size", 4)
+	_name_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
+	_name_label.add_theme_constant_override("shadow_offset_x", 1)
+	_name_label.add_theme_constant_override("shadow_offset_y", 1)
+	row.add_child(_name_label)
+
+	# 血条固定占位框：保持原版 145×10 尺寸，二阶段缩半时整行不抖动
+	_bar_box = Control.new()
+	_bar_box.name = "BarBox"
+	_bar_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_box.custom_minimum_size = Vector2(BAR_W, BAR_H)
+	_bar_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_bar_box)
+
+	# 血条容器：一阶段与原版完全一致（原贴图、原尺寸）
 	_holder = Node2D.new()
 	_holder.name = "HPBarSprite"
-	_holder.position = Vector2(0, NAME_H)
+	_holder.position = Vector2.ZERO
 	_holder.scale = Vector2(BAR_SCALE, BAR_SCALE)
-	add_child(_holder)
+	_bar_box.add_child(_holder)
 	# 底轨：满血整图压暗（空槽），外框永远原样
 	var track := Sprite2D.new()
 	track.name = "Track"
@@ -122,9 +169,9 @@ func _value1000(cur: int, max_v: int) -> int:
 	return roundi(float(maxi(cur, 0)) / float(maxi(max_v, 1)) * VALUE_MAX)
 
 ## --- 二阶段变化（首次血量 ≤500 触发一次）---
-## 血条缩为原来的一半宽并保持头顶居中；填充颜色渐变炽橙（底轨外框不变）
+## 血条缩为原来的一半宽并在血条框内保持居中；填充颜色渐变炽橙（底轨外框不变）；屏幕上方弹出大字弹窗
 func _enter_phase2() -> void:
-	# 缩放 + 重新居中：宽度减半后把容器 x 平移回来，让血条仍然对准头顶中心
+	# 缩放 + 重新居中：宽度减半后把容器 x 平移回来，让血条仍对准名字与血条的整行中心
 	var tw := _new_tween().set_parallel(true)
 	tw.tween_property(_holder, "scale:x", BAR_SCALE * P2_SHRINK, 0.4)
 	tw.tween_property(_holder, "position:x", (BAR_W - BAR_W * P2_SHRINK) * 0.5, 0.4)
@@ -133,6 +180,17 @@ func _enter_phase2() -> void:
 	# （如无头环境）时找不到 shader_parameter/* 属性而报错；效果完全一致。
 	tw.tween_method(_set_fill_tint, Color.WHITE, COL_FILL_P2, 0.4)
 	tw.tween_method(_set_fill_recolor, 0.0, 1.0, 0.4)
+	_show_phase_announcement()
+
+## 二阶段触发时在屏幕上方弹出「二阶段：狂暴」大字弹窗（短时显示后自动释放）
+func _show_phase_announcement() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "PhaseAnnouncementLayer"
+	layer.layer = ANNOUNCE_LAYER
+	add_child(layer)
+	var announcement := PHASE_ANNOUNCEMENT.new()
+	layer.add_child(announcement)
+	announcement.tree_exited.connect(layer.queue_free)
 
 func _set_fill_tint(c: Color) -> void:
 	if _fill_mat != null:

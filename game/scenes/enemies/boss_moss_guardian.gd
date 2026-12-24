@@ -58,14 +58,14 @@ func _set_visual(base_scl: float, off_px: float) -> void:
 	sprite.scale = Vector2(s, s)
 	sprite.offset.y = off_px + (FOOT_Y / base_scl) * (1.0 / BOSS_SCALE - 1.0)
 
-enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
+enum State { IDLE, CHASE, STEP, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 		SWEEP, CAST, FEINT, ROAR, HURT, PHASE, DEATH }
 
-@export var max_hp: int = 150            # 两阶段：≤75 转二阶段
-@export var slam_damage: int = 10        # Boss 单次伤害 10
-@export var sweep_damage: int = 10       # 横扫伤害
-@export var spikes_damage: int = 10      # 地刺伤害（每根）
-@export var engage_distance: float = 48.0   # 停步距离：贴到 48px（≈本体半宽，几乎贴脸）才停（砸地 160 / 横扫 130 都罩得住玩家身体）
+@export var max_hp: int = 240
+@export var slam_damage: int = 20
+@export var sweep_damage: int = 18
+@export var spikes_damage: int = 15
+@export var engage_distance: float = 72.0   # 停步距离：贴到 72px 停车（砸地 160 / 横扫 130 都罩得住，留出走位空间）
 @export var melee_distance: float = 160.0   # P1/P2/P3 近战距离带上限
 @export var cast_distance: float = 240.0    # P5/P6 组合技的距离线
 @export var slam_radius: float = 160.0      # 砸地爆炸半径（以 Boss 脚底为圆心，原 130→160 扩大判定）
@@ -73,37 +73,50 @@ enum State { IDLE, CHASE, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var phase2_spikes_count: int = 5    # 二阶段地刺变 5 根
 @export var spikes_spacing: float = 240.0   # 地刺间距
 @export var spike_interval: float = 0.25    # 地刺一根一根冒的间隔（留躲避空间）
-@export var chase_speed: float = 60.0    # CHASE 追击速度（唯一常态移动，二阶段 ×1.15）
+@export var chase_speed: float = 85.0    # CHASE 追击速度（常态移动，二阶段 ×1.2）
 @export var aggro_distance: float = 420.0  # 玩家走进这个距离才算"撞见"Boss，此前一直待机不动
-# 出招节奏
-@export var telegraph_slam_time: float = 0.15   # 砸地前预兆：身体下沉帧（早于裂纹预警出现）
-@export var telegraph_roar_time: float = 0.9    # P8 怒吼：全场预警 + 震屏时长
-@export var windup_duration: float = 1.15  # 砸地起势+高举（裂纹预警全程保持，挥下前走完）
+# 走位步（选招间隙的短促逼近/拉开，避免全程钉死）
+@export var step_speed: float = 120.0     # STEP 走位速度
+@export var step_min_time: float = 0.22   # STEP 最短时长
+@export var step_max_time: float = 0.40   # STEP 最长时长
+@export var step_chance: float = 0.55     # 出招前触发走位步的概率（距离超出近战带时必走）
+# 出招节奏（提速：前摇/起手更短，间隙更紧）
+@export var telegraph_slam_time: float = 0.12   # 砸地前预兆：身体下沉帧（早于裂纹预警出现）
+@export var telegraph_roar_time: float = 0.7    # P8 怒吼：全场预警 + 震屏时长
+@export var windup_duration: float = 0.85  # 砸地起势+高举（裂纹预警全程保持，挥下前走完）
 @export var swing_time: float = 0.12     # 砸地挥下（站定，无前踏）
 @export var impact_time: float = 0.18    # 迸溅停留
-@export var dash_time: float = 0.30      # 前冲砸地：起势前段冲刺时长（唯一允许改 x 的出招位移）
-@export var dash_speed: float = 200.0    # 前冲速度（0.30s ≈ 60px，结束立即锁速）
-@export var sweep_windup: float = 0.27   # 横扫起手时长（补偿无地面预警，命中 0.37s）
-@export var sweep_total: float = 0.77    # 横扫全程
-# REST 分级硬直（基准值，实际取基准±幅度随机；二阶段 -0.2s）——已缩短，出招节奏更快
-@export var rest_sweep: float = 0.8      # 横扫后 0.65~0.95
-@export var rest_slam: float = 0.9       # 砸地/前冲砸地后 0.7~1.1
-@export var rest_combo: float = 1.0      # 组合技收尾 0.8~1.2
-@export var observe_min: float = 0.5     # OBSERVE 观察窗口（站定）
-@export var observe_max: float = 0.7
-@export var observe_forced: float = 0.3  # 冷却全空时的强制观察（重选）
-@export var think_after_hurt: float = 0.2 # 受击硬直结束后回 OBSERVE 的最短间隔
-# Pattern 独立冷却（近身招间隔 1.0s，让 Boss 连招更频繁）
-@export var cd_p1: float = 1.0
-@export var cd_p2: float = 1.0
-@export var cd_p3: float = 3.0
-@export var cd_p4: float = 3.0
-@export var cd_p5: float = 3.0
-@export var cd_p6: float = 2.75
-@export var cd_p7: float = 2.5
-@export var cd_p8: float = 4.0
-@export var combo_lock_time: float = 1.8  # 开局保护：撞见玩家后前 1.8s 不出 P6 地刺组合
-@export var phase2_hp: int = 75
+@export var dash_time: float = 0.34      # 前冲砸地：起势前段冲刺时长（唯一允许改 x 的出招位移）
+@export var dash_speed: float = 260.0    # 前冲速度（0.34s ≈ 88px，结束立即锁速）
+@export var sweep_windup: float = 0.20   # 横扫起手时长（补偿无地面预警）
+@export var sweep_total: float = 0.62    # 横扫全程
+# REST 分级硬直（基准值，实际取基准±幅度随机；二阶段 ×0.75 再 -0.2s）
+@export var rest_sweep: float = 0.45      # 横扫后
+@export var rest_slam: float = 0.55       # 砸地/前冲砸地后
+@export var rest_combo: float = 0.65      # 组合技收尾
+@export var observe_min: float = 0.28     # OBSERVE 观察窗口（站定）
+@export var observe_max: float = 0.44
+@export var observe_forced: float = 0.18  # 冷却全空时的强制观察（重选）
+@export var think_after_hurt: float = 0.12 # 受击硬直结束后回 OBSERVE 的最短间隔
+# 韧性：连续受击满 poise_hits 次才进一次短硬直（出招态完全霸体），防止玩家连点锁死 Boss
+@export var poise_hits: int = 3
+@export var poise_reset_time: float = 0.8  # 距上次受击超过该时长则韧性清零
+@export var hurt_duration: float = 0.14    # 单次受击硬直时长（短，不清招式队列）
+# Pattern 独立冷却（整体下调约 40%，让连招更频繁）
+@export var cd_p1: float = 0.6
+@export var cd_p2: float = 0.6
+@export var cd_p3: float = 1.8
+@export var cd_p4: float = 1.8
+@export var cd_p5: float = 1.8
+@export var cd_p6: float = 1.8
+@export var cd_p7: float = 1.6
+@export var cd_p8: float = 2.8
+@export var combo_lock_time: float = 1.0  # 开局保护：撞见玩家后前 1.0s 不出 P6 地刺组合
+@export var phase2_hp: int = 120
+@export var counter_hit_threshold: int = 3
+@export var counter_range: float = 145.0
+@export var counter_cooldown: float = 4.0
+@export var counter_hit_window: float = 1.2
 
 const PAT_WEIGHTS := {"P1": 25, "P2": 30, "P3": 25, "P4": 30, "P5": 30, "P6": 40, "P7": 15, "P8": 20}
 
@@ -117,6 +130,13 @@ var _facing := 1
 var _face_check_t := 0.0          # 朝向检查计时（每 0.3s 查一次玩家方向）
 var _face_cd := 0.0               # 翻转后的冷却（0.25s 内不再翻转）
 var _last_settle_at := -10.0      # 上次受击结算时刻（0.15s 结算一次）
+var _counter_hits := 0
+var _counter_cd := 0.0
+var _counter_window_left := 0.0
+var _poise_count := 0             # 韧性计数：连续受击满 poise_hits 次才进短硬直
+var _last_hit_at := -10.0         # 上次受击时刻（超 poise_reset_time 无受击则韧性清零）
+var _step_dir := 0.0              # STEP 走位方向
+var _step_total := 0.0            # 本次 STEP 时长
 var _aggro := false               # 是否已经"撞见"玩家（false 时只待机，不追不走）
 var _slam_target := Vector2.ZERO  # 砸地中心 = Boss 自己脚下
 var _sweep_hit_done := false      # 本次横扫是否已生成判定
@@ -166,12 +186,11 @@ const OFFSET_CAST: Array = [2.9, 12.9, 11.9, 8.9, 1.4]
 # 死亡碎裂 7 帧的每帧时长（与 boss_moss_guardian_frames.tres 的 death 动画 speed 对齐）
 const DEATH_FRAME_TIME := 0.14
 
-# --- 头顶血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
-# v2：纯 Control 双 ProgressBar 实现（TrailBar 残影 + FillBar 实血），
-# 不引入任何图片素材；刻度线/50% 亮线/菱形用 _draw()，两阶段与低血表现全部内置。
+# --- 屏幕顶部血条（纯显示层，血量仍由本脚本 hp/max_hp 维护）---
+# 固定在画面上方正中、名字写在血条左侧；两阶段与二阶段弹窗表现全部内置。
 const BOSS_BAR_SCRIPT := preload("res://scenes/enemies/boss_hp_bar.gd")
 
-var _hp_bar = null                               # BossHpBar 实例（血条根 Control）
+var _hp_bar = null                               # BossHpBar 实例（血条根节点）
 
 # --- 出招预警（ground-crack-warn 16 帧地面裂纹动画：砸地单个 + P8 怒吼全场多个）---
 # 原来用 aoe-circle-warn 红色虚线圈，圈正好以 Boss 脚下为圆心、半径 160，
@@ -204,10 +223,9 @@ func _ready() -> void:
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
 	_build_warnings()
-	# 头顶血条 v2（纯 Control：TrailBar/FillBar/刻度线/两阶段表现，见 scenes/enemies/boss_hp_bar.gd）
+	# 屏幕顶部血条（固定在画面上方居中、名字在血条左侧；二阶段缩半变橙并弹出阶段弹窗，见 scenes/enemies/boss_hp_bar.gd）
 	_hp_bar = BOSS_BAR_SCRIPT.new()
-	_hp_bar.show_name = false                    # 第一关 Boss 血条不显示名字（第二关血条仍显示）
-	_hp_bar.position = Vector2(-72.5, -124.0)    # 145 宽居中；BOSS_SCALE=1.5 后头顶升到约 -91，血条底边压在其上方
+	_hp_bar.boss_name_text = "苔林遗迹守卫"
 	add_child(_hp_bar)
 	_hp_bar.update_hp(hp, max_hp)
 	health_changed.connect(_hp_bar.update_hp)
@@ -309,6 +327,23 @@ func _physics_process(delta: float) -> void:
 
 	var p := _nearest_player()
 	_state_timer += delta
+	_counter_cd = maxf(0.0, _counter_cd - delta)
+	_counter_window_left = maxf(0.0, _counter_window_left - delta)
+	if _counter_window_left <= 0.0:
+		_counter_hits = 0
+	if _counter_hits >= counter_hit_threshold and _counter_cd <= 0.0 and p != null \
+			and state in [State.CHASE, State.STEP, State.THINK, State.HURT]:
+		if absf(p.global_position.x - global_position.x) <= counter_range \
+				and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0):
+			_counter_hits = 0
+			_counter_cd = counter_cooldown
+			_pending.clear()
+			_face_cd = 0.0
+			_update_facing(p)
+			_begin_slam(false)
+			print("[苔林遗迹守卫 %s] 贴身反击：预警砸地" % name)
+		else:
+			_counter_hits = 0
 	# 冷却计时：撞见玩家后开始战斗计时（开局前 3s 禁 P6）；CD 走完归零
 	if _aggro:
 		_fight_time += delta
@@ -317,7 +352,7 @@ func _physics_process(delta: float) -> void:
 
 	# 朝向：每 0.3s 检查一次玩家方向，翻转后 0.25s 冷却；出招期间方向锁定
 	_face_cd = maxf(0.0, _face_cd - delta)
-	if state in [State.IDLE, State.CHASE, State.THINK]:
+	if state in [State.IDLE, State.CHASE, State.STEP, State.THINK]:
 		_face_check_t += delta
 		if _face_check_t >= 0.3:
 			_face_check_t = 0.0
@@ -350,6 +385,20 @@ func _physics_process(delta: float) -> void:
 				velocity.x = 0.0 if absf(gap) < 12.0 else clampf(gap, -1.0, 1.0) * _chase_speed_now()
 				if absf(gap) <= engage_distance:
 					velocity.x = 0.0     # 停步，立即锁速
+					_enter_step_or_think()
+		State.STEP:
+			# 走位步：选招间隙短促逼近/拉开，带 walk 动画，避免全程钉死；到时或贴近则进 OBSERVE 出招
+			_play_anim("walk")
+			velocity.x = _step_dir * _step_speed_now()
+			if p == null:
+				velocity.x = 0.0
+				_enter_think(observe_forced if _force_short_think else randf_range(observe_min, observe_max))
+				_force_short_think = false
+			else:
+				var gap_s: float = p.global_position.x - global_position.x
+				var closing := signf(_step_dir) == signf(gap_s)
+				if _state_timer >= _step_total or (closing and absf(gap_s) <= engage_distance * 0.8):
+					velocity.x = 0.0
 					_enter_think(observe_forced if _force_short_think else randf_range(observe_min, observe_max))
 					_force_short_think = false
 		State.THINK:
@@ -460,9 +509,9 @@ func _physics_process(delta: float) -> void:
 				_stop_cam_shake()
 				_enter_recover("combo")
 		State.HURT:
-			# 受击：低头蜷身 0.22s，然后回 THINK（不回待机）
+			# 受击：低头蜷身 hurt_duration 秒，然后回 THINK（不回待机、不清招式队列）
 			velocity.x = 0.0
-			if _state_timer >= 0.22:
+			if _state_timer >= hurt_duration:
 				_enter_think(think_after_hurt)
 		State.PHASE:
 			# 阶段转换 1.5s 无敌（动画 loop=false 播完停在最后一帧）
@@ -473,11 +522,44 @@ func _physics_process(delta: float) -> void:
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
 
 func _chase_speed_now() -> float:
-	return chase_speed * (1.15 if phase == 2 else 1.0)
+	return chase_speed * _speed_mult()
 
-## --- 二阶段 RECOVER 统一减 0.2s（下限 0.15s）---
+func _step_speed_now() -> float:
+	return step_speed * _speed_mult()
+
+func _speed_mult() -> float:
+	return 1.2 if phase == 2 else 1.0
+
+## 二阶段节奏系数：观察/硬直/冷却整体压缩，出招更凶
+func _tempo_mult() -> float:
+	return 0.75 if phase == 2 else 1.0
+
+## 选招间隙：按概率/距离插入一次短促走位步（STEP），再进 OBSERVE 出招。
+## 距离超出近战带必走位（逼近或拉开），近身时按 step_chance 随机小步调整站位。
+func _enter_step_or_think() -> void:
+	var p := _nearest_player()
+	if p == null:
+		_enter_think(randf_range(observe_min, observe_max))
+		return
+	var gap: float = p.global_position.x - global_position.x
+	var dist: float = absf(gap)
+	var far := dist > melee_distance
+	if far or randf() < step_chance:
+		var dir := 1.0 if gap >= 0.0 else -1.0
+		# 远了逼近；近了有小概率短促后撤拉开再打，构成拉扯
+		if not far and randf() < 0.30:
+			dir = -dir
+		_step_dir = dir
+		_step_total = randf_range(step_min_time, step_max_time) * _tempo_mult()
+		state = State.STEP
+		_state_timer = 0.0
+		_play_anim("walk")
+		return
+	_enter_think(randf_range(observe_min, observe_max))
+
+## --- 二阶段 RECOVER 统一再乘 0.75 且减 0.2s（下限 0.12s）---
 func _recover_time(base: float) -> float:
-	return maxf(0.15, base - (0.2 if phase == 2 else 0.0))
+	return maxf(0.12, base * _tempo_mult() - (0.2 if phase == 2 else 0.0))
 
 ## --- Pattern 步骤执行器 ---
 ## pattern = 步骤队列；每步结束由对应状态决定：有下一步就直接接（P3 不留硬直），
@@ -707,7 +789,7 @@ func _enter_chase() -> void:
 func _enter_think(dur: float) -> void:
 	state = State.THINK
 	_state_timer = 0.0
-	_think_total = dur
+	_think_total = dur * _tempo_mult()
 	_play_anim("idle")
 
 func _enter_idle(wait: float) -> void:
@@ -793,16 +875,17 @@ func _decide_next(p: Node2D) -> void:
 	_run_next_step()
 
 func _cd_of(id: String) -> float:
+	var base := 0.0
 	match id:
-		"P1": return cd_p1
-		"P2": return cd_p2
-		"P3": return cd_p3
-		"P4": return cd_p4
-		"P5": return cd_p5
-		"P6": return cd_p6
-		"P7": return cd_p7
-		"P8": return cd_p8
-	return 0.0
+		"P1": base = cd_p1
+		"P2": base = cd_p2
+		"P3": base = cd_p3
+		"P4": base = cd_p4
+		"P5": base = cd_p5
+		"P6": base = cd_p6
+		"P7": base = cd_p7
+		"P8": base = cd_p8
+	return base * _tempo_mult()
 
 func _cd_summary() -> String:
 	var parts: Array[String] = []
@@ -829,17 +912,36 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		if state != State.DEATH:
 			sprite.modulate = Color.WHITE
 	)
-	# HURT 只在 IDLE/CHASE/THINK/RECOVER 生效；打断时丢弃未完成的 pattern 步骤
-	if state in [State.IDLE, State.CHASE, State.THINK, State.RECOVER]:
-		state = State.HURT
-		_state_timer = 0.0
-		_pending.clear()
-		_play_anim("hurt")
+	# 韧性/霸体：出招态（TELEGRAPH/WINDUP/SLAM/SWEEP/CAST/FEINT/ROAR/PHASE）完全霸体，
+	# 其余状态连续受击满 poise_hits 次才进一次短硬直，且不清招式队列——
+	# 玩家无法靠连点把 Boss 锁死在 HURT/THINK 里，Boss 能稳定打完出招循环。
+	if now - _last_hit_at > poise_reset_time:
+		_poise_count = 0
+	_last_hit_at = now
+	var in_attack := state in [State.TELEGRAPH, State.WINDUP, State.SLAM, State.SWEEP,
+			State.CAST, State.FEINT, State.ROAR]
+	if not in_attack and state != State.HURT:
+		_poise_count += 1
+		if _poise_count >= poise_hits:
+			_poise_count = 0
+			state = State.HURT
+			_state_timer = 0.0
+			_play_anim("hurt")
 	if hp <= 0:
 		_die()
 		return
 	if hp <= phase2_hp and phase == 1:
 		_enter_phase2()
+		return
+	# 记录贴身连续受击，等到可行动的空档再反击。
+	var player := _nearest_player()
+	if _aggro and player != null and _counter_cd <= 0.0 \
+			and absf(player.global_position.x - global_position.x) <= counter_range \
+			and EnemySlope.on_same_platform(self, player, FOOT_OFFSET, FLOOR_MASK, 80.0):
+		_counter_hits += 1
+		_counter_window_left = counter_hit_window
+	else:
+		_counter_hits = 0
 
 ## --- 二阶段转换 ---
 func _enter_phase2() -> void:
@@ -853,7 +955,7 @@ func _enter_phase2() -> void:
 	phase_changed.emit(2)
 	_clear_bullets()
 	_start_cam_shake(0.6)    # 界面震荡：抖玩家相机，配合血条变色/闪白
-	print("[苔林遗迹守卫 %s] 血量过半，进入二阶段（无敌 1.5s，清弹幕，硬直-0.2s，速度+15%%）" % name)
+	print("[苔林遗迹守卫 %s] 血量过半，进入二阶段（无敌 1.5s，清弹幕，节奏×0.75，速度+20%%）" % name)
 
 ## --- 死亡 ---
 func _die() -> void:
@@ -950,6 +1052,8 @@ func get_behavior_name() -> String:
 			return "待机"
 		State.CHASE:
 			return "追击"
+		State.STEP:
+			return "走位"
 		State.THINK:
 			return "观察"
 		State.TELEGRAPH:

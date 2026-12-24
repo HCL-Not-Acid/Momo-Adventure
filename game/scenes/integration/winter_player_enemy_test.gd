@@ -87,7 +87,7 @@ func _start_test() -> void:
 	player.name = "Player"
 	# 出生在最左地面段 x=0..400，顶面 y=256；玩家脚底 = y+20，故中心 y=236
 	player.position = Vector2(200.0, 236.0)
-	player.collision_mask = 3
+	player.collision_mask = 3 | (1 << 4)
 	player.set("visual_scale_multiplier", 1.15)
 	player.add_to_group("players")
 	player.health_changed.connect(_on_player_health_changed)
