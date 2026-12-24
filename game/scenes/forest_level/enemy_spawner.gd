@@ -19,6 +19,7 @@ const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const MOSS_PET_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const FOX_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
+const BOSS_SCENE := preload("res://scenes/enemies/boss_moss_guardian.tscn")
 
 ## 出生点相对地面的上抬量（落地后靠重力自然落稳）。
 const FOOT_LIFT := {
@@ -27,8 +28,9 @@ const FOOT_LIFT := {
 }
 
 const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
-const SPAWN_GAP := 2.5              # 同房间普通敌人逐个生成的间隔；最多 8 只时 1+7*2.5=18.5 秒内出完
-const SPAWN_START_DELAY := 1.0      # 锁房后第一只地面敌人最晚 1 秒出现（藤蔓先就位）
+const BOSS_FOOT_OFFSET := 48.0
+const SPAWN_GAP := 0.5              # 后段小房间快速逐个生成；最多 8 只时 0.5+7*0.5=4 秒内出完
+const SPAWN_START_DELAY := 0.5      # 锁房后第一只地面敌人最晚 0.5 秒出现（藤蔓先就位）
 const SPAWN_SPACING := 26.0         # 同侧普通敌人生成点的理想间距（优先集中在靠画面边缘一侧，减少画外等待）
 const SPAWN_EDGE_CLEAR := 28.0      # 地面敌人生成中心距画面边缘的最小距离（约半个身位，保证初始整个人在画外）
 const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大允许高差，防止落到别的层
@@ -49,21 +51,11 @@ const BOAR_THREE_CHANCE := 0.40  # 3 只（其余 15% 为 4 只）
 const PROLOGUE_MOSS_X := 500.0
 const PROLOGUE_MOSS_GROUND_Y := 328.0
 
-## 高台平台段 [x0, x1, 顶面y]：JumpFloor/Ground 高块，按概率放藤蔓投手（固定炮台），放平台右侧 x1-18。
-const HIGH_SEGMENTS := [
-	[772, 890, 256], [996, 1178, 96], [1732, 1914, 224],
-	[1988, 2122, 160], [3076, 3290, 128], [3396, 3562, 32],
-	[3588, 3738, 160], [4100, 4218, 128], [4228, 4394, 0],
-	[5028, 5146, 144], [5156, 5338, 48], [5748, 5914, 0],
-	[5924, 6042, 96], [6212, 6426, 160], [7796, 7930, 96],
-	[7972, 8130, 150], [8146, 8370, 54],
-]
-
 ## 战斗房间模板（提供中心点以外的字段）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
 ##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
 ##   y=[cam_y-320.0, cam_y+160.0]。
 ## 实际生效的房间表 _rooms 在 _ready() 中按 Enemy/Room 的 Marker2D 点位构建：
-##   房间数 = 点位数（当前共 8 间），按点位世界 x 从左到右排列，每间 cam_x/cam_y 取对应点位坐标，
+##   房间数 = 点位数（当前共 7 间），按点位世界 x 从左到右排列，每间 cam_x/cam_y 取对应点位坐标，
 ##   trigger_x 按模板相对中心的固定偏移跟随，其余字段（highs / ground_enemies / spawn 带 / 标记）
 ##   沿用模板（超出模板数的房间复用最后一间模板）。因此挪动 Enemy/Room 点位即可改变房间中心。
 ## 约束：
@@ -104,7 +96,7 @@ const ROOM_TEMPLATES := [
 		# 高空平台 H7/H8 + G7 与台阶平台；左侧画外 G6 经斜坡下到 G7，
 		# 右侧画外台阶平台（顶面 y=54）向左走入画面（玩家可沿台阶平台上去接战）。
 		"name": "R04_sky_terraces",
-		"cam_x": 4896.0, "cam_y": 224.0, "trigger_x": 4000.0,
+		"cam_x": 4416.0, "cam_y": 224.0, "trigger_x": 4000.0,
 		"highs": [7, 8], "ground_enemies": 6, "boar_allowed": true,
 		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4776.0, 4800.0, 54.0],
 	},
@@ -118,7 +110,7 @@ const ROOM_TEMPLATES := [
 	{
 		# 高冠三连 H11/H12/H13 + G11/G12；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G12 向左走入。
 		"name": "R06_high_canopy",
-		"cam_x": 6912.0, "cam_y": 304.0, "trigger_x": 6100.0,
+		"cam_x": 6912.0, "cam_y": 320.0, "trigger_x": 6100.0,
 		"highs": [11, 12, 13], "ground_enemies": 8, "boar_allowed": true,
 		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6564.0, 6636.0, 392.0],
 	},
@@ -126,13 +118,6 @@ const ROOM_TEMPLATES := [
 		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 向左走入。
 		"name": "R07_last_gate",
 		"cam_x": 8208.0, "cam_y": 192.0, "trigger_x": 7705.0,
-		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
-		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
-	},
-	{
-		# 末段房间：对应当前 Enemy/Room/G07，沿用终段敌人配置。
-		"name": "R08_final_gate",
-		"cam_x": 9472.0, "cam_y": 64.0, "trigger_x": 9127.0,
 		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
 		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
 	},
@@ -154,6 +139,7 @@ var _active_room := -1
 var _serial := 0
 var _rng := RandomNumberGenerator.new()
 var _prologue_moss: Node = null
+var _boss: Node2D = null
 
 
 func _ready() -> void:
@@ -257,7 +243,7 @@ func _process(delta: float) -> void:
 
 
 ## 按 Enemy/Room 下的 Marker2D 点位构建运行时房间表 _rooms。
-## 房间数 = 点位数（按名字排序 G01..G09）；每间 cam_x/cam_y 取对应点位坐标，
+## 房间数 = 点位数（当前共 7 间，按世界 x 从左到右排列）；每间 cam_x/cam_y 取对应点位坐标，
 ## trigger_x 沿用模板相对中心的偏移，其余字段沿用模板（超出模板数复用最后一间）。
 ## 若场景暂无 Room 点位，则退回模板本身。
 func _build_rooms() -> void:
@@ -304,8 +290,8 @@ func _init_room_states() -> void:
 	else:
 		_rng.randomize()
 	if enable_debug_print:
-		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，Single 固定藤蔓点位 %d）" % [
-			_rooms.size(), HIGH_SEGMENTS.size(), _single_marker_count()])
+		print("[Spawner] 建立 %d 个战斗房间（Single 固定藤蔓点位 %d）" % [
+			_rooms.size(), _single_marker_count()])
 
 
 ## 调试/测试用：重设随机种子（0 表示恢复随机）。
@@ -622,6 +608,34 @@ func _spawn_ground_at(kind: String, x: float, ground_y: float, live: Array) -> v
 	var node := _spawn_node(kind, Vector2(x, ground_y - float(FOOT_LIFT.get(kind, 24.0))))
 	if node != null:
 		live.append(node)
+
+
+## 在 Enemy/Boss/BossBorn 点位生成第一关最终 Boss。
+## Boss 不再依赖 BossTrigger 或整合场景自行计算出生点。
+func spawn_final_boss() -> Node2D:
+	if is_instance_valid(_boss) and not _boss.is_queued_for_deletion():
+		return _boss
+	var marker := get_node_or_null("Boss/BossBorn") as Node2D
+	if marker == null:
+		push_warning("[Spawner] 找不到 Enemy/Boss/BossBorn，无法生成最终 Boss")
+		return null
+	var spawn_pos := marker.global_position
+	var gy := _spawn_ground_y(spawn_pos.x, spawn_pos.y - 160.0)
+	if not is_nan(gy):
+		spawn_pos.y = gy - BOSS_FOOT_OFFSET
+	_boss = BOSS_SCENE.instantiate() as Node2D
+	if _boss == null:
+		return null
+	_boss.name = "BossMossGuardian"
+	add_child(_boss)
+	_boss.global_position = spawn_pos
+	if drop_target == null:
+		drop_target = _find_drop_target()
+	if _boss.has_signal("drop_requested") and drop_target != null \
+			and is_instance_valid(drop_target):
+		_boss.connect("drop_requested", Callable(drop_target, "spawn"))
+	print("[Boss] 第一关最终 Boss 在 BossBorn 点位生成 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
+	return _boss
 
 
 func _spawn_node(kind: String, spawn_pos: Vector2) -> Node2D:

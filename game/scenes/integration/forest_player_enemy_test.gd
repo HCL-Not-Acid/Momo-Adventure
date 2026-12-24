@@ -9,9 +9,7 @@ const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const LEVEL_SELECT_SCENE := preload("res://scenes/ui/level_select.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const FAILURE_SCREEN_SCENE := preload("res://scenes/ui/failure_screen.tscn")
-const BOSS_MOSS_SCENE := preload("res://scenes/enemies/boss_moss_guardian.tscn")
 const RESULTS_SCREEN_SCENE := preload("res://scenes/forest_level/Results_Screen.tscn")
-const BOSS_FOOT_OFFSET := 48.0        # 第一关 Boss 碰撞体 96 高，脚底 = 节点 y + 48
 
 var player: CharacterBody2D
 var pet_player: MossPlayer2
@@ -62,6 +60,8 @@ var _cam_advance_time := 0.95            # 本次清怪收尾缓动时长（按�
 var _cam_advance_base_y := 0.0           # 清怪收尾对齐后的竖向层次基准（解锁后直接给探索态使用）
 var _cam_vel := Vector2.ZERO        # 探索态 SmoothDamp 速度（x/y 分别用各自的平滑时间）
 var _cam_ground_y := 0.0            # 探索态"地面层次基准"（只在真正跨平台层次时更新）
+var _preserve_camera_player_gap := false # 清怪时玩家领先镜头后，探索态保持这段水平距离
+var _camera_player_gap_x := 0.0          # 清怪瞬间玩家 x - 镜头 x
 
 # --- 清怪闸门：房间锁定时在可视区左右缘立起不可见墙，把双人关在当前房间内 ---
 var _enemy_spawner: Node            # 关卡 Enemy 节点上的房间刷怪器，相机据此取房间表/查清怪
@@ -117,6 +117,8 @@ func _start_test() -> void:
 	var boss_born := forest.get_node_or_null("Enemy/Boss/BossBorn") as Node2D
 	if boss_born != null:
 		_boss_born = boss_born.global_position
+		if boss_trigger == null:
+			_boss_trigger_x = _boss_born.x
 	var player1_marker := forest.get_node_or_null("Player1") as Node2D
 	if player1_marker != null:
 		_player1_spawn = player1_marker.global_position
@@ -245,7 +247,12 @@ func _has_camera_track() -> bool:
 ##   玩家1经过下一房间 Room 点位时直接固定镜头。无有效轨道时退回地形层次缓随双人。
 func _update_camera_explore(delta: float) -> void:
 	if _has_camera_track():
-		var pt := _track_point_at_x(player.global_position.x)
+		var follow_x := player.global_position.x
+		if _preserve_camera_player_gap:
+			# 玩家没走够原有间距时，镜头保持当前位置，避免向左回退。
+			follow_x = maxf(integration_camera.global_position.x,
+				player.global_position.x - _camera_player_gap_x)
+		var pt := _track_point_at_x(follow_x)
 		if not is_nan(pt.x):
 			integration_camera.global_position = pt
 			_cam_vel = Vector2.ZERO
@@ -279,6 +286,9 @@ func _update_camera_explore(delta: float) -> void:
 			target_x = clampf(target_x, edge_lo, edge_hi)
 		else:
 			target_x = (px + partner_pos.x) * 0.5
+	if _preserve_camera_player_gap:
+		# 无轨道回退时同样保留清怪瞬间的玩家/镜头水平间距。
+		target_x = maxf(cam_x, px - _camera_player_gap_x)
 
 	var x_step := _smooth_damp(cam_x, target_x, _cam_vel.x, CAM_X_SMOOTH_TIME, delta)
 	var new_x: float = x_step[0]
@@ -339,6 +349,8 @@ func _try_start_room_transition() -> bool:
 	_cam_room_index = _cam_next_room
 	_cam_room_cam_x = target_cam_x
 	_cam_room_cam_y = target_cam_y
+	_preserve_camera_player_gap = false
+	_camera_player_gap_x = 0.0
 	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
 	_cam_state = CamState.LOCKED
 	_cam_state_timer = 0.0
@@ -352,7 +364,9 @@ func _try_start_room_transition() -> bool:
 ## 战斗态：机位完全固定（不跟随玩家、不做竖向呼吸），清空本房间全部敌人后进入收尾。
 func _update_camera_locked() -> void:
 	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
-	if _is_current_room_clear():
+	if _room_unlock_ready():
+		_camera_player_gap_x = maxf(0.0, player.global_position.x - integration_camera.global_position.x)
+		_preserve_camera_player_gap = _camera_player_gap_x > 0.0
 		_cam_state = CamState.CLEARED_PAUSE
 		_cam_state_timer = 0.0
 		_cam_vel = Vector2.ZERO
@@ -386,33 +400,15 @@ func _update_boss_encounter() -> void:
 func _spawn_boss() -> void:
 	if _boss_spawned or not is_instance_valid(player):
 		return
+	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner) \
+			or not _enemy_spawner.has_method("spawn_final_boss"):
+		return
+	boss = _enemy_spawner.call("spawn_final_boss") as CharacterBody2D
+	if boss == null:
+		return
 	_boss_spawned = true
-	var spawn_pos := _boss_born
-	var gy := _probe_ground_y(spawn_pos.x, spawn_pos.y - 160.0)
-	if not is_nan(gy):
-		spawn_pos.y = gy - BOSS_FOOT_OFFSET
-	boss = BOSS_MOSS_SCENE.instantiate() as CharacterBody2D
-	boss.name = "BossMossGuardian"
-	if boss.has_signal("drop_requested") and drop_spawner != null:
-		boss.connect("drop_requested", Callable(drop_spawner, "spawn"))
 	if boss.has_signal("boss_defeated"):
 		boss.connect("boss_defeated", Callable(self, "_on_boss_defeated"))
-	add_child(boss)
-	boss.global_position = spawn_pos
-	print("[Boss] 第一关 Boss 苔林遗迹守卫在场景最后出场 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
-
-
-## 向下探测地形顶面 y（只打地形层 2）。
-func _probe_ground_y(x: float, from_y: float) -> float:
-	var space := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(Vector2(x, from_y), Vector2(x, 900.0), 2)
-	query.collide_with_areas = false
-	if is_instance_valid(player) and player is CollisionObject2D:
-		query.exclude = [(player as CollisionObject2D).get_rid()]
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return NAN
-	return float((hit["position"] as Vector2).y)
 
 
 func _on_boss_defeated() -> void:
@@ -446,9 +442,19 @@ func _is_current_room_clear() -> bool:
 	return bool(_enemy_spawner.call("is_room_clear", _cam_room_index))
 
 
+## 只有当前房间敌人清空且玩家已经追到镜头中心，才允许解除锁定。
+func _room_unlock_ready() -> bool:
+	return _is_current_room_clear() and is_instance_valid(player) \
+		and player.global_position.x >= integration_camera.global_position.x
+
+
 ## 清怪后停顿：机位保持固定，闸门仍立着。
 func _update_camera_cleared_pause(delta: float) -> void:
 	integration_camera.global_position = Vector2(_cam_room_cam_x, _cam_room_cam_y)
+	if not _room_unlock_ready():
+		_cam_state = CamState.LOCKED
+		_cam_state_timer = 0.0
+		return
 	_cam_state_timer += delta
 	if _cam_state_timer < CAM_CLEAR_PAUSE_TIME:
 		return
@@ -468,8 +474,11 @@ func _begin_cleared_advance() -> void:
 	var target_x := cam_x + CAM_CLEAR_ADVANCE_DISTANCE
 	_cam_advance_base_y = cam_y
 	if _has_camera_track():
-		# 轨道态：清怪收尾落点 = 玩家当前 x 处的轨迹点，解锁回探索态时镜头中心无缝接上轨迹。
-		var dest := _track_point_at_x(player.global_position.x) if is_instance_valid(player) else Vector2(NAN, NAN)
+		# 轨道态：若玩家清怪时领先，收尾目标也保留原有玩家/镜头间距，避免先追到玩家再回退。
+		var follow_x := player.global_position.x if is_instance_valid(player) else cam_x
+		if _preserve_camera_player_gap and is_instance_valid(player):
+			follow_x = maxf(cam_x, player.global_position.x - _camera_player_gap_x)
+		var dest := _track_point_at_x(follow_x)
 		if is_nan(dest.x):
 			dest = _track_point_at_x(cam_x)
 		_cam_advance_base_y = dest.y
@@ -501,6 +510,8 @@ func _begin_cleared_advance() -> void:
 				_cam_advance_base_y = py - signf(dy) * CAM_Y_DEADZONE
 		elif py > cam_y + CAM_Y_DEADZONE:
 			_cam_advance_base_y = py - CAM_Y_DEADZONE
+		if _preserve_camera_player_gap:
+			target_x = maxf(cam_x, px - _camera_player_gap_x)
 	var target_y := maxf(_cam_advance_base_y, cam_y_ceiling)
 	# 竖向落点与"解锁后探索态稳态"保持一致：伙伴在另一高度层时，探索态的竖向夹紧同样作用在收尾落点上，
 	# 避免收尾先抬到玩家所在层、解锁瞬间又被伙伴拉回（先上后下）。只保留一次平缓的微调。
@@ -529,24 +540,29 @@ func _update_camera_cleared_advance(delta: float) -> void:
 	if t < 1.0:
 		return
 	integration_camera.global_position = _cam_advance_to
-	_cam_next_room += 1
-	_cam_room_index = -1
-	_apply_room_gates(0.0, 0.0, false)
-	if is_instance_valid(player) and player.global_position.x < integration_camera.global_position.x:
-		# 解锁后镜头先保持在当前位置，等玩家向右追平镜头中心再恢复跟随。
+	_apply_room_gates(integration_camera.global_position.x, integration_camera.global_position.y, true)
+	if not _room_unlock_ready():
+		# 收尾移动后仍需同时满足清怪和玩家追平镜头，期间继续保持锁定。
 		_cam_state = CamState.CLEARED_WAIT_PLAYER
 		_cam_state_timer = 0.0
 		return
-	_cam_state = CamState.EXPLORE
-	_cam_state_timer = 0.0
-	_reset_explore_follow_baseline(true)
+	_finish_room_unlock()
 
 
 ## 清怪解锁后，如果玩家还在镜头左侧，保持镜头不动，等待玩家追到镜头中心。
 func _update_camera_cleared_wait_player() -> void:
 	integration_camera.global_position = _cam_advance_to
-	if not is_instance_valid(player) or player.global_position.x < integration_camera.global_position.x:
+	_apply_room_gates(integration_camera.global_position.x, integration_camera.global_position.y, true)
+	if not _room_unlock_ready():
 		return
+	_finish_room_unlock()
+
+
+## 两个解锁条件都满足后，才撤掉闸门并进入探索态。
+func _finish_room_unlock() -> void:
+	_cam_next_room += 1
+	_cam_room_index = -1
+	_apply_room_gates(0.0, 0.0, false)
 	_cam_state = CamState.EXPLORE
 	_cam_state_timer = 0.0
 	_reset_explore_follow_baseline(true)
@@ -814,6 +830,8 @@ func _restart_test() -> void:
 	_cam_advance_base_y = 0.0
 	_cam_vel = Vector2.ZERO
 	_cam_ground_y = 0.0
+	_preserve_camera_player_gap = false
+	_camera_player_gap_x = 0.0
 	boss = null
 	_boss_spawned = false
 	_boss_defeated = false
