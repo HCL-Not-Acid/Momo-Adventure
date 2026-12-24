@@ -64,17 +64,39 @@ func _push_overlaps() -> void:
 		var target := body.global_position
 		target.x += dir * push_distance
 		# 地形阻挡检查：射线确认落点不在墙里；不处理则保持原位
+		var probe := _push_probe(body)
 		var space := get_world_2d().direct_space_state
 		var q := PhysicsShapeQueryParameters2D.new()
 		var rect := RectangleShape2D.new()
-		# 检测框上移收窄：原 18×40 以玩家中心为原点时底边正好贴地，平坦地面也会被误判为墙而拦住推退。
-		# 缩到 18×32 并上移 6px，底边距脚底仍有余量；只挡真正的墙体。
-		rect.size = Vector2(18, 32)
+		# 探测框按目标自身碰撞盒推算：底边离脚底留 10px、宽度收窄 2px，只挡真正的墙体。
+		# 玩家1原点在身体中心、火狐（玩家2）原点在脚底，不能统一用“上移 6px”的固定偏移，
+		# 否则火狐在平地上也会被地面挡住而推不开。
+		rect.size = probe[1]
 		q.shape = rect
-		q.transform = Transform2D(0.0, target + Vector2(0.0, -6.0))
+		q.transform = Transform2D(0.0, target + probe[0])
 		q.collision_mask = 2
 		q.collide_with_areas = false
 		q.exclude = [body.get_rid()]
 		if space.intersect_shape(q, 1).is_empty():
 			body.global_position = target
 		print("[落叶旋风] 推开玩家 %.0fpx（无伤害、无定身）" % push_distance)
+
+## 返回 [探测框相对目标原点的中心偏移, 探测框尺寸]：取目标本体的矩形碰撞盒（排除攻击 Area），
+## 底边离脚底留 10px 余量、顶部略高于头顶，避免把脚下地面误判成墙。
+func _push_probe(body: Node2D) -> Array:
+	for c in body.find_children("*", "CollisionShape2D", true, false):
+		var bcs := c as CollisionShape2D
+		if bcs == null or bcs.disabled or not bcs.shape is RectangleShape2D:
+			continue
+		if bcs.get_parent() is Area2D:
+			continue
+		var bs := (bcs.shape as RectangleShape2D).size
+		if bs.x <= 0.0 or bs.y <= 0.0:
+			continue
+		var bottom_rel := bcs.position.y + bs.y * 0.5
+		var top_rel := bcs.position.y - bs.y * 0.5
+		var probe_bottom := bottom_rel - 10.0
+		var probe_top := minf(top_rel - 2.0, probe_bottom - 6.0)
+		var probe_size := Vector2(maxf(bs.x - 2.0, 8.0), probe_bottom - probe_top)
+		return [Vector2(bcs.position.x, (probe_bottom + probe_top) * 0.5), probe_size]
+	return [Vector2(0.0, -6.0), Vector2(18.0, 32.0)]

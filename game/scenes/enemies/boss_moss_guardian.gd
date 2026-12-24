@@ -17,7 +17,7 @@ extends CharacterBody2D
 ##   P7 假动作→横扫   任意    权重 15  CD 5（后拉蓄力不接招 → OBSERVE 后立刻横扫）
 ##   P8 怒吼→全场地刺 二阶段   权重 20  CD 4（0.9s 全场预警 + 震屏，不可瞬发）
 ##   冷却全部未好 → 进 CHASE 继续走位，下一轮 OBSERVE 强制 0.3s 后重选。
-## 数值：停步距离 96 / chase 60 / 砸地半径 160 / 横扫判定 140×100、前伸 130。
+## 数值：停步距离 96 / chase 60 / 砸地半径 160 / 横扫判定 150×100、前伸 143（剑光紧贴本体前方）。
 ## 时长：砸地身体下沉 0.15s（早于裂纹预警）→ 裂纹预警显示 1.15s 挥下前全程保持 → 挥下 0.12s；
 ##   横扫起手 0.27s（补偿无地面预警）→ 命中 0.37s → 收势至 0.77s；
 ##   REST 分级：砸地/前冲砸地 1.5~1.9 / 横扫 1.3~1.6 / 组合技 1.6~2.0（二阶段各 -0.2s）。
@@ -177,12 +177,12 @@ const OFFSET_PHASE := 18.0
 # 所以用独立缩放；offset 按每帧"落脚帧最低行"对齐地面（脚底目标 = node.y + 48 + 2px 下压）
 const WALK_SCALE := 0.235
 const OFFSET_WALK: Array = [12.3, 10.3, -5.7, 10.8, 9.3, -1.7]
-# 横扫/施放（boss_stone_golem_attacks2.png）：帧高约 290/340，缩放 0.322/0.29 对齐 95px 体型；
+# 横扫/施放（boss_stone_golem_attacks2.png，新版 1337×1176）：帧高约 187/211，缩放 0.503/0.458 对齐 95px 体型；
 # offset 按每帧主身体底行（脚底）对齐地面（脚底目标 = node.y + 48 + 2px 下压）
-const SWEEP_SCALE := 0.322
-const OFFSET_SWEEP: Array = [8.8, 12.3, 13.3, 10.3, 7.3, 10.8]
-const CAST_SCALE := 0.29
-const OFFSET_CAST: Array = [2.9, 12.9, 11.9, 8.9, 1.4]
+const SWEEP_SCALE := 0.503
+const OFFSET_SWEEP: Array = [5.9, 6.4, 5.9, 5.9, 5.9, 5.9]
+const CAST_SCALE := 0.458
+const OFFSET_CAST: Array = [2.7, 4.7, 4.2, 4.2, 5.2]
 # 死亡碎裂 7 帧的每帧时长（与 boss_moss_guardian_frames.tres 的 death 动画 speed 对齐）
 const DEATH_FRAME_TIME := 0.14
 

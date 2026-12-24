@@ -17,10 +17,13 @@ const LEVEL_SCENES := {
 	2: "res://scenes/integration/winter_player_enemy_test.tscn",
 }
 const SAVE_PATH := "user://progress.cfg"
+## 存档格式版本：只采信当前版本写下的通关记录。
+## 旧格式（无 version 字段，例如早期测试脚本遗留的 unlocked=2）一律视为未通关，第二关保持上锁。
+const SAVE_VERSION := 1
 
 ## 打开存档锁：为 true 时按 user://progress.cfg 的 unlocked 决定雾光菌林是否上锁；
-## 为 false（默认）时两关都开放，方便当前开发/测试阶段直接进关。
-@export var use_progress_lock := false
+## 为 false 时两关都开放（仅供单独调试选关页，正式入口 level_select.tscn 已设为 true）。
+@export var use_progress_lock := true
 
 @onready var ui: Control = $MomoUI
 
@@ -138,12 +141,16 @@ func _load_progress() -> void:
 		return
 	unlocked = 1
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		unlocked = int(cfg.get_value("progress", "unlocked", 1))
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	if int(cfg.get_value("progress", "version", 0)) < SAVE_VERSION:
+		return
+	unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, LEVEL_SCENES.size())
 
 
 func _save_progress() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "version", SAVE_VERSION)
 	cfg.set_value("progress", "unlocked", unlocked)
 	cfg.save(SAVE_PATH)
 

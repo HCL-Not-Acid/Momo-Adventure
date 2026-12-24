@@ -224,13 +224,22 @@ func _advance_anim(delta: float) -> void:
 		_apply_frame()
 
 func _nearest_player() -> Node2D:
-	var players := get_tree().get_nodes_in_group("players")
-	for n in players:
+	# 玩家1与火狐灵宠（玩家2）都在 players 组，谁最近就选谁
+	var best: Node2D = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("players"):
+		if not n is Node2D:
+			continue
+		var d := global_position.distance_squared_to((n as Node2D).global_position)
+		if d < best_d:
+			best_d = d
+			best = n
+	if best != null:
+		return best
+	for n in get_tree().get_nodes_in_group("players"):
 		if n is Node2D and n.name == "Player":
 			return n
-	if players.is_empty():
-		return null
-	return players[0] as Node2D
+	return null
 
 func get_behavior_name() -> String:
 	return "追击吐弹" if state != State.DEATH else "死亡"

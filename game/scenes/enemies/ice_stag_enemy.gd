@@ -86,6 +86,7 @@ const CHASE_KEEP_HEIGHT := 200.0    # 已追击的滞回范围
 const ICE_SCENE := preload("res://scenes/combat/ice_stag_icefloor.tscn")
 const FRAMES := preload("res://scenes/enemies/ice_stag_frames.tres")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 enum State { IDLE, WALK, WINDUP, CHARGE, RECOVER, HURT, DEATH }
 
@@ -102,9 +103,10 @@ var _alive: bool = true
 var _chasing: bool = false
 var _patrol_dir: float = 1.0
 var _facing: float = 1.0
+var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
 var _turn_timer: float = 0.0
 var _charge_start_x: float = 0.0
-var _charge_hit_done: bool = false
+var _charge_hit_bodies: Array[Node] = []
 var _thorn_spawned: int = 0           # 本次冲锋已铺地刺段数（每段 thorn_step，按实际位移推进）
 var _anim: String = ""
 var _anim_frame: int = 0
@@ -269,6 +271,8 @@ func _enter_walk() -> void:
 	print("[霜角鹿 %s] 地面靠近对位（walk）" % name)
 
 func _enter_windup(p: Node2D) -> void:
+	if not _can_attack():
+		return
 	state = State.WINDUP
 	_state_timer = 0.0
 	velocity.x = 0.0
@@ -282,7 +286,7 @@ func _start_charge() -> void:
 	state = State.CHARGE
 	_state_timer = 0.0
 	_charge_start_x = global_position.x
-	_charge_hit_done = false
+	_charge_hit_bodies.clear()
 	_thorn_spawned = 0            # 从起点开始按跑过距离逐段铺
 	_set_charge_hitbox(true)
 	_show_frame("attack", 1)
@@ -361,12 +365,14 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 
 # --- 攻击判定 / 荆棘地刺 ---
 func _on_charge_body_entered(body: Node) -> void:
-	if not _alive or state != State.CHARGE or _charge_hit_done:
+	if not _alive or state != State.CHARGE:
 		return
 	if not body.has_method("receive_enemy_hit") and not body.has_method("take_damage"):
 		return
-	_charge_hit_done = true
-	_set_charge_hitbox(false)
+	# 一次冲锋对同一目标只结算一次；不同目标（玩家1与火狐灵宠）都可被撞中
+	if body in _charge_hit_bodies:
+		return
+	_charge_hit_bodies.append(body)
 	# 兼容伤害入口：刺猬时间免伤+等额反伤由玩家侧结算，self=敌人根节点
 	if body.has_method("receive_enemy_hit"):
 		body.call("receive_enemy_hit", charge_damage, self)
@@ -399,7 +405,13 @@ func _ground_y_at(x: float) -> float:
 func _set_charge_hitbox(on: bool) -> void:
 	charge_box.set_deferred("monitoring", on)
 
-func _check_touch_damage(p: Node2D) -> void:
+func _check_touch_damage(_p: Node2D) -> void:
+	# 贴身接触对判定框内的所有玩家生效（玩家1与火狐灵宠同在 players 组）
+	for n in get_tree().get_nodes_in_group("players"):
+		if n is Node2D:
+			_touch_damage_one(n as Node2D)
+
+func _touch_damage_one(p: Node2D) -> void:
 	if p == null or (not p.has_method("receive_enemy_hit") and not p.has_method("take_damage")):
 		return
 	var mine := Rect2(global_position.x - BODY_HALF_W, _self_foot_y() - BODY_HEIGHT,
@@ -549,6 +561,13 @@ func _advance_anim(delta: float) -> void:
 		else:
 			_anim_frame += 1
 		_apply_frame()
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func get_behavior_name() -> String:
 	match state:

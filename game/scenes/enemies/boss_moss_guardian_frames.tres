@@ -26,23 +26,23 @@ region = Rect2(1182, 281, 310, 175)
 
 [sub_resource type="AtlasTexture" id="cast0"]
 atlas = ExtResource("3_atk2")
-region = Rect2(25, 968, 387, 341)
+region = Rect2(42, 598, 191, 221)
 
 [sub_resource type="AtlasTexture" id="cast1"]
 atlas = ExtResource("3_atk2")
-region = Rect2(462, 991, 369, 331)
+region = Rect2(285, 602, 223, 217)
 
 [sub_resource type="AtlasTexture" id="cast2"]
 atlas = ExtResource("3_atk2")
-region = Rect2(885, 991, 384, 341)
+region = Rect2(544, 598, 241, 224)
 
 [sub_resource type="AtlasTexture" id="cast3"]
 atlas = ExtResource("3_atk2")
-region = Rect2(1319, 996, 407, 329)
+region = Rect2(825, 598, 229, 222)
 
 [sub_resource type="AtlasTexture" id="cast4"]
 atlas = ExtResource("3_atk2")
-region = Rect2(1752, 969, 407, 344)
+region = Rect2(1108, 598, 200, 224)
 
 [sub_resource type="AtlasTexture" id="death0"]
 atlas = ExtResource("1_sheet")
@@ -130,27 +130,27 @@ region = Rect2(1000, 817, 209, 178)
 
 [sub_resource type="AtlasTexture" id="sweep0"]
 atlas = ExtResource("3_atk2")
-region = Rect2(33, 218, 307, 295)
+region = Rect2(33, 129, 162, 197)
 
 [sub_resource type="AtlasTexture" id="sweep1"]
 atlas = ExtResource("3_atk2")
-region = Rect2(365, 226, 318, 288)
+region = Rect2(236, 130, 175, 196)
 
 [sub_resource type="AtlasTexture" id="sweep2"]
 atlas = ExtResource("3_atk2")
-region = Rect2(721, 221, 370, 298)
+region = Rect2(446, 131, 175, 195)
 
 [sub_resource type="AtlasTexture" id="sweep3"]
 atlas = ExtResource("3_atk2")
-region = Rect2(1091, 222, 369, 292)
+region = Rect2(663, 131, 185, 195)
 
 [sub_resource type="AtlasTexture" id="sweep4"]
 atlas = ExtResource("3_atk2")
-region = Rect2(1460, 221, 373, 298)
+region = Rect2(917, 130, 182, 197)
 
 [sub_resource type="AtlasTexture" id="sweep5"]
 atlas = ExtResource("3_atk2")
-region = Rect2(1854, 224, 307, 291)
+region = Rect2(1151, 131, 167, 195)
 
 [sub_resource type="AtlasTexture" id="walk0"]
 atlas = ExtResource("2_walk")

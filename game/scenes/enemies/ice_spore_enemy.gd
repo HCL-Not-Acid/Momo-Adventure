@@ -46,6 +46,7 @@ const GAS_MUZZLE_OFFSET := Vector2(28.0, 5.0)
 
 const FRAMES := preload("res://scenes/enemies/ice_spore_frames.tres")
 const GAS_SCENE := preload("res://scenes/combat/ice_spore_gas.tscn")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 enum State { IDLE, WINDUP, RECOVER, HURT, DEATH }
 
@@ -65,6 +66,7 @@ var _patrol_dir: float = 1.0
 var _chasing: bool = false
 var _turn_timer: float = 0.0
 var _facing: float = 1.0
+var _engaged: bool = false # 是否已进入相机画面（入画后才允许起手攻击）
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 
@@ -151,7 +153,10 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
-	_block_player(p)
+	# 阻挡判定对范围内所有玩家生效（玩家1与火狐灵宠同在 players 组）
+	for target in get_tree().get_nodes_in_group("players"):
+		if target is Node2D:
+			_block_player(target as Node2D)
 
 	if state == State.IDLE:
 		_play("walk" if absf(velocity.x) > 0.1 else "idle")
@@ -191,6 +196,8 @@ func _enter_idle() -> void:
 	_refresh_sprite()
 
 func _enter_windup() -> void:
+	if not _can_attack():
+		return
 	state = State.WINDUP
 	_state_timer = 0.0
 	_show_frame("attack", 0)
@@ -368,6 +375,13 @@ func _block_player(p: Node2D) -> void:
 	p.global_position.x = global_position.x + dir * (BODY_HALF_W + pr.size.x * 0.5)
 	if p is CharacterBody2D and signf((p as CharacterBody2D).velocity.x) == -dir:
 		(p as CharacterBody2D).velocity.x = 0.0
+
+## 入画门控：从屏外走入的敌人首次进入相机视野后才允许起手攻击，入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func get_behavior_name() -> String:
 	return "追击" if _chasing else "巡逻"
