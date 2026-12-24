@@ -86,7 +86,7 @@ func _on_fox_frame_changed() -> void:
 		return
 	_attack_hit_pending = false
 	if has_volley():
-		fire_pet_bolts(_attack_facing, FIREBALL_MUZZLE, false, [-0.13, 0.0, 0.13])
+		fire_pet_bolts(_attack_facing, FIREBALL_MUZZLE, false, [0.0, 0.0, 0.0])
 	else:
 		fire_pet_bolts(_attack_facing, FIREBALL_MUZZLE, false, [0.0])
 
