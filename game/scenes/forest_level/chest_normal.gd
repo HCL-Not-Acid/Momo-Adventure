@@ -11,7 +11,8 @@ extends Node2D
 ##
 ## 机制：
 ##   1) 玩家进入 Area2D 范围 → 显示【按E打开】提示；
-##   2) 在范围内按下 E（输入动作 interact）→ 顺序播放 4 帧开启动画；
+##   2) 玩家1在范围内按 E（interact）或玩家2按拾取键（p2_pickup：小键盘模式=小键盘4，无小键盘模式=P）
+##      → 顺序播放 4 帧开启动画；
 ##   3) 只能打开一次，开完不再响应交互；
 ##   4) 开完动画后按全局固定奖池发放奖励：3~5 个彩虹瓶、8 个血瓶、12 个经验瓶
 ##      随机分配给 new_forest 的 8 个宝箱；每箱 2~4 个且至少含 1 血瓶 + 1 经验瓶，
@@ -37,7 +38,8 @@ const FRAME_GLOW := 3
 @onready var _sprite: Sprite2D = $Sprite2D
 
 var _is_opened := false
-var _player_in_range := false
+var _player1_in_range := false
+var _player2_in_range := false
 var _hint: Label
 ## 全局随机只初始化一次，保证每次进关卡的 -4~-1px 间距都不同
 static var _rng_ready := false
@@ -63,9 +65,13 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_opened or not _player_in_range:
+	if _is_opened:
 		return
-	if event.is_action_pressed("interact"):
+	if _player1_in_range and event.is_action_pressed("interact"):
+		open()
+		return
+	# 玩家2的开箱键跟随 Player2Keys 模式：小键盘模式=小键盘4，无小键盘模式=P
+	if _player2_in_range and event.is_action_pressed("p2_pickup"):
 		open()
 
 
@@ -81,7 +87,10 @@ func open() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("players"):
 		return
-	_player_in_range = true
+	if body.is_in_group("player_two"):
+		_player2_in_range = true
+	else:
+		_player1_in_range = true
 	if not _is_opened:
 		_hint.visible = true
 
@@ -89,8 +98,11 @@ func _on_body_entered(body: Node2D) -> void:
 func _on_body_exited(body: Node2D) -> void:
 	if not body.is_in_group("players"):
 		return
-	_player_in_range = false
-	_hint.visible = false
+	if body.is_in_group("player_two"):
+		_player2_in_range = false
+	else:
+		_player1_in_range = false
+	_hint.visible = not _is_opened and (_player1_in_range or _player2_in_range)
 
 
 ## 播放开启动画：顺序播放 4 帧（关闭 → 准备打开 → 打开 → 打开发光）

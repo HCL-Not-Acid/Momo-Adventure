@@ -1,14 +1,16 @@
 extends Node2D
 ## 第一关稳定刷怪器：按"战斗房间表"刷怪，配合整合场景的固定机位相机状态机。
-## 每个房间在 ROOMS 中写明固定机位（cam_x / cam_y）、玩家触发横坐标（trigger_x）、
-## 本房间负责的高台段（highs，按概率放藤蔓投手）、普通敌人数量（ground_enemies），
+## 每个房间在 ROOM_TEMPLATES 中写明模板字段；运行时按 Enemy/Room 的 Marker2D 点位
+## 构建实际房间表 _rooms，中心（cam_x / cam_y）取点位坐标、trigger_x 按模板相对偏移跟随，
+## 本房间负责的高台段（highs，仅作地形记录）、普通敌人数量（ground_enemies），
 ## 以及左右两侧镜头外刷怪带（spawn_left / spawn_right，可为空表示该侧没有可用实地）。
+## 藤蔓投手不再按高台随机挑选，也不随进房激活：改为游戏开始时就在 Enemy/Single 的每个
+## Marker2D 点位固定放一只（不随机、不移动、一直待在原地），并归属对应房间的 live 参与清怪判定。
 ## 相机锁定进房后调用 activate_room()：
-##   - 高台藤蔓投手按概率挑选高台（不会每个高台都有），且房间机位保证它们完整在画面内；
 ##   - 普通敌人按概率分到左右两侧（左侧概率更高），在镜头视野边缘之外逐个生成，再自己走进画面；
 ##   - 同一房间史莱姆左右两侧各 1~2 只（两侧都会出现），总数最多 SLIME_MAX_COUNT(4) 只；
 ##   - 野猪只在后段房间出现（前三个房间没有），单房一般 2~3 只、最多 BOAR_MAX_COUNT(4) 只；
-##   - 开局固定生成 1 只苔藓团子（prologue，此时没有其他敌人），玩家孵化出玩家二后才开始房间刷怪；
+##   - 开局固定生成 1 只苔藓团子（prologue，位于开局画面内），玩家孵化出玩家二后才开始房间刷怪；
 ##   - 未进入画面（未入画）的敌人不会发起攻击，见 enemy_engagement.gd。
 
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
@@ -33,8 +35,7 @@ const SPAWN_MAX_HEIGHT_DIFF := 100.0 # 落点与刷怪带参考地面的最大�
 
 ## 左右两侧都有可用刷怪带时，每只普通敌人刷在左侧的概率（左侧略高）。
 const LEFT_SPAWN_CHANCE := 0.65
-## 每个高台生成藤蔓投手的概率；同一房间有多个高台时至少空出一个（不会每个高台都有）。
-const VINE_SPAWN_CHANCE := 0.5
+## 藤蔓投手改由 Enemy/Single 的固定点位生成，不再按高台随机概率出现。
 ## 史莱姆按左右两侧分别配置：每个可用侧只出 1~2 只（两侧都会出现），
 ## SLIME_TWO_CHANCE 为每侧出 2 只的概率；同一房间史莱姆总数上限 SLIME_MAX_COUNT(4) 只。
 const SLIME_MAX_COUNT := 4
@@ -58,11 +59,15 @@ const HIGH_SEGMENTS := [
 	[7972, 8130, 150], [8146, 8370, 54],
 ]
 
-## 战斗房间表（共 7 间，按玩家前进顺序）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
+## 战斗房间模板（提供中心点以外的字段）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
 ##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
 ##   y=[cam_y-320.0, cam_y+160.0]。
+## 实际生效的房间表 _rooms 在 _ready() 中按 Enemy/Room 的 Marker2D 点位构建：
+##   房间数 = 点位数（当前 G01..G09 共 9 间），每间 cam_x/cam_y 取对应点位坐标，
+##   trigger_x 按模板相对中心的固定偏移跟随，其余字段（highs / ground_enemies / spawn 带 / 标记）
+##   沿用模板（超出模板数的房间复用最后一间模板）。因此挪动 Enemy/Room 点位即可改变房间中心。
 ## 约束：
-##   1) 房间内所有高台（含按概率可能有藤蔓的）中心距画面左右边缘 ≥ 40px，且在竖向视野内完整露出；
+##   1) 房间内所有高台中心距画面左右边缘 ≥ 40px，且在竖向视野内完整露出；
 ##   2) spawn_left / spawn_right 是该房间画面外可走进画面的实地刷怪带 [x_min, x_max, 参考地面y]，
 ##      为空表示该侧没有可用的画外实地；都可用时按 LEFT_SPAWN_CHANCE 优先左侧；
 ##   3) trigger_x：玩家1越过此横坐标、且两人都进入房间安全区时，相机开始进房滑行；
@@ -72,7 +77,7 @@ const HIGH_SEGMENTS := [
 ##   G8[4832..5010,264] G9[5360..5436,264] G10[5560..5650,200] G11[6064..6192,328]
 ##   G12[6512..6640,392] G13[6720..7184,360] G14[7248..7392,392] G15[7504..7548,328]
 ##   G16[7664..7776,264] G17[8384..8608,264] 台阶平台[4656..4816,54]。
-const ROOMS := [
+const ROOM_TEMPLATES := [
 	{
 		# 开局草地 + H0/H1 双高台；左侧画外 G0 向右走入，右侧画外 G2 向左经斜坡走进画面。
 		# 第一间房只出史莱姆（ground_enemies 为史莱姆上限，实际 2~4 只按左右各 1~2 配）。
@@ -129,9 +134,14 @@ const ROOMS := [
 @export var enable_debug_print := true
 @export var enemy_speed_scale := 1.5   # 实例上提高移速，让"从远处走来"不至于太慢
 @export var rng_seed := 0              # 调试/测试用：非 0 时固定随机种子；0 表示每次随机
+## 镜头高度轨道（Path2D，位于 new_forest 根下，场景里自己画曲线）：
+## 探索态相机 y 由该曲线按世界 x 采样决定，房间战斗态仍锁固定机位。留空则退回原地形层次跟随。
+@export var camera_track_path: NodePath = NodePath("../CameraTrack")
 
 var player: Node2D
 var drop_target: Node = null
+var _camera_track: Path2D = null        # 关卡内的镜头高度轨道（new_forest/CameraTrack）
+var _rooms: Array[Dictionary] = []       # 运行时房间表：按 Enemy/Room 点位构建
 var _room_states: Array[Dictionary] = []
 var _active_room := -1
 var _serial := 0
@@ -140,15 +150,79 @@ var _prologue_moss: Node = null
 
 
 func _ready() -> void:
+	_camera_track = get_node_or_null(camera_track_path) as Path2D
 	await get_tree().physics_frame
 	player = get_tree().get_first_node_in_group("players") as Node2D
 	if drop_target == null:
 		drop_target = _find_drop_target()
+	_build_rooms()
 	_init_room_states()
+	_spawn_all_single_vines()
 	_spawn_prologue_moss()
 
 
-## 开局固定生成 1 只苔藓团子（此时场上没有其他敌人）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
+## 关卡内是否配置了有效的镜头高度轨道（至少两个烘焙点）。
+func has_camera_track() -> bool:
+	return _camera_track != null and _camera_track.curve != null \
+		and _camera_track.curve.get_baked_points().size() >= 2
+
+
+## 在镜头高度轨道（new_forest/CameraTrack）上按给定世界 x 采样世界 y；
+## 曲线按 x 单调前进，超出端点则钳到端点 y。无有效轨道返回 NAN。
+func track_y_at_x(x: float) -> float:
+	if not has_camera_track():
+		return NAN
+	var pts := _camera_track.curve.get_baked_points()
+	var xf := _camera_track.global_transform
+	var first: Vector2 = xf * pts[0]
+	var last: Vector2 = xf * pts[pts.size() - 1]
+	if x <= first.x:
+		return first.y
+	if x >= last.x:
+		return last.y
+	for i in range(pts.size() - 1):
+		var a: Vector2 = xf * pts[i]
+		var b: Vector2 = xf * pts[i + 1]
+		if (x >= a.x and x <= b.x) or (x >= b.x and x <= a.x):
+			var span := b.x - a.x
+			if is_zero_approx(span):
+				return a.y
+			return lerpf(a.y, b.y, clampf((x - a.x) / span, 0.0, 1.0))
+	return NAN
+
+
+## 游戏开始时就在 Enemy/Single 的每个 Marker2D 位置固定放一只藤蔓投手（不随机、不移动、一直待在原地）。
+## 按房间 trigger_x 区间认领归属房间，加入该房间 live 列表参与清怪判定。
+func _spawn_all_single_vines() -> void:
+	var single := get_node_or_null("Single")
+	if single == null:
+		return
+	var count := 0
+	for m in single.get_children():
+		if not (m is Marker2D):
+			continue
+		var marker := m as Marker2D
+		var idx := _room_index_for_x(marker.global_position.x)
+		if idx < 0:
+			continue
+		var live: Array = _room_states[idx]["live"]
+		_spawn_vine_at(marker.global_position.x, marker.global_position.y, live)
+		count += 1
+	if enable_debug_print:
+		print("[Spawner] 开局固定生成 %d 只 Single 藤蔓投手（不随进房激活）" % count)
+
+
+## 返回 x 所属的房间下标：区间 [_rooms[i].trigger_x, _rooms[i+1].trigger_x)，最后一间到无穷；
+## x 小于第一间 trigger_x 时归入第一间（0），避免开局段之前的 Single 点位被丢弃。
+func _room_index_for_x(x: float) -> int:
+	var idx := 0
+	for i in _rooms.size():
+		if x >= float(_rooms[i]["trigger_x"]):
+			idx = i
+	return idx
+
+
+## 开局固定生成 1 只苔藓团子（位于开局画面内）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
 func _spawn_prologue_moss() -> void:
 	if is_instance_valid(_prologue_moss):
 		return
@@ -157,7 +231,7 @@ func _spawn_prologue_moss() -> void:
 		gy = PROLOGUE_MOSS_GROUND_Y
 	_prologue_moss = _spawn_node("moss_pet", Vector2(PROLOGUE_MOSS_X, gy - float(FOOT_LIFT["moss_pet"])))
 	if enable_debug_print and _prologue_moss != null:
-		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)，此时没有其他敌人" % [PROLOGUE_MOSS_X, gy])
+		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)" % [PROLOGUE_MOSS_X, gy])
 
 
 func _process(delta: float) -> void:
@@ -169,9 +243,45 @@ func _process(delta: float) -> void:
 	_update_active_room(delta)
 
 
+## 按 Enemy/Room 下的 Marker2D 点位构建运行时房间表 _rooms。
+## 房间数 = 点位数（按名字排序 G01..G09）；每间 cam_x/cam_y 取对应点位坐标，
+## trigger_x 沿用模板相对中心的偏移，其余字段沿用模板（超出模板数复用最后一间）。
+## 若场景暂无 Room 点位，则退回模板本身。
+func _build_rooms() -> void:
+	_rooms.clear()
+	var room_node := get_node_or_null("Room")
+	var markers: Array[Marker2D] = []
+	if room_node != null:
+		for child in room_node.get_children():
+			if child is Marker2D:
+				markers.append(child as Marker2D)
+	markers.sort_custom(func(a: Marker2D, b: Marker2D) -> bool:
+		return String(a.name) < String(b.name))
+	if markers.is_empty():
+		for tpl in ROOM_TEMPLATES:
+			_rooms.append((tpl as Dictionary).duplicate(true))
+		return
+	for i in markers.size():
+		var tpl: Dictionary = ROOM_TEMPLATES[mini(i, ROOM_TEMPLATES.size() - 1)]
+		var room: Dictionary = tpl.duplicate(true)
+		var center: Vector2 = markers[i].global_position
+		var trigger_offset: float = float(tpl["trigger_x"]) - float(tpl["cam_x"])
+		room["name"] = "R%02d_%s" % [i + 1, String(markers[i].name)]
+		room["cam_x"] = center.x
+		room["cam_y"] = center.y
+		room["trigger_x"] = center.x + trigger_offset
+		_rooms.append(room)
+	if enable_debug_print:
+		print("[Spawner] 按 Enemy/Room 构建 %d 间房，中心点位：" % _rooms.size())
+		for i in _rooms.size():
+			print("[Spawner]   R%02d %s 中心(%.0f, %.0f) trigger_x=%.0f" % [
+				i + 1, str(_rooms[i]["name"]), float(_rooms[i]["cam_x"]),
+				float(_rooms[i]["cam_y"]), float(_rooms[i]["trigger_x"])])
+
+
 func _init_room_states() -> void:
 	_room_states.clear()
-	for i in ROOMS.size():
+	for i in _rooms.size():
 		_room_states.append({
 			"activated": false, "pending": [], "spawn_timer": 0.0, "live": [],
 		})
@@ -181,8 +291,8 @@ func _init_room_states() -> void:
 	else:
 		_rng.randomize()
 	if enable_debug_print:
-		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，藤蔓生成概率 %.0f%%）" % [
-			ROOMS.size(), HIGH_SEGMENTS.size(), VINE_SPAWN_CHANCE * 100.0])
+		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，Single 固定藤蔓点位 %d）" % [
+			_rooms.size(), HIGH_SEGMENTS.size(), _single_marker_count()])
 
 
 ## 调试/测试用：重设随机种子（0 表示恢复随机）。
@@ -196,26 +306,27 @@ func set_seed(value: int) -> void:
 
 ## 房间表接口（相机状态机读取）。
 func get_room_count() -> int:
-	return ROOMS.size()
+	return _rooms.size()
 
 
 func get_room(room_index: int) -> Dictionary:
-	if room_index < 0 or room_index >= ROOMS.size():
+	if room_index < 0 or room_index >= _rooms.size():
 		return {}
-	return ROOMS[room_index]
+	return _rooms[room_index]
 
 
-## 相机到达固定机位（LOCKED）时调用：布置高台藤蔓投手，并排好普通敌人的画外生成列表。
+## 相机到达固定机位（LOCKED）时调用：排好普通敌人的画外生成列表。
+## 固定藤蔓投手已在 _ready() 生成并归属本房间 live，这里不再重复生成。
 ## cam_pos 是锁定后的相机 global_position（此时相机可能还在缓动，不能用当前相机位置算视野）。
 func activate_room(room_index: int, cam_pos: Vector2) -> void:
-	if room_index < 0 or room_index >= ROOMS.size() or room_index >= _room_states.size():
+	if room_index < 0 or room_index >= _rooms.size() or room_index >= _room_states.size():
 		return
 	_active_room = room_index
 	var state: Dictionary = _room_states[room_index]
 	if bool(state["activated"]):
 		return
 	state["activated"] = true
-	var room: Dictionary = ROOMS[room_index]
+	var room: Dictionary = _rooms[room_index]
 	var cam := get_viewport().get_camera_2d()
 	var half_w := 640.0 / 0.75 * 0.5
 	if cam != null:
@@ -223,26 +334,17 @@ func activate_room(room_index: int, cam_pos: Vector2) -> void:
 	var view_center := cam_pos
 	if cam != null:
 		view_center += cam.offset
-	var live: Array = state["live"]
-
-	# 高台藤蔓投手是固定炮台：按概率挑选高台（不是每个高台都有，多高台房间至少空出一个），
-	# 锁定瞬间就位，机位保证其整个人在画面内。
-	var highs: Array = room["highs"]
-	var chosen := _pick_vines(room)
-	for hi_value in chosen:
-		var h = HIGH_SEGMENTS[int(hi_value)]
-		_spawn_vine_at(float(h[1]) - 18.0, float(h[2]), live)
 	# 普通敌人：生成点全部落在镜头视野边缘之外（按左右概率分侧），再自己走进画面。
 	var pending := _build_room_spawn_list(room, view_center, half_w)
 	state["pending"] = pending
 	state["spawn_timer"] = SPAWN_START_DELAY
 	if enable_debug_print:
-		print("[Spawner] 房间 %d（%s）锁定：机位 (%.0f, %.0f)，藤蔓 %d/%d，待入画 %d" % [
+		print("[Spawner] 房间 %d（%s）锁定：机位 (%.0f, %.0f)，待入画 %d" % [
 			room_index + 1, str(room["name"]), cam_pos.x, cam_pos.y,
-			chosen.size(), highs.size(), pending.size()])
+			pending.size()])
 
 
-## 当前房间是否已清空：已激活、待生成列表为空、存活列表里没有活着的敌人（含高台藤蔓投手）。
+## 当前房间是否已清空：已激活、待生成列表为空、存活列表里没有活着的敌人（含固定藤蔓投手）。
 func is_room_clear(room_index: int) -> bool:
 	if room_index < 0 or room_index >= _room_states.size():
 		return false
@@ -273,7 +375,7 @@ func is_wave_active() -> bool:
 	return _active_room >= 0 and not is_room_clear(_active_room)
 
 
-## 当前所有已生成且进入相机视野的存活敌人数（含高台藤蔓投手，测试/调试用）。
+## 当前所有已生成且进入相机视野的存活敌人数（含固定藤蔓投手，测试/调试用）。
 func live_enemies_in_view() -> int:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
@@ -312,17 +414,16 @@ func _update_active_room(delta: float) -> void:
 	state["spawn_timer"] = SPAWN_GAP if not pending.is_empty() else 0.0
 
 
-## 为房间挑选要放藤蔓投手的高台：每个高台独立按 VINE_SPAWN_CHANCE 命中；
-## 两个及以上高台时至少空出一个（全中则随机撤掉一个）。
-func _pick_vines(room: Dictionary) -> Array:
-	var highs: Array = room["highs"]
-	var chosen: Array = []
-	for hi_value in highs:
-		if _rng.randf() < VINE_SPAWN_CHANCE:
-			chosen.append(int(hi_value))
-	if highs.size() >= 2 and chosen.size() == highs.size():
-		chosen.remove_at(_rng.randi_range(0, chosen.size() - 1))
-	return chosen
+## 统计 Enemy/Single 下的固定藤蔓点位数量（仅用于启动日志）。
+func _single_marker_count() -> int:
+	var single := get_node_or_null("Single")
+	if single == null:
+		return 0
+	var n := 0
+	for m in single.get_children():
+		if m is Marker2D:
+			n += 1
+	return n
 
 
 ## 为房间排普通敌人的画外生成点：
