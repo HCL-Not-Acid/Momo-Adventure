@@ -60,8 +60,10 @@ var _anim_frame: int = 0
 var _anim_time: float = 0.0
 var _alive: bool = true
 var _facing: float = 1.0     # 素材默认朝右
+var _engaged: bool = false   # 是否已进入相机画面（入画后才允许起手攻击）
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
+const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
 
 func _ready() -> void:
 	hp = max_hp
@@ -93,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.IDLE:
 			# 玩家/灵宠不在同一平台：固定炮台保持待机，不锁定不投掷
-			if p != null and _cooldown_left <= 0.0 \
+			if p != null and _cooldown_left <= 0.0 and _can_attack() \
 					and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK):
 				var d := global_position.distance_to(p.global_position)
 				if d <= detect_range:
@@ -374,6 +376,13 @@ func get_behavior_name() -> String:
 			return "死亡"
 		_:
 			return "待机"
+
+## 入画门控：高台藤蔓投手就位后需在相机视野内才允许起手；入画后永久解除（见 EnemyEngagement）。
+func _can_attack() -> bool:
+	if not _engaged and EnemyEngagement.is_in_camera_view(self):
+		_engaged = true
+	return _engaged
+
 
 func _nearest_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("players")

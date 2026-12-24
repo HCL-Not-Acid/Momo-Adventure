@@ -92,7 +92,7 @@ func _spawn_player(spawn: Vector2) -> void:
 	player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	player.name = "Player"
 	player.position = spawn
-	player.collision_mask = 3
+	player.collision_mask = 3 | (1 << 4)
 	player.set("visual_scale_multiplier", 1.15)
 	add_child(player)
 	player.death_animation_finished.connect(_on_player_died)

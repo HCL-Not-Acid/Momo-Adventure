@@ -485,7 +485,7 @@ func _on_shield_projectile_blocked() -> void:
 
 func _spawn_giant_stomp() -> void:
 	var wave := GIANT_WAVE_SCENE.instantiate() as Node2D
-	wave.set("terrain_mask", collision_mask)
+	wave.set("terrain_mask", collision_mask & ~(1 << 4))
 	wave.set("source_player", self)
 	get_parent().add_child(wave)
 	wave.global_position = global_position + Vector2(0.0, FEET_OFFSET)
@@ -822,7 +822,10 @@ func _is_attack_blocked(target: Node2D) -> bool:
 	for lift: float in [0.0, 8.0, 15.0]:
 		var query := PhysicsRayQueryParameters2D.create(
 			base_from + Vector2(0.0, -lift), base_to + Vector2(0.0, -lift))
-		query.collision_mask = collision_mask
+		# 只让地形/墙体遮挡攻击：去掉第 8 层（清怪闸门等只用于挡路的隐形墙），
+		# 以及第 5 层（Boss 身体专用层，用于挡住玩家不让穿过）——
+		# 否则玩家贴身挥砍到 Boss 时射线会被 Boss 自身身体挡住而打不到 Boss。
+		query.collision_mask = collision_mask & ~(1 << 7) & ~(1 << 4)
 		query.collide_with_areas = false
 		query.exclude = excl
 		if space.intersect_ray(query).is_empty():
