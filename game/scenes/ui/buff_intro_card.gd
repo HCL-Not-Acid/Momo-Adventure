@@ -28,7 +28,7 @@ const EFFECTS := {
 	},
 	&"pet_volley": {
 		"title": "余火连发",
-		"description": "一招铺开三条路！\n普攻扇形射出三枚弹。\n同一只怪每轮最多\n挨一次直击。",
+		"description": "一招连发三枚弹！\n普攻沿水平线依次射出，\n同一只怪每轮\n最多挨一次直击。",
 		"icon": preload("res://assets/ui/hud_buff_pet_volley.png"),
 		"back_tint": Color(0.55, 0.68, 0.31),
 	},

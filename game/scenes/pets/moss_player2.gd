@@ -32,6 +32,7 @@ const SKILL_RADIUS := 80.0
 const SKILL_COST := 30
 const SKILL_COOLDOWN := 6.0
 const ATTACK_HIT_DELAY := 0.12
+const VOLLEY_SHOT_DELAY := 0.08
 const ATTACK_LOCK_TIME := 0.4
 const SKILL_LOCK_TIME := 0.5
 const HURT_INVULNERABILITY := 0.8
@@ -354,21 +355,32 @@ func has_volley() -> bool:
 	return volley_remaining > 0.0
 
 
-func fire_pet_bolts(shot_facing: int, muzzle: Vector2, moss: bool, spread: Array[float]) -> void:
+func fire_pet_bolts(shot_facing: int, muzzle: Vector2, moss: bool, angles: Array[float]) -> void:
 	var host := get_tree().current_scene
 	if host == null:
 		host = get_parent()
 	# 同轮三枚弹共享直击记录，独立爆发的溅射不占用直击名额。
 	var hits: Dictionary = {}
-	for angle in spread:
-		var bolt := PET_BOLT.instantiate() as Node2D
-		bolt.set("direction", shot_facing)
-		bolt.set("angle", angle)
-		bolt.set("moss_seed", moss)
-		bolt.set("launch_origin", global_position + Vector2(0, muzzle.y))
-		bolt.set("hit_handler", _resolve_pet_bolt.bind(hits))
-		host.add_child(bolt)
-		bolt.global_position = global_position + Vector2(muzzle.x * shot_facing, muzzle.y)
+	for i in range(angles.size()):
+		var delay := float(i) * VOLLEY_SHOT_DELAY
+		if delay <= 0.0:
+			_spawn_pet_bolt(host, shot_facing, muzzle, moss, float(angles[i]), hits)
+		else:
+			var timer := get_tree().create_timer(delay, false) # 暂停时连发也一起暂停
+			timer.timeout.connect(_spawn_pet_bolt.bind(host, shot_facing, muzzle, moss, float(angles[i]), hits))
+
+
+func _spawn_pet_bolt(host: Node, shot_facing: int, muzzle: Vector2, moss: bool, angle: float, hits: Dictionary) -> void:
+	if not is_instance_valid(host) or dead:
+		return
+	var bolt := PET_BOLT.instantiate() as Node2D
+	bolt.set("direction", shot_facing)
+	bolt.set("angle", angle)
+	bolt.set("moss_seed", moss)
+	bolt.set("launch_origin", global_position + Vector2(0, muzzle.y))
+	bolt.set("hit_handler", _resolve_pet_bolt.bind(hits))
+	host.add_child(bolt)
+	bolt.global_position = global_position + Vector2(muzzle.x * shot_facing, muzzle.y)
 
 
 func _resolve_pet_bolt(enemy: Node2D, damage: int, hits: Dictionary) -> void:
