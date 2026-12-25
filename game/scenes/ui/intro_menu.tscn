@@ -3,12 +3,16 @@
 [ext_resource type="Script" uid="uid://dkigmasfbpc3y" path="res://scenes/ui/intro_menu.gd" id="1_intro"]
 [ext_resource type="Texture2D" uid="uid://cb46fwxg4lae1" path="res://assets/sprites/player/buff_card_front.png" id="2_vsb5i"]
 [ext_resource type="Texture2D" uid="uid://xpo7e3hf6eg4" path="res://momo_meadow/full/ui/blank.png" id="4_blank"]
+[ext_resource type="Texture2D" uid="uid://dwj0vvwba72g" path="res://assets/ui/hud_portrait_frame.png" id="portrait_frame"]
+[ext_resource type="Texture2D" uid="uid://c00u3u3nvw4li" path="res://assets/ui/hud_portrait_player_1.png" id="portrait_player"]
+[ext_resource type="Texture2D" uid="uid://iey5l484p7fe" path="res://assets/ui/hud_portrait_player_2.png" id="portrait_unknown"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_5qp73"]
 load_path = "res://.godot/imported/bg_main_menu.png-25b52414f2a2eab13f7c4ec6879cb78b.ctex"
 
 [sub_resource type="SystemFont" id="SystemFont_intro"]
 font_names = PackedStringArray("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC")
+font_weight = 700
 antialiasing = 0
 subpixel_positioning = 0
 
@@ -20,7 +24,7 @@ offset_bottom = 720.0
 scale = Vector2(0.5, 0.5)
 script = ExtResource("1_intro")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=1321707782]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1327707782]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
@@ -38,9 +42,9 @@ expand_mode = 1
 
 [node name="InfoPanel1" type="Control" parent="." unique_id=646863889]
 anchors_preset = 0
-offset_left = 704.0
+offset_left = 700.0
 offset_top = 96.0
-offset_right = 1056.0
+offset_right = 1052.0
 offset_bottom = 574.0
 
 [node name="Background" type="TextureRect" parent="InfoPanel1" unique_id=569070430]
@@ -64,54 +68,64 @@ text = "玩家2 · 伙伴"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="P2KeysLabel" type="Label" parent="InfoPanel1/Background" unique_id=1387302624]
+[node name="Portrait" type="TextureRect" parent="InfoPanel1/Background" unique_id=2032860448]
+self_modulate = Color(0.08, 0.07, 0.09, 1)
+texture_filter = 1
 layout_mode = 0
-offset_left = 28.0
-offset_top = 96.0
-offset_right = 332.0
-offset_bottom = 270.0
-theme_override_colors/font_color = Color(0.36, 0.24, 0.13, 1)
-theme_override_fonts/font = SubResource("SystemFont_intro")
-theme_override_font_sizes/font_size = 18
-text = "← / →　移动
-↑　　　二段跳
-小键盘4　拾取 / 互动
-小键盘5　攻击
-小键盘6　合作技能"
+offset_left = 106.0
+offset_top = 80.0
+offset_right = 250.0
+offset_bottom = 224.0
+mouse_filter = 2
+texture = ExtResource("portrait_unknown")
+expand_mode = 1
 
-[node name="P2SkillLabel" type="Label" parent="InfoPanel1/Background" unique_id=1328075478]
+[node name="Frame" type="TextureRect" parent="InfoPanel1/Background/Portrait" unique_id=1557770087]
+texture_filter = 1
 layout_mode = 0
-offset_left = 30.0
-offset_top = 292.0
-offset_right = 326.0
-offset_bottom = 450.0
-theme_override_colors/font_color = Color(0.47, 0.33, 0.2, 1)
+offset_right = 144.0
+offset_bottom = 144.0
+mouse_filter = 2
+texture = ExtResource("portrait_frame")
+expand_mode = 1
+
+[node name="Mystery" type="Label" parent="InfoPanel1/Background/Portrait" unique_id=240009474]
+layout_mode = 0
+offset_right = 144.0
+offset_bottom = 144.0
+theme_override_colors/font_color = Color(0.85, 0.74, 0.51, 1)
 theme_override_fonts/font = SubResource("SystemFont_intro")
-theme_override_font_sizes/font_size = 14
-text = "苔藓团子
-按住合作键伸藤，主角靠近按 W / S 攀爬
-火狐
-按合作键冲刺，主角踩火尾三次焰斩"
+theme_override_font_sizes/font_size = 40
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P2KeysLabel" type="Label" parent="InfoPanel1/Background" unique_id=395811082]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 232.0
+offset_right = 332.0
+offset_bottom = 454.0
+theme_override_colors/font_color = Color(0.3, 0.19, 0.1, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="InfoPanel2" type="Control" parent="." unique_id=1242372687]
 anchors_preset = 0
-offset_left = 704.0
+offset_left = 225.0
 offset_top = 96.0
-offset_right = 1056.0
+offset_right = 577.0
 offset_bottom = 574.0
 
 [node name="Background" type="TextureRect" parent="InfoPanel2" unique_id=1518470136]
 texture_filter = 1
-layout_mode = 1
-anchors_preset = -1
-anchor_left = -2.0
-anchor_top = -0.201
-anchor_right = -2.0
-anchor_bottom = -0.201
-offset_left = 224.0
-offset_top = 96.078
-offset_right = 580.0
-offset_bottom = 582.078
+layout_mode = 0
+offset_left = -10.0
+offset_top = -2.0
+offset_right = 346.0
+offset_bottom = 484.0
 mouse_filter = 2
 texture = ExtResource("2_vsb5i")
 
@@ -124,33 +138,49 @@ offset_bottom = 78.0
 theme_override_colors/font_color = Color(0.333, 0.204, 0.106, 1)
 theme_override_fonts/font = SubResource("SystemFont_intro")
 theme_override_font_sizes/font_size = 26
-text = "玩家1 · 莫莫"
+text = "玩家1 · Momo"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="P1KeysLabel" type="Label" parent="InfoPanel2/Background" unique_id=267632260]
+[node name="Portrait" type="TextureRect" parent="InfoPanel2/Background" unique_id=1333168206]
+texture_filter = 1
 layout_mode = 0
-offset_left = 28.0
-offset_top = 96.0
+offset_left = 106.0
+offset_top = 80.0
+offset_right = 250.0
+offset_bottom = 224.0
+mouse_filter = 2
+texture = ExtResource("portrait_player")
+expand_mode = 1
+
+[node name="Frame" type="TextureRect" parent="InfoPanel2/Background/Portrait" unique_id=1591720893]
+texture_filter = 1
+layout_mode = 0
+offset_right = 144.0
+offset_bottom = 144.0
+mouse_filter = 2
+texture = ExtResource("portrait_frame")
+expand_mode = 1
+
+[node name="P1KeysLabel" type="Label" parent="InfoPanel2/Background" unique_id=1040814476]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 230.0
 offset_right = 332.0
-offset_bottom = 450.0
-theme_override_colors/font_color = Color(0.36, 0.24, 0.13, 1)
+offset_bottom = 454.0
+theme_override_colors/font_color = Color(0.3, 0.19, 0.1, 1)
 theme_override_fonts/font = SubResource("SystemFont_intro")
-theme_override_font_sizes/font_size = 18
-text = "A / D　移动
-空格　　跳跃
-W / S　攀爬
-J　　　挥刀
-K　　　疾冲
-E　　　拾取 / 互动
-1　　　旋风斩"
+theme_override_font_sizes/font_size = 22
+text = "A / D　移动\nSpace　跳跃 / 二段跳\nW / S　攀爬\nJ　挥刀\nK　疾冲\nE　拾取 / 互动\n1　旋风斩"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ContinueBtn" type="TextureButton" parent="." unique_id=245246780]
 texture_filter = 1
 layout_mode = 0
-offset_left = 672.0
+offset_left = 700.0
 offset_top = 576.0
-offset_right = 1020.0
+offset_right = 1048.0
 offset_bottom = 648.0
 scale = Vector2(1.2, 1.2)
 focus_mode = 0
@@ -175,9 +205,9 @@ vertical_alignment = 1
 [node name="BackBtn" type="TextureButton" parent="." unique_id=590826334]
 texture_filter = 1
 layout_mode = 0
-offset_left = 192.0
+offset_left = 200.0
 offset_top = 576.0
-offset_right = 540.0
+offset_right = 548.0
 offset_bottom = 648.0
 scale = Vector2(1.2, 1.2)
 focus_mode = 0
