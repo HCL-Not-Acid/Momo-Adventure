@@ -385,9 +385,18 @@ func _clamp_land_to_terrain(land: Vector2, height: float) -> Vector2:
 	if hit.is_empty() or not hit.has("position"):
 		return land
 	var surface_y: float = (hit["position"] as Vector2).y
+	# 草皮装饰瓦片高于碰撞顶面时，落点同步上抬到可视地表，避免瓶底埋进草皮/地里
+	var art_lift: float = DropSpawner.visual_ground_lift(_scene_root(), land.x, surface_y)
 	if surface_y >= land.y + half_h - DROP_BOTTOM_MARGIN:
+		var bottom_y: float = land.y + half_h
+		var target_bottom: float = surface_y - art_lift
+		if target_bottom < bottom_y:
+			return Vector2(land.x, land.y - (bottom_y - target_bottom))
 		return land
-	return Vector2(land.x, minf(land.y, surface_y - half_h - TERRAIN_CLEARANCE))
+	return Vector2(land.x, minf(land.y, surface_y - half_h - TERRAIN_CLEARANCE - art_lift))
+
+func _scene_root() -> Node:
+	return get_tree().current_scene if get_tree().current_scene != null else self
 
 
 ## 向上检测地形：弹起时若碰到 layer 2 碰撞体，就压低最高点，避免穿顶。

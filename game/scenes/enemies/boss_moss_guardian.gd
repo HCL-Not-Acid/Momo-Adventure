@@ -40,13 +40,13 @@ const SLASH_SCENE := preload("res://scenes/combat/boss_sweep_slash.tscn")
 const SPIKES_SCENE := preload("res://scenes/combat/boss_ground_spikes.tscn")
 
 # --- 本体尺寸与地形 ---
-# 96×96 碰撞体居中，脚底 = 节点 y + 半高（96/2 = 48）
+# 碰撞体 96 宽 × 144 高（高度为原 96px 的 1.5 倍，向上延伸），脚底 = 节点 y + 48 不变
 const BODY_HALF_W := 48.0
-const BODY_HEIGHT := 96.0
+const BODY_HEIGHT := 144.0
 const FOOT_OFFSET := 48.0
 const FLOOR_MASK := 3
 # 待机帧内容最高 203px → 0.47 显示成 95px（96×96 画布）。
-# 视觉整体放大 BOSS_SCALE 倍（96×96 画布 → 144px），碰撞体/受击框/招式半径/距离判定均不变。
+# 视觉整体放大 BOSS_SCALE 倍（96×96 画布 → 144px），与 1.5 倍的碰撞体/受击框高度一致。
 const SPRITE_SCALE := 0.47
 const BOSS_SCALE := 1.5
 const FOOT_Y := 50.0   # 脚底在节点局部的目标 y（= 脚底 48 + 2px 下压）

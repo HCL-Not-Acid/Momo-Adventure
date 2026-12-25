@@ -9,7 +9,8 @@ extends Node2D
 ##   - 6 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
 ## 敌人分布：第 1 间只出飞鸟（雪鸮）；第 2 间起加入冰雪孢子菇；第 3 间起加入霜角鹿；
 ##           第 4 间起四种齐全（灯笼菇数量与孢子菇相近）。
-## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 N=伤害 Boss 20 / P=强制 Boss 二阶段
+## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 F9=伤害 Boss 20 / F10=强制 Boss 二阶段
+## （调试键不用 N/P：玩家2紧凑键位下拾取键是 P，P 原先会直接把 Boss 打进二阶段，跳过一阶段）
 
 const WINTER_SCENE := preload("res://scenes/winter-level/winter_level.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
@@ -810,10 +811,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_N:
+	if key.keycode == KEY_F9:
 		if boss.state != boss.State.DEATH:
 			boss.take_damage(20, player.global_position, "调试")
-	elif key.keycode == KEY_P:
+	elif key.keycode == KEY_F10:
 		if boss.phase == 1 and boss.state != boss.State.DEATH:
 			boss.set("hp", boss.phase2_hp)
 			boss.health_changed.emit(boss.hp, boss.max_hp)

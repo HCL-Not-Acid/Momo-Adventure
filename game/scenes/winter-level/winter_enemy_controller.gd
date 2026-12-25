@@ -7,6 +7,10 @@ extends Node2D
 ##   - 霜角鹿（ice_stag）：类似野猪——第 3 间起出现，单房 2~3 只；
 ##   - 灯笼菇（forest_lamp_shroom）：第 4 间起出现，数量与孢子菇相近（与孢子菇平分剩余名额）。
 ## 开局火狐（敌人形态）与场景最后的 Boss 由整合场景脚本自己生成，本脚本不生成它们。
+## 高台固定敌人：Enemies/Single 下的 Marker2D（G01–G12）在开局时各固定放置一只地面怪（孢子菇 / 霜角鹿 /
+## 灯笼菇从左到右混合分配），和第一关 Single 藤蔓投手一样一直留在场上、不随进房激活、不重刷；
+## 玩家没来时由敌人自身 AI 待机或左右巡逻（且只会在同层平台追击，不会走下高台）。高台点位散布在探索段与
+## 房间机位视野之外，故不归入房间 live，不影响房间清怪闸门。
 ## 相机锁定进房后调用 activate_room()：
 ##   - 普通敌人按左右两侧的镜头外刷怪带（spawn_left / spawn_right）逐个生成，再自己走进画面；
 ##   - 地面怪落在镜头外平地（避开坑/台阶），飞鸟按飞行高度在镜头外悬空进场；
@@ -59,6 +63,10 @@ const STAG_MIN_COUNT := 2
 const STAG_MAX_COUNT := 3
 const STAG_TWO_CHANCE := 0.60       # 2 只
 const STAG_THREE_CHANCE := 0.40     # 3 只
+
+## 高台固定敌人（Enemies/Single 的 Marker2D 点位）：按点位从左到右循环分配这三种地面怪（混合放置）。
+## 孢子菇、霜角鹿待机时在平台上左右巡逻，灯笼菇原地待机；三者只会在同层平台追击玩家，不会追下高台。
+const SINGLE_HIGH_KINDS := ["spore", "stag", "lamp"]
 
 ## 战斗房间表（共 6 间，按玩家前进顺序）。六间沿关卡从左到右较均匀分布：
 ##   开头草地(680) → 谷地(2050) → 台地(3050) → 长草地(4150) → 高台长桥(5600) → 终段高台(8500)，
@@ -157,6 +165,7 @@ var _room_states: Array[Dictionary] = []
 var _active_room := -1
 var _serial := 0
 var _rng := RandomNumberGenerator.new()
+var _single_enemies: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -165,6 +174,7 @@ func _ready() -> void:
 	if drop_target == null:
 		drop_target = _find_drop_target()
 	_init_room_states()
+	_spawn_all_single_highs()
 
 
 func _process(delta: float) -> void:
@@ -277,6 +287,50 @@ func room_pending(room_index: int) -> Array:
 		return []
 	var p: Array = _room_states[room_index]["pending"]
 	return p.duplicate(true)
+
+
+## 开局固定放置的高台敌人中仍存活者（测试/调试用）。
+func single_high_enemies() -> Array:
+	var out: Array = []
+	for e in _single_enemies:
+		if is_instance_valid(e) and not e.is_queued_for_deletion() and int(e.get("hp")) > 0:
+			out.append(e)
+	return out
+
+
+## 游戏开始时就在 Enemies/Single 的每个 Marker2D 高台点位固定放一只地面怪（不随机、不随进房激活、不重刷）。
+## 种类按点位从左到右循环取 SINGLE_HIGH_KINDS 混合放置；落点用射线找点位正下方的平台顶面，
+## 让脚底正好贴住高台（找不到地形时退回点位本身）。玩家没来时由敌人自身 AI 待机/左右巡逻。
+## 与第一关 Single 藤蔓投手不同：高台点位散布在探索段和房间机位视野之外，故不加入房间 live，不参与清怪判定。
+func _spawn_all_single_highs() -> void:
+	var single := get_node_or_null("Single")
+	if single == null:
+		return
+	var markers: Array[Marker2D] = []
+	for m in single.get_children():
+		if m is Marker2D:
+			markers.append(m as Marker2D)
+	markers.sort_custom(func(a: Marker2D, b: Marker2D) -> bool:
+		return a.global_position.x < b.global_position.x)
+	var count := 0
+	for i in markers.size():
+		var marker := markers[i]
+		var kind: String = SINGLE_HIGH_KINDS[i % SINGLE_HIGH_KINDS.size()]
+		var lift := float(FOOT_LIFT.get(kind, 24.0))
+		var gx := marker.global_position.x
+		var gy := _spawn_ground_y(gx, marker.global_position.y + 8.0)
+		if is_nan(gy):
+			gy = marker.global_position.y + lift
+		var node := _spawn_node(kind, to_local(Vector2(gx, gy - lift)),
+				"S_%s_%s" % [marker.name, kind], false)
+		if node == null:
+			continue
+		_single_enemies.append(node)
+		count += 1
+		if enable_debug_print:
+			print("[WinterSpawner] 高台固定敌人 %s：%s @ (%.0f, %.0f)" % [marker.name, kind, gx, gy - lift])
+	if enable_debug_print:
+		print("[WinterSpawner] 开局固定放置 %d 只高台敌人（Enemies/Single，不随进房激活、不计入房间清怪）" % count)
 
 
 func _update_active_room(delta: float) -> void:
@@ -674,14 +728,16 @@ func _spawn_ground_at(kind: String, x: float, ground_y: float, live: Array) -> v
 		live.append(node)
 
 
-func _spawn_node(kind: String, spawn_pos: Vector2) -> Node2D:
+func _spawn_node(kind: String, spawn_pos: Vector2, node_name: String = "",
+		apply_speed_scale: bool = true) -> Node2D:
 	var node := _scene_for(kind).instantiate() as Node2D
 	if node == null:
 		return null
 	_serial += 1
-	node.name = "W%d_%s_%02d" % [_serial, kind, _serial]
+	node.name = node_name if node_name != "" else "W%d_%s_%02d" % [_serial, kind, _serial]
 	node.position = spawn_pos
-	_boost_speed(node)
+	if apply_speed_scale:
+		_boost_speed(node)
 	if node.has_signal("drop_requested"):
 		if not node.is_connected("drop_requested", Callable(self, "_on_enemy_drop_requested")):
 			node.connect("drop_requested", Callable(self, "_on_enemy_drop_requested").bind(kind))

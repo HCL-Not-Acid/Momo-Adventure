@@ -105,7 +105,9 @@ func spawn(drop_table_id: String, at_pos: Vector2, _enemy_id: String = "", is_bo
 		# 沿用死亡点的地面高度会让一侧陷进地面、另一侧悬空。
 		var dx := randf_range(-SCATTER, SCATTER)
 		var ground_y := _scatter_ground_y(at_pos, dx)
-		p.global_position = Vector2(at_pos.x + dx, ground_y - lift)
+		# 可视地表补偿：草皮装饰瓦片向上探出碰撞顶面时，物品底边要落在草皮顶面而不是被埋进去
+		var art_lift := visual_ground_lift(_current_scene(), at_pos.x + dx, ground_y)
+		p.global_position = Vector2(at_pos.x + dx, ground_y - lift - art_lift)
 		# 计数
 		match d["item_id"]:
 			"coin": coins += d["amount"]
@@ -262,6 +264,103 @@ func _player_bodies_rid() -> Array[RID]:
 			continue
 		out.append(body.get_rid())
 	return out
+
+## 可视地表补偿上限（草皮最高约 11px，留一点余量）
+const VISUAL_LIFT_MAX := 14.0
+## 瓦片贴图逐列最高不透明像素缓存：key = 贴图路径 + region → {tops, min_top, region_h}
+static var _tile_art_cache: Dictionary = {}
+
+func _current_scene() -> Node:
+	return get_tree().current_scene if get_tree().current_scene != null else self
+
+## 计算 (x, collision_y) 处可视地表顶面比碰撞顶面高出的像素数（0 表示地表与碰撞顶面齐平）。
+## 第二关等关卡的跳台 TileMapLayer 在碰撞瓦片正上方叠了一层无碰撞的草皮/苔藓装饰瓦片，
+## 草皮美术从该格底部向上探出 2~11px：掉落物若按碰撞顶面贴地，瓶底就会落到草皮顶面以下，
+## 看起来像掉进地里。这里取碰撞瓦片正上方那一格装饰瓦片，按贴图在 x 所在像素列的最高
+## 不透明像素算出草皮顶面；整格实心的背景填充瓦片（顶行就有像素）不当作地表。
+static func visual_ground_lift(scene: Node, x: float, collision_y: float) -> float:
+	if scene == null:
+		return 0.0
+	var best := 0.0
+	for n in scene.find_children("*", "TileMapLayer", true, false):
+		var layer := n as TileMapLayer
+		if layer == null or layer.tile_set == null or not layer.is_visible_in_tree():
+			continue
+		var ts := layer.tile_set
+		if ts.tile_size.x <= 0 or ts.tile_size.y <= 0 or ts.get_physics_layers_count() <= 0:
+			continue
+		# 碰撞顶面往下 1px 所在格即碰撞瓦片
+		var local := layer.to_local(Vector2(x, collision_y + 1.0))
+		var cell := layer.local_to_map(local)
+		var tile_data := layer.get_cell_tile_data(cell)
+		if tile_data == null or tile_data.get_collision_polygons_count(0) <= 0:
+			continue
+		var above := cell + Vector2i(0, -1)
+		var art := _tile_art(layer, above)
+		if art.is_empty():
+			continue
+		var tops: PackedInt32Array = art["tops"]
+		var region_h := int(art["region_h"])
+		if int(art["min_top"]) <= 0 or region_h <= 0 or tops.is_empty():
+			continue
+		var center_local := layer.map_to_local(above)
+		var scale_y := absf(layer.global_scale.y)
+		var cell_top_world := (layer.global_transform * (center_local - Vector2(ts.tile_size) * 0.5)).y
+		var cell_bottom_world := cell_top_world + float(ts.tile_size.y) * scale_y
+		# 只认紧贴碰撞顶面上方的那一格装饰瓦片
+		if absf(cell_bottom_world - collision_y) > 2.0:
+			continue
+		var tile_left := center_local.x - float(ts.tile_size.x) * 0.5
+		var fx := clampf((local.x - tile_left) / float(ts.tile_size.x), 0.0, 0.9999)
+		var col := clampi(int(floor(fx * float(tops.size()))), 0, tops.size() - 1)
+		var top_row := int(tops[col])
+		if top_row < 0:
+			continue
+		var art_top_world := cell_top_world + float(top_row) / float(region_h) * float(ts.tile_size.y) * scale_y
+		best = maxf(best, collision_y - art_top_world)
+	return clampf(best, 0.0, VISUAL_LIFT_MAX)
+
+## 读取某格图集瓦片的逐列最高不透明像素（相对 region 顶部的行号；-1 表示该列全透明）
+static func _tile_art(layer: TileMapLayer, cell: Vector2i) -> Dictionary:
+	if layer.get_cell_tile_data(cell) == null:
+		return {}
+	var src_id := layer.get_cell_source_id(cell)
+	var src := layer.tile_set.get_source(src_id) as TileSetAtlasSource
+	if src == null or src.texture == null:
+		return {}
+	var coords := layer.get_cell_atlas_coords(cell)
+	var region := src.get_tile_texture_region(coords)
+	if region.size.x <= 0.0 or region.size.y <= 0.0:
+		return {}
+	var key := "%s|%s" % [src.texture.resource_path, str(region)]
+	if _tile_art_cache.has(key):
+		return _tile_art_cache[key]
+	var img := src.texture.get_image()
+	if img == null:
+		return {}
+	if img.is_compressed():
+		img.decompress()
+	var rx := int(region.position.x)
+	var ry := int(region.position.y)
+	var rw := mini(int(region.size.x), img.get_width() - rx)
+	var rh := mini(int(region.size.y), img.get_height() - ry)
+	if rw <= 0 or rh <= 0:
+		return {}
+	var tops := PackedInt32Array()
+	tops.resize(rw)
+	var min_top := rh
+	for cx in range(rw):
+		var top := -1
+		for cy in range(rh):
+			if img.get_pixel(rx + cx, ry + cy).a > 0.1:
+				top = cy
+				break
+		tops[cx] = top
+		if top >= 0 and top < min_top:
+			min_top = top
+	var info := {"tops": tops, "min_top": min_top, "region_h": rh}
+	_tile_art_cache[key] = info
+	return info
 
 ## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
 ## at_pos 已由 spawn() 做过贴地投影 + 水域避让（灵宠在空中死亡时蛋也落在地面顶边、不落进河里）。

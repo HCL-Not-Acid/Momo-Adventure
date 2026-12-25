@@ -36,10 +36,11 @@ const SPRITE_SCENE := preload("res://scenes/enemies/boss_forest_sprite.tscn")
 
 # --- 本体尺寸与地形（与 boss_moss_guardian 同范式）---
 const BODY_HALF_W := 48.0
-const BODY_HEIGHT := 96.0
+# 高度为原 96px 的 1.5 倍 = 144px：碰撞体向上延伸（脚底仍在节点 y+48，与视觉 1.5 倍一致）
+const BODY_HEIGHT := 144.0
 const FOOT_OFFSET := 48.0
 const FLOOR_MASK := 3
-# 仅视觉整体放大到 1.5 倍；碰撞体/受击框/招式半径/距离判定均不变。
+# 仅视觉整体放大到 1.5 倍，碰撞体高度同步 1.5 倍（96→144，向上延伸，脚底不变）。
 # 逐帧锚点按 anchor' = anchor + (48/base_scl)*(1/BOSS_SCALE - 1) 补偿，保证脚底仍落在节点 y+48。
 const BOSS_SCALE := 1.5
 
@@ -766,7 +767,9 @@ func _enter_phase2() -> void:
 	state = State.PHASE
 	_state_t = 0.0
 	_show_frame("transform", 0)
-	print("[幽林古树灵 %s] 血量过半进入二阶段（无敌 1.5s，开放召唤林精/落叶旋风）" % name)
+	# 一进入二阶段立刻召出林精（不再等 P4 抽招/前摇）
+	_spawn_sprite()
+	print("[幽林古树灵 %s] 血量过半进入二阶段（无敌 1.5s，立即召唤林精，开放落叶旋风）" % name)
 
 func _die() -> void:
 	state = State.DEATH
