@@ -30,6 +30,7 @@ extends CharacterBody2D
 signal health_changed(hp: int, max_hp: int)
 signal phase_changed(phase: int)          # 1 = 一阶段, 2 = 二阶段
 signal boss_defeated
+signal boss_engaged
 signal drop_requested(drop_table_id: String, pos: Vector2, enemy_id: String, is_boss: bool)
 signal died(enemy_id: String, is_boss: bool)
 
@@ -368,6 +369,7 @@ func _physics_process(delta: float) -> void:
 				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance \
 						and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0):
 					_aggro = true
+					boss_engaged.emit()
 					if _hp_bar != null:
 						_hp_bar.set_bar_visible(true)   # 撞见玩家后才亮出血条
 					print("[苔林遗迹守卫 %s] 撞见玩家，开始追击" % name)

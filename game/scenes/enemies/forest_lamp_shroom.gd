@@ -339,6 +339,7 @@ func _enter_windup(p: Node2D) -> void:
 	velocity.x = 0.0
 	_face_towards(p)             # 前摇开始锁定玩家方向
 	sprite.flip_h = _sprite_facing > 0.0
+	SfxManager.play("lamp_shroom_windup", global_position, 1.0, -5.0)
 	_play("attack1", true)
 
 func _enter_attack() -> void:
@@ -374,6 +375,7 @@ func _enter_hurt() -> void:
 	_cd = maxf(_cd, 0.2)
 	velocity.x = 0.0
 	_set_attack_box(false)
+	SfxManager.play("lamp_shroom_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_play("hurt", true)
 	sprite.modulate = Color(1.25, 0.85, 0.85)
 
@@ -384,6 +386,7 @@ func _die() -> void:
 	_set_attack_box(false)
 	body_collision.set_deferred("disabled", true)
 	sprite.modulate = Color.WHITE
+	SfxManager.play("lamp_shroom_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	var t := get_tree().create_timer(0.15)
 	t.timeout.connect(func():
@@ -397,6 +400,7 @@ func _die() -> void:
 ## 帧3：生成灯焰横扫剑光（自身带一次性 Area2D 命中判定）
 func _spawn_slash() -> void:
 	_slash_spawned = true
+	SfxManager.play("lamp_shroom_slash", global_position, 1.0, -3.0)
 	var slash: Area2D = SLASH_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(slash)

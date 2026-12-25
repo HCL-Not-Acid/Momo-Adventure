@@ -243,6 +243,7 @@ func _process(delta: float) -> void:
 
 func _create_status_panel(panel: Node2D) -> Dictionary:
 	var health := _create_health_liquid(panel, HEALTH_FILL, Rect2(1.0, 4.0, 58.0, 56.0), "HealthFill")
+	var health_label := _create_health_label(panel, Vector2(1, 46), 58.0)
 
 	var exp_bar := TextureProgressBar.new()
 	exp_bar.name = "ExpFill"
@@ -271,7 +272,7 @@ func _create_status_panel(panel: Node2D) -> Dictionary:
 	energy_bar.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 	panel.add_child(energy_bar)
 	return {
-		"health": {"node": health, "displayed": 1.0, "target": 1.0, "wave": 0.0},
+		"health": {"node": health, "label": health_label, "displayed": 1.0, "target": 1.0, "wave": 0.0},
 		"exp": exp_bar,
 		"energy": energy_bar,
 	}
@@ -318,14 +319,32 @@ func _draw_energy_feedback() -> void:
 
 func _create_pet_status_panel(panel: Node2D) -> Dictionary:
 	var orb := _create_health_liquid(panel, HEALTH_FILL, Rect2(PET_ORB_OFFSET, PET_ORB_SIZE), "PetOrb")
+	var health_label := _create_health_label(panel, Vector2(55, -8), 43.0)
 	orb.z_index = -1
 	var orb_material := orb.material as ShaderMaterial
 	orb_material.set_shader_parameter("rear_orb", true)
 	orb_material.set_shader_parameter("rear_orb_size", PET_ORB_SIZE)
 	orb_material.set_shader_parameter("rear_orb_offset", PET_ORB_OFFSET)
 	return {
-		"health": {"node": orb, "displayed": 1.0, "target": 1.0, "wave": 0.0},
+		"health": {"node": orb, "label": health_label, "displayed": 1.0, "target": 1.0, "wave": 0.0},
 	}
+
+
+func _create_health_label(panel: Node2D, pos: Vector2, width: float) -> Label:
+	var label := Label.new()
+	label.name = "HealthValue"
+	label.position = pos
+	label.size = Vector2(width, 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.z_index = 4
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color("fff1cf"))
+	label.add_theme_color_override("font_outline_color", Color("321c20"))
+	label.add_theme_constant_override("outline_size", 3)
+	panel.add_child(label)
+	return label
 
 
 func _create_health_liquid(panel: Node2D, texture: Texture2D, rect: Rect2, node_name: String) -> TextureRect:
@@ -531,6 +550,7 @@ func _update_pet_health(current: int, maximum: int) -> void:
 
 
 func _set_health(health_data: Dictionary, current: float, maximum: float) -> void:
+	(health_data["label"] as Label).text = "%d/%d" % [int(current), int(maximum)]
 	var ratio := clampf(current / maxf(1.0, maximum), 0.0, 1.0)
 	var previous: float = health_data["target"]
 	health_data["target"] = ratio
@@ -539,6 +559,7 @@ func _set_health(health_data: Dictionary, current: float, maximum: float) -> voi
 
 
 func _set_health_immediately(health_data: Dictionary, current: float, maximum: float) -> void:
+	(health_data["label"] as Label).text = "%d/%d" % [int(current), int(maximum)]
 	var ratio := clampf(float(current) / maxf(1.0, float(maximum)), 0.0, 1.0)
 	health_data["displayed"] = ratio
 	health_data["target"] = ratio
