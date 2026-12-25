@@ -24,6 +24,7 @@ const BOAR_SCENE := preload("res://scenes/enemies/boar_enemy.tscn")
 const VINE_SCENE := preload("res://scenes/enemies/vine_lobber_enemy.tscn")
 const MOSS_PET_SCENE := preload("res://scenes/enemies/pet_moss_enemy.tscn")
 const FOX_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
+const BOSS_SCENE := preload("res://scenes/enemies/boss_moss_guardian.tscn")
 
 ## 出生点相对地面的上抬量（落地后靠重力自然落稳）。
 const FOOT_LIFT := {
@@ -32,6 +33,7 @@ const FOOT_LIFT := {
 }
 
 const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
+const BOSS_FOOT_OFFSET := 48.0      # 第一关 Boss 碰撞体 96 高，脚底 = 节点 y + 48
 const SPAWN_GAP := 0.35             # 同一批内相邻敌人逐个生成的间隔
 const SPAWN_START_DELAY := 0.2      # 锁房后第一只地面敌人出现前的短暂停顿（藤蔓先就位）
 ## 分批出现：敌人较多的房间按 2~3 只一批生成，一批结束停顿 BATCH_PAUSE 秒再出下一批（约 3 秒）。
@@ -73,23 +75,13 @@ const BOAR_THREE_CHANCE := 0.30  # 3 只
 const PROLOGUE_MOSS_X := 500.0
 const PROLOGUE_MOSS_GROUND_Y := 328.0
 
-## 高台平台段 [x0, x1, 顶面y]：JumpFloor/Ground 高块，按概率放藤蔓投手（固定炮台），放平台右侧 x1-18。
-const HIGH_SEGMENTS := [
-	[772, 890, 256], [996, 1178, 96], [1732, 1914, 224],
-	[1988, 2122, 160], [3076, 3290, 128], [3396, 3562, 32],
-	[3588, 3738, 160], [4100, 4218, 128], [4228, 4394, 0],
-	[5028, 5146, 144], [5156, 5338, 48], [5748, 5914, 0],
-	[5924, 6042, 96], [6212, 6426, 160], [7796, 7930, 96],
-	[7972, 8130, 150], [8146, 8370, 54],
-]
-
-## 战斗房间模板（共 6 间，与场景 Enemy/Room 下的 6 个 Marker2D 点位一一对应）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
+## 战斗房间模板（提供中心点以外的字段）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
 ##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
 ##   y=[cam_y-320.0, cam_y+160.0]。
 ## 实际生效的房间表 _rooms 在 _ready() 中按 Enemy/Room 的 Marker2D 点位构建：
-##   房间数 = 点位数（当前 G01..G06 共 6 间），每间 cam_x/cam_y 取对应点位坐标，
-##   trigger_x 按模板相对中心的固定偏移跟随，其余字段（highs / ground_enemies / slime_min / slime_max /
-##   spawn 带 / 标记）沿用模板（超出模板数的房间复用最后一间模板）。因此挪动 Enemy/Room 点位即可改变房间中心。
+##   房间数 = 点位数（当前共 7 间），按点位世界 x 从左到右排列，每间 cam_x/cam_y 取对应点位坐标，
+##   trigger_x 按模板相对中心的固定偏移跟随，其余字段（highs / ground_enemies / spawn 带 / 标记）
+##   沿用模板（超出模板数的房间复用最后一间模板）。因此挪动 Enemy/Room 点位即可改变房间中心。
 ## 约束：
 ##   1) 房间内所有高台中心距画面左右边缘 ≥ 40px，且在竖向视野内完整露出；
 ##   2) spawn_left / spawn_right 是该房间画面外可走进画面的实地刷怪带 [x_min, x_max, 参考地面y]，
@@ -102,14 +94,14 @@ const HIGH_SEGMENTS := [
 ##   G8[4832..5010,264] G9[5360..5436,264] G10[5560..5650,200] G11[6064..6192,328]
 ##   G12[6512..6640,392] G13[6720..7184,360] G14[7248..7392,392] G15[7504..7548,328]
 ##   G16[7664..7776,264] G17[8384..8608,264] 台阶平台[4656..4816,54]；G17 右侧下坡后 y=200 平地[8736..8800]。
-## 敌人构成随房间推进：史莱姆 R01/R02 为 2~4 只、R03/R04 减到 1~3 只、R05/R06 减到 0~2 只；
+## 敌人构成随房间推进：史莱姆 R01/R02 为 2~4 只、R03/R04 减到 1~3 只、R05/R06/R07 减到 0~2 只；
 ##   野猪从第 4 间起出现（boar_allowed），单房 1~3 只。
 const ROOM_TEMPLATES := [
 	{
 		# 开局草地 + H0/H1 双高台；左侧画外 G0 向右走入，右侧画外 G2 向左经斜坡走进画面。
 		# 第一间房只出史莱姆 2~4 只（slime_min~slime_max）。
 		"name": "R01_start_meadow",
-		"cam_x": 960.0, "cam_y": 240.0, "trigger_x": 650.0,
+		"cam_x": 784.0, "cam_y": 256.0, "trigger_x": 690.0,
 		"highs": [0, 1], "ground_enemies": 4, "only_slimes": true,
 		"slime_min": 2, "slime_max": 4,
 		"spawn_left": [64.0, 540.0, 328.0], "spawn_right": [1548.0, 1660.0, 264.0],
@@ -118,7 +110,7 @@ const ROOM_TEMPLATES := [
 		# 阶梯高台 H2/H3；左侧画外 G1 向右下斜坡到画面内 G2，右侧画外 G3 向左走入画面。
 		# 史莱姆 2~4 只，其余名额补孢子菇。
 		"name": "R02_vine_steps",
-		"cam_x": 1792.0, "cam_y": 240.0, "trigger_x": 1452.0,
+		"cam_x": 1792.0, "cam_y": 256.0, "trigger_x": 1610.0,
 		"highs": [2, 3], "ground_enemies": 4,
 		"slime_min": 2, "slime_max": 4,
 		"spawn_left": [1200.0, 1436.0, 328.0], "spawn_right": [2408.0, 2796.0, 264.0],
@@ -127,37 +119,43 @@ const ROOM_TEMPLATES := [
 		# 三连高台 H4/H5/H6 + G4/G5/G6；左侧画外 G3 经凹地走上 G4，右侧画外 G7 经斜坡上到 G6。
 		# 史莱姆减少到 1~3 只，其余名额补孢子菇。
 		"name": "R03_high_road",
-		"cam_x": 3408.0, "cam_y": 176.0, "trigger_x": 3046.0,
+		"cam_x": 3360.0, "cam_y": 224.0, "trigger_x": 3048.0,
 		"highs": [4, 5, 6], "ground_enemies": 7,
 		"slime_min": 1, "slime_max": 3,
 		"spawn_left": [2500.0, 2790.0, 264.0], "spawn_right": [3968.0, 4040.0, 200.0],
 	},
 	{
+		# 高空平台 H7/H8 + G7 与台阶平台；左侧画外 G6 经斜坡下到 G7，
+		# 右侧画外台阶平台（顶面 y=54）向左走入画面（玩家可沿台阶平台上去接战）。
+		"name": "R04_sky_terraces",
+		"cam_x": 4416.0, "cam_y": 224.0, "trigger_x": 4000.0,
+		"highs": [7, 8], "ground_enemies": 6, "boar_allowed": true,
+		"slime_min": 1, "slime_max": 3,
+		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4776.0, 4800.0, 54.0],
+	},
+	{
 		# 桥面高台 H9/H10 + G8/G9/G10；画面左侧没有可走进画面的画外实地，敌人统一从右侧画外 G10 向左走入。
-		# 史莱姆 1~3 只（仅右侧可用，单侧最多 2 只），野猪 1~3 只，其余名额补孢子菇。
-		"name": "R04_bridge_gate",
-		"cam_x": 4944.0, "cam_y": 176.0, "trigger_x": 4500.0,
+		"name": "R05_bridge_gate",
+		"cam_x": 6224.0, "cam_y": 272.0, "trigger_x": 4860.0,
 		"highs": [9, 10], "ground_enemies": 7, "boar_allowed": true,
 		"slime_min": 1, "slime_max": 3,
 		"spawn_left": [], "spawn_right": [5618.0, 5692.0, 200.0],
 	},
 	{
-		# 高冠三连 H11/H12/H13 + G11/G12/G13；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G13 向左走入。
-		# 史莱姆减少到 0~2 只，野猪 1~3 只，其余名额补孢子菇。
-		"name": "R05_high_canopy",
-		"cam_x": 6272.0, "cam_y": 240.0, "trigger_x": 6200.0,
+		# 高冠三连 H11/H12/H13 + G11/G12；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G12 向左走入。
+		"name": "R06_high_canopy",
+		"cam_x": 6912.0, "cam_y": 320.0, "trigger_x": 6100.0,
 		"highs": [11, 12, 13], "ground_enemies": 8, "boar_allowed": true,
 		"slime_min": 0, "slime_max": 2,
-		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6740.0, 6860.0, 360.0],
+		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6564.0, 6636.0, 392.0],
 	},
 	{
-		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 右侧 y=200 平台向左走上斜坡。
-		# 史莱姆减少到 0~2 只，野猪 1~3 只，其余名额补孢子菇。
-		"name": "R06_last_gate",
-		"cam_x": 8208.0, "cam_y": 176.0, "trigger_x": 7863.0,
+		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 向左走入。
+		"name": "R07_last_gate",
+		"cam_x": 8208.0, "cam_y": 192.0, "trigger_x": 7705.0,
 		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
 		"slime_min": 0, "slime_max": 2,
-		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8740.0, 8800.0, 200.0],
+		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
 	},
 ]
 
@@ -177,6 +175,7 @@ var _active_room := -1
 var _serial := 0
 var _rng := RandomNumberGenerator.new()
 var _prologue_moss: Node = null
+var _boss: Node2D = null
 
 
 func _ready() -> void:
@@ -197,28 +196,34 @@ func has_camera_track() -> bool:
 		and _camera_track.curve.get_baked_points().size() >= 2
 
 
-## 在镜头高度轨道（new_forest/CameraTrack）上按给定世界 x 采样世界 y；
-## 曲线按 x 单调前进，超出端点则钳到端点 y。无有效轨道返回 NAN。
-func track_y_at_x(x: float) -> float:
+## 在镜头轨迹（new_forest/CameraTrack）上按给定世界 x 取世界坐标点；
+## 曲线按 x 单调前进，x 超出端点则钳到端点，y 线性插值。无有效轨道返回 (NAN, NAN)。
+func track_point_at_x(x: float) -> Vector2:
 	if not has_camera_track():
-		return NAN
+		return Vector2(NAN, NAN)
 	var pts := _camera_track.curve.get_baked_points()
 	var xf := _camera_track.global_transform
 	var first: Vector2 = xf * pts[0]
 	var last: Vector2 = xf * pts[pts.size() - 1]
-	if x <= first.x:
-		return first.y
-	if x >= last.x:
-		return last.y
+	var cx := clampf(x, first.x, last.x)
+	if cx <= first.x:
+		return first
+	if cx >= last.x:
+		return last
 	for i in range(pts.size() - 1):
 		var a: Vector2 = xf * pts[i]
 		var b: Vector2 = xf * pts[i + 1]
-		if (x >= a.x and x <= b.x) or (x >= b.x and x <= a.x):
+		if (cx >= a.x and cx <= b.x) or (cx >= b.x and cx <= a.x):
 			var span := b.x - a.x
 			if is_zero_approx(span):
-				return a.y
-			return lerpf(a.y, b.y, clampf((x - a.x) / span, 0.0, 1.0))
-	return NAN
+				return a
+			return Vector2(cx, lerpf(a.y, b.y, clampf((cx - a.x) / span, 0.0, 1.0)))
+	return Vector2(NAN, NAN)
+
+
+## 镜头轨迹在给定世界 x 处的 y（兼容旧接口）。
+func track_y_at_x(x: float) -> float:
+	return track_point_at_x(x).y
 
 
 ## 游戏开始时就在 Enemy/Single 的每个 Marker2D 位置固定放一只藤蔓投手（不随机、不移动、一直待在原地）。
@@ -274,7 +279,7 @@ func _process(delta: float) -> void:
 
 
 ## 按 Enemy/Room 下的 Marker2D 点位构建运行时房间表 _rooms。
-## 房间数 = 点位数（按名字排序 G01..G06，共 6 间）；每间 cam_x/cam_y 取对应点位坐标，
+## 房间数 = 点位数（当前共 7 间，按世界 x 从左到右排列）；每间 cam_x/cam_y 取对应点位坐标，
 ## trigger_x 沿用模板相对中心的偏移，其余字段沿用模板（超出模板数复用最后一间）。
 ## 若场景暂无 Room 点位，则退回模板本身。
 func _build_rooms() -> void:
@@ -286,7 +291,7 @@ func _build_rooms() -> void:
 			if child is Marker2D:
 				markers.append(child as Marker2D)
 	markers.sort_custom(func(a: Marker2D, b: Marker2D) -> bool:
-		return String(a.name) < String(b.name))
+		return a.global_position.x < b.global_position.x)
 	if markers.is_empty():
 		for tpl in ROOM_TEMPLATES:
 			_rooms.append((tpl as Dictionary).duplicate(true))
@@ -322,8 +327,8 @@ func _init_room_states() -> void:
 	else:
 		_rng.randomize()
 	if enable_debug_print:
-		print("[Spawner] 建立 %d 个战斗房间（高台段 %d，Single 固定藤蔓点位 %d）" % [
-			_rooms.size(), HIGH_SEGMENTS.size(), _single_marker_count()])
+		print("[Spawner] 建立 %d 个战斗房间（Single 固定藤蔓点位 %d）" % [
+			_rooms.size(), _single_marker_count()])
 
 
 ## 调试/测试用：重设随机种子（0 表示恢复随机）。
@@ -773,6 +778,34 @@ func _enemy_body_rect(other: Node2D) -> Rect2:
 				return Rect2(center.x - ex, center.y - ey, ex * 2.0, ey * 2.0)
 			return Rect2(center.x - s.x * 0.5, center.y - s.y * 0.5, s.x, s.y)
 	return Rect2(other.global_position.x - 24.0, other.global_position.y - 24.0, 48.0, 48.0)
+
+
+## 在 Enemy/Boss/BossBorn 点位生成第一关最终 Boss。
+## Boss 不再依赖 BossTrigger 或整合场景自行计算出生点。
+func spawn_final_boss() -> Node2D:
+	if is_instance_valid(_boss) and not _boss.is_queued_for_deletion():
+		return _boss
+	var marker := get_node_or_null("Boss/BossBorn") as Node2D
+	if marker == null:
+		push_warning("[Spawner] 找不到 Enemy/Boss/BossBorn，无法生成最终 Boss")
+		return null
+	var spawn_pos := marker.global_position
+	var gy := _spawn_ground_y(spawn_pos.x, spawn_pos.y - 160.0)
+	if not is_nan(gy):
+		spawn_pos.y = gy - BOSS_FOOT_OFFSET
+	_boss = BOSS_SCENE.instantiate() as Node2D
+	if _boss == null:
+		return null
+	_boss.name = "BossMossGuardian"
+	add_child(_boss)
+	_boss.global_position = spawn_pos
+	if drop_target == null:
+		drop_target = _find_drop_target()
+	if _boss.has_signal("drop_requested") and drop_target != null \
+			and is_instance_valid(drop_target):
+		_boss.connect("drop_requested", Callable(drop_target, "spawn"))
+	print("[Boss] 第一关最终 Boss 在 BossBorn 点位生成 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
+	return _boss
 
 
 func _spawn_node(kind: String, spawn_pos: Vector2) -> Node2D:
