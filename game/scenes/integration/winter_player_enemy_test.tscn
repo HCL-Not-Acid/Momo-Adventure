@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://4m70b7g1lkmp"]
 
-[ext_resource type="Script" path="res://scenes/integration/winter_player_enemy_test.gd" id="1"]
+[ext_resource type="Script" uid="uid://cvgn3c2kgk667" path="res://scenes/integration/winter_player_enemy_test.gd" id="1"]
 
-[node name="WinterPlayerEnemyTest" type="Node2D"]
+[node name="WinterPlayerEnemyTest" type="Node2D" unique_id=1581649880]
 script = ExtResource("1")

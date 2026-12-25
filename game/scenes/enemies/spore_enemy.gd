@@ -50,6 +50,7 @@ const FACE_DEADZONE := 8.0          # 玩家与自身 x 差小于这个值时保
 const EDGE_CONFIRM_FRAMES := 3      # 连续几帧"前方无地面"才折返：瓦片接缝/坡脚凸角的单帧误报不算
 const WALL_CONFIRM_FRAMES := 10     # 单纯撞墙（有地面）要连续这么多帧才折返，避免坡脚磕一下就掉头
 const CHASE_CONFIRM_FRAMES := 8     # 巡逻↔追击切换也需连续确认，避免坡上脚底高度渐变时来回切模式
+const TARGET_SWITCH_HYSTERESIS := 40.0  # 目标滞回：新目标要比当前目标近这么多才切换，避免玩家/苔藓团子间反复横跳
 # 本体碰撞尺寸（对应 spore_enemy.tscn 的 CollisionShape2D：48x48）
 # 脚底规则和玩家保持一致：碰撞体居中放在节点原点，脚底 = 节点 y + 半高
 #   （玩家是 18x40 居中 → 脚底 = 节点 y+20；蘑菇 48x48 居中 → 脚底 = 节点 y+24）
@@ -95,6 +96,7 @@ var _wall_confirm: int = 0   # 连续"撞墙但仍有地面"帧数
 var _chase_want: bool = false      # 当前判定的候选模式
 var _chase_confirm: int = 0        # 候选模式连续保持的帧数
 var _engaged: bool = false         # 是否已进入相机画面（入画后才允许起手攻击）
+var _target: Node2D = null         # 当前锁定目标（玩家1 / 苔藓团子玩家2），带滞回避免来回切
 
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 const EnemyEngagement := preload("res://scenes/enemies/enemy_engagement.gd")
@@ -485,13 +487,11 @@ func _can_attack() -> bool:
 
 
 func _nearest_player() -> Node2D:
-	# 组里除了正式 player 还有 2P/灵宠（moss_player2 也 add_to_group("players")）。
-	# 若按"最近距离"选，目标会在玩家和灵宠之间来回切 → 追击方向反复横跳。
-	# 固定优先正式玩家（节点名 Player），测试场景没有它时才退化为取最近节点。
+	# 组里既有正式玩家1，也有苔藓团子玩家2（MossPlayer2 也 add_to_group("players")）。
+	# 两者都是可受伤目标：孢子菇应主动追击并攻击离得更近的那个（含苔藓团子），
+	# 而不是始终只认正式玩家。为避免两人距离接近时追击方向反复横跳，
+	# 加 TARGET_SWITCH_HYSTERESIS 滞回：新目标需明显更近才切换。
 	var players := get_tree().get_nodes_in_group("players")
-	for n in players:
-		if n is Node2D and n.name == "Player":
-			return n
 	if players.is_empty():
 		var p := get_tree().root.find_child("Player", true, false)
 		if p is Node2D:
@@ -505,4 +505,10 @@ func _nearest_player() -> Node2D:
 			if d < best_d:
 				best_d = d
 				best = n
+	# 当前目标仍有效且没有明显更近者时保持锁定，避免临界距离来回翻面
+	if is_instance_valid(_target) and _target.is_inside_tree():
+		var cur_d := global_position.distance_to(_target.global_position)
+		if cur_d <= best_d + TARGET_SWITCH_HYSTERESIS:
+			return _target
+	_target = best
 	return best

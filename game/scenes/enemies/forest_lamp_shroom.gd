@@ -52,6 +52,13 @@ const FLOOR_MASK := 3
 const EDGE_PROBE_X := 28.0
 const CHASE_HEIGHT_RANGE := 120.0
 const CHASE_KEEP_HEIGHT := 180.0
+# 同平台判定的高差容差：灯笼菇不会跳，只能在同一块连续地面上追击。
+# 之前传 180 会把“玩家在头顶高台上、灯笼菇在下方地面”也判成同平台，灯笼菇走到玩家正下方后
+# 左右方向每帧反转、原地疯狂左右转身；收紧到 32（45° 斜坡 24px 步进高差 24、16px 台阶都仍算连续，
+# 而高台/下层平台 ≥64px 的落差会被判为不同平台，不再隔着台沿追人）。
+const CHASE_PLATFORM_TOLERANCE := 32.0
+# 朝向死区：目标几乎在正上/正下方（水平差很小）时保持原朝向，避免 ±1px 抖动就来回翻面
+const FACING_DEADZONE := 4.0
 
 const FRAMES := preload("res://scenes/enemies/forest_lamp_shroom_frames.tres")
 const SLASH_SCENE := preload("res://scenes/combat/forest_lamp_flame_slash.tscn")
@@ -133,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	# 察觉范围：同平台且进入 aggro_range 即朝玩家靠近（与第一关野猪一致），从画面外刷出后会自己走进画面；
 	# 出招仍由 attack_range(44) 与入画门控 _can_attack 限制。
 	var aware := p != null and d <= maxf(detect_range, aggro_range)
-	if aware and not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, CHASE_KEEP_HEIGHT):
+	if aware and not EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, CHASE_PLATFORM_TOLERANCE):
 		aware = false
 
 	var dx := 0.0
@@ -177,10 +184,13 @@ func _physics_process(delta: float) -> void:
 					_facing = dir
 				sprite.flip_h = _sprite_facing > 0.0
 				if d > attack_range:
-					velocity.x = dir * chase_speed if _has_floor_ahead(dir) else 0.0
-				elif _cd > 0.0:
-					# 冷却内只绕步：贴身小步来回，不出招
-					velocity.x = sin(_state_t * 6.0) * chase_speed * 0.35
+					# 水平已对齐（目标近乎在正上方/正下方）时停步，不为了 1px 偏差左右来回折返
+					velocity.x = dir * chase_speed if absf(dx) > FACING_DEADZONE * 0.5 and _has_floor_ahead(dir) else 0.0
+				elif _cd > 0.0 and absf(dx) > FACING_DEADZONE:
+					# 冷却内只绕步：贴身小步来回，不出招；台沿方向没有地面时不再往外挪步。
+					# 目标已在朝向死区内（贴身重合）时原地站住，绕步幅度（约 3px）不会越过目标 x 导致来回翻面
+					var strafe := sin(_state_t * 6.0)
+					velocity.x = strafe * chase_speed * 0.35 if _has_floor_ahead(signf(strafe)) else 0.0
 				else:
 					velocity.x = 0.0
 				# 正面 44px 内出主招式（占比约 85%）
@@ -264,7 +274,8 @@ func _physics_process(delta: float) -> void:
 	if state in [State.WINDUP, State.ATTACK, State.RECOVER, State.BACK_SWING]:
 		# 出招期间朝向锁死在起手方向，玩家绕到另一侧也不能让身体反过来
 		visual_dir = _facing
-	elif aware and p != null:
+	elif aware and p != null and absf(dx) > FACING_DEADZONE:
+		# 目标在正上/正下方（水平差在死区内）时不改朝向，避免围绕 0 抖动导致疯狂左右翻面
 		visual_dir = signf(dx)
 	if is_zero_approx(visual_dir):
 		visual_dir = signf(velocity.x)

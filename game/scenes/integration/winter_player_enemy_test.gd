@@ -3,13 +3,14 @@ extends Node2D
 ## 玩法与第一关整合场景一致（固定机位战斗房间 + 清怪闸门 + 相机状态机）：
 ##   - 开局先不出现敌人；玩家1向右走一段路（x≥FOX_TRIGGER_X）后，敌人形态火狐（fox_spirit_enemy）才从
 ##     画面外右侧走进来攻击，击败后掉蛋，玩家捡蛋孵化出可控玩家2；
-##   - 孵化出玩家2之前不刷房间敌人；之后按 5 间战斗房间推进：相机滑入房间固定机位并立起左右
+##   - 孵化出玩家2之前不刷房间敌人；之后按 6 间战斗房间推进：相机滑入房间固定机位并立起左右
 ##     清怪闸门，Enemies 上的 winter_enemy_controller.gd 从镜头外逐只放怪走进画面（未入画不攻击）；
 ##   - 清空房间后撤下闸门、相机收尾推进回探索跟随；
-##   - 5 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
+##   - 6 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
 ## 敌人分布：第 1 间只出飞鸟（雪鸮）；第 2 间起加入冰雪孢子菇；第 3 间起加入霜角鹿；
 ##           第 4 间起四种齐全（灯笼菇数量与孢子菇相近）。
-## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 N=伤害 Boss 20 / P=强制 Boss 二阶段
+## 操作：A/D 移动 空格跳 J攻击 K冲刺 E拾取；玩家2用 p2 方向键/攻击键；调试 F9=伤害 Boss 20 / F10=强制 Boss 二阶段
+## （调试键不用 N/P：玩家2紧凑键位下拾取键是 P，P 原先会直接把 Boss 打进二阶段，跳过一阶段）
 
 const WINTER_SCENE := preload("res://scenes/winter-level/winter_level.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
@@ -39,9 +40,20 @@ enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
 
 const CAM_Y_DEADZONE := 28.0        # 探索态竖向：站地高度死区（斜坡连续小起伏镜头不动）
 const CAM_JUMP_RATIO := 0.25        # 探索态竖向：跳跃离地时相机只吃 25% 抬升
-const CAM_X_DEADZONE := 80.0        # 探索态水平死区：人物/两人中点在此范围内镜头不追
+const CAM_X_DEADZONE := 80.0        # 探索态水平死区：构图焦点在此范围内镜头不追
 const CAM_X_SMOOTH_TIME := 0.36     # 探索态水平 SmoothDamp 平滑时间（临界阻尼，无过冲）
 const CAM_Y_SMOOTH_TIME := 0.50     # 探索态竖向 SmoothDamp 平滑时间
+## 前向构图（非对称，且按实际移动速度驱动）：
+##   - 真正向右行进时镜头向右多探出 CAM_LOOK_AHEAD（右侧留出前路视野）；
+##   - 真正向左行进时只回摆 CAM_LOOK_AHEAD_BACK（约几十像素），不做对称左侧留白；
+##   - 原地静止只转身（|velocity.x| 很小）时保持中性的 CAM_LOOK_AHEAD_IDLE，
+##     正反向一致，镜头几乎不横移，避免原地左右转身/轻点方向键时大幅晃动发晕。
+## 前瞻量按时间常数 CAM_LOOK_AHEAD_SMOOTH_TIME 平滑过渡，镜头不跳变。
+const CAM_LOOK_AHEAD := 180.0
+const CAM_LOOK_AHEAD_BACK := 15.0
+const CAM_LOOK_AHEAD_IDLE := 40.0
+const CAM_MOVE_EPS := 24.0             # 判定"真的在移动"的水平速度阈值（px/s）
+const CAM_LOOK_AHEAD_SMOOTH_TIME := 0.35
 const CAM_TRANSITION_SPEED := 150.0    # 进房滑行时长 = 位移 / 该速度，再夹在 MIN/MAX 之间
 const CAM_TRANSITION_MIN_TIME := 0.85  # 进房滑行最短时长
 const CAM_TRANSITION_MAX_TIME := 1.50  # 进房滑行最长时长
@@ -71,7 +83,6 @@ var hp_label: Label
 var pet_hp_label: Label
 var pet_stamina_label: Label
 var xp_label: Label
-var boss_label: Label
 var failure_screen: CanvasLayer
 var _results_screen: CanvasLayer = null
 
@@ -98,6 +109,7 @@ var _cam_advance_time := 0.95
 var _cam_advance_base_y := 0.0
 var _cam_vel := Vector2.ZERO
 var _cam_ground_y := 0.0
+var _cam_look_ahead := 0.0          # 探索态当前前瞻偏移（平滑后的 ±CAM_LOOK_AHEAD）
 
 # --- 清怪闸门：房间锁定时在可视区左右缘立起不可见墙，把双人关在当前房间内 ---
 var _enemy_spawner: Node            # winter_level/Enemies 上的房间刷怪器
@@ -139,8 +151,9 @@ func _start_test() -> void:
 	drop_spawner = Node2D.new()
 	drop_spawner.name = "TestDropSpawner"
 	drop_spawner.set_script(DROP_SPAWNER_SCRIPT)
-	# 第二关草丛比第一关厚（可视顶面比碰撞顶低约 16px），掉落物再上抬 8px 坐到草丛顶，不陷进土里
-	drop_spawner.set("ground_lift_extra", 8.0)
+	# 贴地沿用 drop_spawner 默认上抬（ITEM_LIFT，底边落在碰撞地面顶面即第二关可视地表：
+	# 实测第二关地表可视顶面比碰撞顶高 0~4px（土石）/ 7~8px（草叶尖），底边贴碰撞顶正合适；
+	# 旧版额外上抬 8px 会让瓶底悬在草/土面上方 5~8px，已移除）
 	drop_spawner.add_to_group("drop_spawner")
 	add_child(drop_spawner)
 
@@ -284,15 +297,28 @@ func _update_camera_explore(delta: float) -> void:
 		target_y = _cam_ground_y + (py - _cam_ground_y) * CAM_JUMP_RATIO
 	target_y = maxf(target_y, cam_y_ceiling)
 
-	# --- 水平：以双人中点为焦点，死区 + 双人同屏安全区 ---
+	# --- 水平：以双人中点为焦点 + 朝向前瞻，死区 + 双人同屏安全区 ---
 	var focus_x := px
 	if has_partner:
 		focus_x = (px + partner_pos.x) * 0.5
+	# 非对称朝向前瞻：按实际水平速度而非仅朝向驱动——
+	#   真正向右走才向右探出 CAM_LOOK_AHEAD；真正向左走只回摆 CAM_LOOK_AHEAD_BACK；
+	#   原地静止转身（速度很小）保持中性 CAM_LOOK_AHEAD_IDLE，正反向一致，镜头几乎不横移。
+	var vx := 0.0
+	if player is CharacterBody2D:
+		vx = (player as CharacterBody2D).velocity.x
+	var look_target := CAM_LOOK_AHEAD_IDLE
+	if vx > CAM_MOVE_EPS:
+		look_target = CAM_LOOK_AHEAD
+	elif vx < -CAM_MOVE_EPS:
+		look_target = -CAM_LOOK_AHEAD_BACK
+	_cam_look_ahead = lerpf(_cam_look_ahead, look_target, 1.0 - exp(-delta / CAM_LOOK_AHEAD_SMOOTH_TIME))
+	var shot_focus_x := focus_x + _cam_look_ahead
 	var target_x := cam_x
-	if focus_x > cam_x + CAM_X_DEADZONE:
-		target_x = focus_x - CAM_X_DEADZONE
-	elif focus_x < cam_x - CAM_X_DEADZONE:
-		target_x = focus_x + CAM_X_DEADZONE
+	if shot_focus_x > cam_x + CAM_X_DEADZONE:
+		target_x = shot_focus_x - CAM_X_DEADZONE
+	elif shot_focus_x < cam_x - CAM_X_DEADZONE:
+		target_x = shot_focus_x + CAM_X_DEADZONE
 	var edge_lo := -INF
 	var edge_hi := INF
 	if has_partner:
@@ -347,6 +373,23 @@ func _try_start_room_transition() -> bool:
 	if not _enemy_spawner.has_method("get_room_count") or not _enemy_spawner.has_method("get_room"):
 		return false
 	var room_count := int(_enemy_spawner.call("get_room_count"))
+	var half_w := _view_half_width()
+	var partner_pos := _partner_pos()
+	# 兜底：若“下一间”的进房安全区已整体落在双人身后（例如火狐孵化前双人已跑过第一间，
+	# 或途中跳过某间），把这间已错过的房间跳过、继续判断后面的房间，
+	# 避免永远卡在“下一间”导致后面所有房间都不再触发。
+	while _cam_next_room >= 0 and _cam_next_room < room_count:
+		var passed_room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
+		if passed_room.is_empty():
+			return false
+		var passed_entry_hi := float(passed_room["cam_x"]) + half_w - ROOM_ENTRY_MARGIN
+		var leftmost := player.global_position.x
+		if not is_nan(partner_pos.x):
+			leftmost = minf(leftmost, partner_pos.x)
+		if leftmost > passed_entry_hi + 0.5:
+			_cam_next_room += 1
+			continue
+		break
 	if _cam_next_room < 0 or _cam_next_room >= room_count:
 		return false
 	var room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
@@ -356,10 +399,8 @@ func _try_start_room_transition() -> bool:
 		return false
 	var target_cam_x := float(room["cam_x"])
 	var target_cam_y := float(room["cam_y"])
-	var half_w := _view_half_width()
 	if not _is_in_room_entry(player.global_position.x, target_cam_x, half_w):
 		return false
-	var partner_pos := _partner_pos()
 	if not is_nan(partner_pos.x) and not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
 		return false
 	_cam_room_index = _cam_next_room
@@ -618,8 +659,6 @@ func _spawn_boss() -> void:
 		boss.connect("boss_defeated", Callable(self, "_on_boss_defeated"))
 	add_child(boss)
 	boss.global_position = spawn_pos
-	if is_instance_valid(boss_label):
-		boss_label.text = "第二关 Boss：幽林古树灵（地图末端）"
 	print("[Boss] 第二关 Boss 幽林古树灵在场景最后出场 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
 
 
@@ -687,17 +726,6 @@ func _build_hud() -> void:
 	game_hud = HUD_SCENE.instantiate() as Control
 	game_hud.name = "StatusHUD"
 	canvas.add_child(game_hud)
-	# 调试说明
-	var help := Label.new()
-	help.name = "HelpLabel"
-	help.position = Vector2(12.0, 120.0)
-	help.text = "5 间房：第1间只出飞鸟 · 第2间+冰雪孢子菇 · 第3间+霜角鹿 · 第4间+灯笼菇\n清完全部房间走到地图末端，Boss 幽林古树灵出现\nN=伤害Boss20  P=强制Boss二阶段"
-	help.modulate = Color(1.0, 1.0, 1.0, 0.8)
-	canvas.add_child(help)
-	boss_label = Label.new()
-	boss_label.name = "BossLabel"
-	boss_label.position = Vector2(12.0, 160.0)
-	canvas.add_child(boss_label)
 
 
 func _on_player_health_changed(current: int, maximum: int) -> void:
@@ -783,10 +811,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_N:
+	if key.keycode == KEY_F9:
 		if boss.state != boss.State.DEATH:
 			boss.take_damage(20, player.global_position, "调试")
-	elif key.keycode == KEY_P:
+	elif key.keycode == KEY_F10:
 		if boss.phase == 1 and boss.state != boss.State.DEATH:
 			boss.set("hp", boss.phase2_hp)
 			boss.health_changed.emit(boss.hp, boss.max_hp)
@@ -821,6 +849,7 @@ func _restart_test() -> void:
 	_cam_advance_base_y = 0.0
 	_cam_vel = Vector2.ZERO
 	_cam_ground_y = 0.0
+	_cam_look_ahead = 0.0
 	_boss_spawned = false
 	_boss_defeated = false
 	_boss_trigger_x = BOSS_TRIGGER_X
@@ -838,7 +867,6 @@ func _restart_test() -> void:
 	boss = null
 	drop_spawner = null
 	game_hud = null
-	boss_label = null
 	call_deferred("_start_test")
 
 

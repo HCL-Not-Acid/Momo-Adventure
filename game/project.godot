@@ -15,7 +15,7 @@ ss2d/version="3.3.2"
 [application]
 
 config/name="Momo's Adventure"
-run/main_scene="res://scenes/ui/main_menu.tscn"
+run/main_scene="uid://chj017cwsrsqy"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -38,7 +38,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/rmsmartshape/plugin.cfg")
+enabled=PackedStringArray()
 
 [input]
 

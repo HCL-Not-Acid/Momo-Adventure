@@ -10,8 +10,8 @@ size = Vector2(48, 48)
 size = Vector2(50, 46)
 
 [node name="VineLobberEnemy" type="CharacterBody2D"]
-collision_layer = 0
-collision_mask = 2
+collision_layer = 32
+collision_mask = 34
 script = ExtResource("1_script")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]

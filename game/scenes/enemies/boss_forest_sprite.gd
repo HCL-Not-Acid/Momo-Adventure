@@ -17,12 +17,12 @@ const FRAMES := preload("res://scenes/enemies/boss_forest_ancient_mini_frames.tr
 const BULLET_SCENE := preload("res://scenes/combat/sprite_bullet.tscn")
 const HP_BAR_SCRIPT := preload("res://scenes/enemies/enemy_hp_bar.gd")
 
-# 48×48 规格：脚底 = 节点 y + 24
-const BODY_HALF_W := 24.0
-const FOOT_OFFSET := 24.0
+# 96×96 规格（原 48×48 整体放大 2 倍）：脚底 = 节点 y + 48
+const BODY_HALF_W := 48.0
+const FOOT_OFFSET := 48.0
 const FLOOR_MASK := 3
-const SPRITE_SCALE := 0.22                 # 帧高 ~100px → 显示约 48px
-const SCALE_MINI_IDLE := 0.22
+const SPRITE_SCALE := 0.44                 # 原 0.22 → 显示尺寸 2 倍（帧高 ~100px → 显示约 45px，物理体 96px）
+const SCALE_MINI_IDLE := 0.44
 const OFFSET_MINI_IDLE: Array = [0.0, 4.0, 5.0, 2.0, 3.0]
 const OFFSET_MINI_WALK: Array = [1.0, 7.5, 3.0, 0.0, 4.0, 4.0]
 const OFFSET_MINI_ATTACK: Array = [0.0, 2.0, 1.5, 1.0]
@@ -67,10 +67,9 @@ func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("attack_targets")
 	_play("idle")
-	# 头顶血条：精灵实际显示约 19px 宽、头顶在节点 y≈-2（不是物理脚底 FOOT_OFFSET=24）
-	# 故缩小到 24px 贴合本体，并按视觉头顶定位，避免悬得过高或盖住身体
+	# 头顶血条：精灵放大 2 倍后约 40px 宽、头顶在节点 y≈+2（物理脚底 FOOT_OFFSET=48）
 	var bar := HP_BAR_SCRIPT.new()
-	bar.setup(24.0, 2.0, 3.0)
+	bar.setup(44.0, 2.0, 3.0)
 	add_child(bar)
 
 func _physics_process(delta: float) -> void:
@@ -133,7 +132,7 @@ func _fire_bullet() -> void:
 	bullet.set("damage_source", self)
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(bullet)
-	bullet.global_position = to_global(Vector2(0.0, 10.0))
+	bullet.global_position = to_global(Vector2(0.0, 24.0))
 	var dir_x := _facing if not is_zero_approx(_facing) else 1.0
 	bullet.setup(bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
 	print("[林精 %s] 吐出等离子弹（伤害 %d，速度 %.0f）" % [name, bullet_damage, bullet_speed])
@@ -199,6 +198,13 @@ func _apply_frame() -> void:
 	var fi := clampi(_anim_frame, 0, arr.size() - 1)
 	sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	sprite.offset.y = float(ANCHOR.get(_anim, 0.0)) + float(arr[fi])
+	# 放大 2 倍后把每帧的显示底边精确压到物理脚底（节点 y + FOOT_OFFSET），脚底贴地不悬空
+	var tex := FRAMES.get_frame_texture(_anim, _anim_frame) as AtlasTexture
+	if tex != null:
+		var bottom_local := (sprite.offset.y + tex.region.size.y * 0.5) * sprite.scale.y
+		sprite.position.y = FOOT_OFFSET - bottom_local
+	else:
+		sprite.position.y = 0.0
 
 func _advance_anim(delta: float) -> void:
 	if _anim == "":

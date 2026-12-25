@@ -4,10 +4,10 @@
 [ext_resource type="SpriteFrames" path="res://scenes/enemies/boss_moss_guardian_frames.tres" id="2_frames"]
 
 [sub_resource type="RectangleShape2D" id="3_body"]
-size = Vector2(96, 96)
+size = Vector2(96, 144)
 
 [sub_resource type="RectangleShape2D" id="5_hurt"]
-size = Vector2(88, 84)
+size = Vector2(88, 126)
 
 [node name="BossMossGuardian" type="CharacterBody2D" unique_id=1859477001]
 collision_layer = 16
@@ -22,6 +22,7 @@ sprite_frames = ExtResource("2_frames")
 animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=21005170]
+position = Vector2(0, -24)
 shape = SubResource("3_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1284986546]
@@ -30,5 +31,5 @@ collision_mask = 0
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=1092796678]
-position = Vector2(0, -6)
+position = Vector2(0, -27)
 shape = SubResource("5_hurt")
