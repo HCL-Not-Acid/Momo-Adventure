@@ -234,6 +234,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("pet_moss_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_enter_hurt()
 
 # --- 状态切换 ---
@@ -259,6 +260,7 @@ func _enter_windup(p: Node2D) -> void:
 	_anim_frame = last
 	_apply_frame()
 	sprite.modulate = Color(1.45, 1.6, 1.0)
+	SfxManager.play("pet_moss_windup", global_position, 1.0, -5.0)
 	print("[苔藓灵宠 %s] 卷曲预警 %.1fs，朝%s" % [name, windup_time, "右" if _roll_dir > 0.0 else "左"])
 
 func _start_roll(_p: Node2D) -> void:
@@ -271,6 +273,7 @@ func _start_roll(_p: Node2D) -> void:
 	sprite.modulate = Color.WHITE
 	_set_hitbox(true)
 	_play("attack", true)
+	SfxManager.play("pet_moss_roll", global_position, 1.0, -3.0)
 	print("[苔藓灵宠 %s] 滚动碾压（%d 伤害，方向 %s）" % [name, roll_damage, "右" if _roll_dir > 0.0 else "左"])
 
 ## 滚动推进：追踪修正 + 撞墙反弹 + 到时停下
@@ -366,6 +369,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	velocity = Vector2.ZERO
 	sprite.modulate = Color.WHITE
+	SfxManager.play("pet_moss_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	print("[苔藓灵宠 %s] 死亡，0.15s 后掉 %s" % [name, EGG_ITEM_ID])
 	# 0.15s 后发掉落通知（enemy-rules.md §4 / §7：固定掉 1 个灵宠蛋，不走掉落表）

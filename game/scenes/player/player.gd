@@ -20,6 +20,8 @@ const PickupInteraction := preload("res://scenes/player/pickup_interaction.gd")
 const JumpPuff := preload("res://scenes/player/jump_puff.gd")
 const LAND_DUST_TEXTURE := preload("res://assets/sprites/player/player_land_dust.png")
 const LAND_DUST_MIN_SPEED := 100.0
+const RUN_STEP_INTERVAL := 0.34       # 普通跑步脚步声间隔
+const RUN_DASH_STEP_INTERVAL := 0.16  # 平地冲刺时的高频脚步声间隔
 const PickupFeedback := preload("res://scenes/ui/pickup_feedback.gd")
 const MAX_LEVEL := 5
 const LEVEL_XP_REQUIRED: Array[int] = [60, 120, 200, 300]  # 1→2、2→3、3→4、4→5
@@ -52,8 +54,8 @@ const COOP_CAMERA_FOLLOW_RATE := 2.5
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 
 @export var move_speed := 180.0
-@export var jump_speed := -300.0
-@export var second_jump_speed_multiplier := 1.15
+@export var jump_speed := -380.0
+@export var second_jump_speed_multiplier := 300.0 / 380.0
 @export var gravity := 980.0
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0
@@ -140,6 +142,7 @@ var guard_time_remaining := 0.0
 var shield_time_remaining := 0.0
 var _shield_flash_remaining := 0.0
 var _stomp_armed := false
+var _run_step_timer := 0.0
 var _has_stood_on_floor := false
 var stamina := MAX_STAMINA
 var stamina_regen_elapsed := 0.0
@@ -305,6 +308,7 @@ func _physics_process(delta: float) -> void:
 		if not jump_would_split:
 			velocity.y = next_jump_speed
 			jumps_used += 1
+			SfxManager.play("player_jump", global_position, 1.15 if jumps_used == 2 else 1.0, 11.0)
 			if jumps_used == 2:
 				JumpPuff.spawn(self, Vector2.DOWN * BODY_FEET_OFFSET, Color("fff3cf"))
 
@@ -366,6 +370,23 @@ func _physics_process(delta: float) -> void:
 	_update_locomotion_animation(horizontal)
 	if moving_in_dash and _dash_started_in_air and not is_on_floor() and dash_remaining > 0.0:
 		_update_air_dash_afterimage(delta)
+	# 跑步脚步声按固定间隔触发：平地冲刺时用更密的节奏，空中冲刺仍用 player_dash
+	var dashing_on_ground := dash_remaining > 0.0 and is_on_floor() and not _dash_started_in_air
+	if (not dead and is_on_floor() and not is_climbing_ladder
+			and (not is_zero_approx(horizontal) or dashing_on_ground)
+			and giant_time_remaining <= 0.0 and dash_end_lag_remaining <= 0.0
+			and not is_attacking and not skill_one_active and hurt_animation_remaining <= 0.0
+			and (dashing_on_ground or dash_remaining <= 0.0)):
+		_run_step_timer -= delta
+		if _run_step_timer <= 0.0:
+			if dashing_on_ground:
+				SfxManager.play("player_run_step", global_position, randf_range(1.02, 1.10), -19.0)
+				_run_step_timer = RUN_DASH_STEP_INTERVAL
+			else:
+				SfxManager.play("player_run_step", global_position, randf_range(0.94, 1.06), -20.0)
+				_run_step_timer = RUN_STEP_INTERVAL
+	else:
+		_run_step_timer = minf(_run_step_timer, 0.08)
 
 
 func _exit_tree() -> void:
@@ -492,9 +513,12 @@ func _update_shield_visual(delta: float) -> void:
 func _on_shield_projectile_blocked() -> void:
 	_shield_flash_remaining = 0.15
 	_update_shield_visual(0.0)
+	SfxManager.play("player_block", global_position, 1.0, -8.0)
 
 
 func _spawn_landing_dust(landing_speed: float) -> void:
+	var impact := clampf(inverse_lerp(LAND_DUST_MIN_SPEED, 520.0, landing_speed), 0.0, 1.0)
+	SfxManager.play("player_land", global_position, 1.0, lerpf(-10.0, -4.0, impact))
 	var dust := Sprite2D.new()
 	dust.name = "LandingDust"
 	dust.texture = LAND_DUST_TEXTURE
@@ -502,7 +526,6 @@ func _spawn_landing_dust(landing_speed: float) -> void:
 	dust.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# 每帧中心在 (32, 32)，落地基线在 y=48。
 	dust.offset.y = -16.0
-	var impact := clampf(inverse_lerp(LAND_DUST_MIN_SPEED, 520.0, landing_speed), 0.0, 1.0)
 	var dust_scale := lerpf(0.78, 1.15, impact)
 	dust.scale = Vector2.ONE * dust_scale
 	dust.z_index = z_index
@@ -626,6 +649,7 @@ func _try_use_skill_one() -> void:
 	whirlwind_slash_visual.flip_h = facing < 0
 	whirlwind_slash_visual.frame = 0
 	whirlwind_slash_visual.play("spin-slash")
+	SfxManager.play("player_spin", global_position, 1.0, -3.0)
 
 
 func _update_whirlwind_hits() -> void:
@@ -677,6 +701,12 @@ func _try_start_dash(horizontal: float) -> void:
 	_cancel_attack()
 	attack_area.monitoring = false
 	is_climbing_ladder = false
+	if _dash_started_in_air:
+		SfxManager.play("player_dash", global_position, 1.0, -4.0)
+	else:
+		# 平地冲刺用密集的高频跑步声起手，后续由 _physics_process 的冲刺节奏接上
+		SfxManager.play("player_run_step", global_position, randf_range(1.02, 1.10), -19.0)
+		_run_step_timer = RUN_DASH_STEP_INTERVAL
 
 
 func _update_air_dash_afterimage(delta: float) -> void:
@@ -829,6 +859,7 @@ func _try_start_attack() -> void:
 	body_visual.scale = Vector2(0.136, 0.136) * visual_scale_multiplier
 	body_visual.position.y = -7.7
 	body_visual.play("attack")
+	SfxManager.play("player_sword_swing", global_position, randf_range(0.96, 1.04), -6.0)
 
 
 func _update_attack() -> void:
@@ -1046,6 +1077,7 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 		return false
 	if hedgehog_time_remaining > 0.0 or shield_time_remaining > 0.0:
 		# 沿用正常受击的0.8秒保护；先设置保护，防止反伤回调重复触发。
+		SfxManager.play("player_block", global_position, 1.0, -6.0)
 		hurt_invulnerability_remaining = hurt_invulnerability
 		if shield_time_remaining > 0.0:
 			_shield_flash_remaining = 0.15
@@ -1072,6 +1104,10 @@ func receive_enemy_hit(amount: int, source: Node2D = null) -> bool:
 	body_visual.play("hurt")
 	_hurt_flash_remaining = HURT_FLASH_DURATION
 	_hurt_flash_material.set_shader_parameter("flash", 1.0)
+	if health <= 0:
+		SfxManager.play("player_death", global_position, 1.0, -1.0)
+	else:
+		SfxManager.play("player_hurt", global_position, randf_range(0.96, 1.04), -2.0)
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
@@ -1102,6 +1138,7 @@ func heal(amount: int) -> int:
 	health = mini(max_health, health + amount)
 	var restored := health - previous_health
 	if restored > 0:
+		SfxManager.play("player_heal", global_position, 1.0, -6.0)
 		health_changed.emit(health, max_health)
 	return restored
 
@@ -1188,6 +1225,7 @@ func _gain_player_exp(amount: int) -> void:
 
 ## 升级：提升攻击力与最大生命，并恢复生命、精力各30点（不超过上限）。
 func _apply_level_up() -> void:
+	SfxManager.play("level_up", global_position, 1.0, -3.0)
 	level += 1
 	max_health += MAX_HEALTH_PER_LEVEL
 	health = mini(max_health, health + 30)

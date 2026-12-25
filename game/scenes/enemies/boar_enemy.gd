@@ -222,6 +222,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("boar_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_enter_hurt()
 
 # --- 状态切换 ---
@@ -241,6 +242,7 @@ func _enter_warn(p: Node2D) -> void:
 		_facing = dir
 	# 冲锋第 1 帧：低头蓄势
 	_play("charge")
+	SfxManager.play("boar_warn", global_position, 1.0, -4.0)
 	# 蓄力发光（可读前摇）
 	sprite.modulate = Color(1.5, 1.35, 0.7)
 	print("[野猪 %s] 低头警告 %.2fs，朝%s" % [name, warn_time, "右" if _facing > 0.0 else "左"])
@@ -253,6 +255,7 @@ func _start_charge() -> void:
 	sprite.modulate = Color.WHITE
 	_set_hitbox(true)
 	_play("charge", true)
+	SfxManager.play("boar_charge", global_position, 1.0, -2.0)
 	print("[野猪 %s] 冲锋（%d 伤害，方向 %s）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
 
 func _enter_skid() -> void:
@@ -287,6 +290,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	velocity = Vector2.ZERO
 	sprite.modulate = Color.WHITE
+	SfxManager.play("boar_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	print("[野猪 %s] 死亡，0.15s 后走掉落表 %s" % [name, DROP_TABLE_ID])
 	# 0.15s 后发掉落通知（enemy-rules.md §4）

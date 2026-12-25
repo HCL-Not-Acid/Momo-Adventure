@@ -230,6 +230,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("spore_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_enter_hurt()
 
 ## 玩家攻击判定（Area2D 命中一次后由玩家侧关闭，这里只负责扣血）
@@ -294,11 +295,13 @@ func _fire_bullet() -> void:
 	if is_zero_approx(dir_x):
 		dir_x = 1.0
 	bullet.setup(bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
+	SfxManager.play("spore_shoot", global_position, 1.0, -4.0)
 
 func _die() -> void:
 	_alive = false
 	state = State.DEATH
 	body_collision.set_deferred("disabled", true)
+	SfxManager.play("spore_death", global_position, 1.0, -1.0)
 	# 播放死亡帧序列
 	_play_death_frames()
 

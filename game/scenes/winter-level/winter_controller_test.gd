@@ -56,7 +56,15 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(info_label):
 		return
 	var px: float = player.global_position.x if is_instance_valid(player) else -1.0
-	var busy: bool = bool(ctrl.get("_busy")) if is_instance_valid(ctrl) else false
-	var locked: bool = bool(ctrl.get("_locked")) if is_instance_valid(ctrl) else false
+	var busy: bool = false
+	var locked: bool = false
+	if is_instance_valid(ctrl):
+		# Enemies 节点挂的是 winter_enemy_controller.gd，没有 _busy/_locked 成员；
+		# 改成按实际房间状态显示：有激活房间即视为战斗/立墙阶段。
+		var active_room: int = int(ctrl.get("_active_room"))
+		if active_room >= 0:
+			locked = true
+			if ctrl.has_method("is_room_clear"):
+				busy = not bool(ctrl.call("is_room_clear", active_room))
 	info_label.text = "A/D移动 空格跳 J攻击 K冲刺 E拾取\n玩家x=%.0f  战斗=%s  立墙=%s" % [
 		px, "是" if busy else "否", "是" if locked else "否"]

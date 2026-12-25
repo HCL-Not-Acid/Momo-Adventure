@@ -27,6 +27,8 @@ var _trail: TRAIL
 
 func _ready() -> void:
 	super._ready()
+	_hurt_sfx = "pet_fox_hurt"
+	_death_sfx = "pet_fox_death"
 	_splash_color = Color(1.0, 0.58, 0.28)
 	# 状态交给玩家 2 HUD，角色头顶不显示资源条。
 	for bar in [_exp_bar, _health_bar, _stamina_bar]:
@@ -85,6 +87,7 @@ func _on_fox_frame_changed() -> void:
 	if dead or not _attack_hit_pending or _sprite.animation != &"attack" or _sprite.frame != FIREBALL_RELEASE_FRAME:
 		return
 	_attack_hit_pending = false
+	SfxManager.play("pet_fox_fire", global_position, 1.0, -4.0)
 	if has_volley():
 		fire_pet_bolts(_attack_facing, FIREBALL_MUZZLE, false, [0.0, 0.0, 0.0])
 	else:
@@ -142,6 +145,7 @@ func _try_skill() -> void:
 	_dash_left = DASH_DISTANCE
 	_trail = null
 	_play("move", true)
+	SfxManager.play("pet_fox_dash", global_position, 1.0, -3.0)
 
 
 func _physics_process(delta: float) -> void:

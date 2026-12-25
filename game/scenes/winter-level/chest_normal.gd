@@ -81,6 +81,7 @@ func open() -> void:
 		return
 	_is_opened = true
 	_hint.visible = false
+	SfxManager.play("chest_open", global_position, 1.0, 3.0)
 	_play_open_animation()
 
 

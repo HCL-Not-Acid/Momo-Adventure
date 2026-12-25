@@ -22,24 +22,25 @@ const PET_BOLT := preload("res://scenes/pets/firefox_projectile.tscn")
 const SPLASH_TEXTURE := preload("res://assets/sprites/enemies/pet_splash_impact.png")
 const STAMINA_REGEN_AMOUNT := 20
 const STAMINA_REGEN_INTERVAL := 10.0
+const RUN_STEP_INTERVAL := 0.30   # 平缓跑步声的触发间隔（略短于单段 0.34s 音效，衔接不断档）
 const MAX_HEALTH_BY_STAGE: Array[int] = [120, 135, 150]
 const ATTACK_DAMAGE := 10
 const ATTACK_RANGE := 140.0
-const ATTACK_INTERVAL := 0.8
+const ATTACK_INTERVAL := 0.55
 const ROOT_DURATION := 1.0
 const SKILL_DAMAGE := 18
 const SKILL_RADIUS := 80.0
 const SKILL_COST := 30
 const SKILL_COOLDOWN := 6.0
-const ATTACK_HIT_DELAY := 0.12
+const ATTACK_HIT_DELAY := 0.15
 const VOLLEY_SHOT_DELAY := 0.08
-const ATTACK_LOCK_TIME := 0.4
+const ATTACK_LOCK_TIME := 0.28
 const SKILL_LOCK_TIME := 0.5
 const HURT_INVULNERABILITY := 0.8
 const GRAVITY := 980.0
 const MAX_FALL_SPEED := 600.0
 const MOVE_SPEED := 180.0
-const JUMP_SPEED := -360.0
+const JUMP_SPEED := -380.0
 const DOUBLE_JUMP_SPEED := -390.0
 const XP_REQUIRED: Array[int] = [200, 500]
 
@@ -72,6 +73,12 @@ var _exp_bar: ProgressBar
 var _health_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _animation_metrics: Dictionary = {}
+
+
+var _hurt_sfx := "pet_moss_hurt"
+var _death_sfx := "pet_moss_death"
+var _run_step_sfx := ""
+var _run_step_timer := 0.0
 
 
 func _ready() -> void:
@@ -162,6 +169,14 @@ func _physics_process(delta: float) -> void:
 	velocity.x = CoopMotion.limit_x(self, player, velocity.x, delta)
 	move_and_slide()
 	_update_locomotion_animation(horizontal)
+	# 平缓的跑步声按固定间隔触发，不绑动画帧，避免一顿一顿的节奏
+	if _run_step_sfx != "" and is_on_floor() and not is_zero_approx(horizontal) and _action_lock <= 0.1:
+		_run_step_timer -= delta
+		if _run_step_timer <= 0.0:
+			SfxManager.play(_run_step_sfx, global_position, randf_range(0.96, 1.04), -26.0)
+			_run_step_timer = RUN_STEP_INTERVAL
+	else:
+		_run_step_timer = minf(_run_step_timer, 0.06)
 
 
 func _is_movement_locked() -> bool:
@@ -223,6 +238,7 @@ func _try_attack() -> void:
 	_attack_hit_elapsed = 0.0
 	_attack_hit_pending = true
 	_play("attack", true)
+	SfxManager.play("moss_root_attack", global_position, 1.0, -4.0)
 
 
 func _update_attack_hit(delta: float) -> void:
@@ -253,6 +269,7 @@ func _try_skill() -> void:
 	_skill_cooldown = SKILL_COOLDOWN
 	_action_lock = SKILL_LOCK_TIME
 	_play("skill", true)
+	SfxManager.play("moss_thorn_burst", global_position, 1.0, -3.0)
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not candidate is Node2D or not is_instance_valid(candidate):
 			continue
@@ -444,7 +461,10 @@ func take_damage(amount: int) -> bool:
 	_update_resource_bars()
 	if health <= 0:
 		dead = true
+		SfxManager.play(_death_sfx, global_position, 1.0, -3.0)
 		_on_defeated()
+	else:
+		SfxManager.play(_hurt_sfx, global_position, randf_range(0.96, 1.04), -5.0)
 	return true
 
 
@@ -458,6 +478,7 @@ func heal(amount: int) -> int:
 	var previous := health
 	health = mini(max_health, health + amount)
 	if health != previous:
+		SfxManager.play("pet_heal", global_position, 1.0, -6.0)
 		health_changed.emit(health, max_health)
 		_update_resource_bars()
 	return health - previous
