@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" uid="uid://b7yr08qc04ytf" path="res://momo_meadow/full/ui/thumb.png" id="21_thumb"]
 [ext_resource type="Script" uid="uid://c40y7hxaa58fx" path="res://scenes/ui/meadow_volume_slider.gd" id="22_slider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/p2_key_settings.tscn" id="23_keys"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/双人小游戏木牌.png" id="24_badge"]
 
 [sub_resource type="SystemFont" id="SystemFont_menu"]
 font_names = PackedStringArray("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC")
@@ -60,6 +61,18 @@ offset_right = 1020.0
 offset_bottom = 296.0
 mouse_filter = 2
 texture = ExtResource("3_logo")
+
+[node name="CoopBadge" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+expand_mode = 1
+stretch_mode = 5
+offset_left = 900.0
+offset_top = 262.0
+offset_right = 1040.0
+offset_bottom = 309.0
+mouse_filter = 2
+texture = ExtResource("24_badge")
 
 [node name="StartBtn" type="TextureButton" parent="." unique_id=332267631]
 texture_filter = 1
