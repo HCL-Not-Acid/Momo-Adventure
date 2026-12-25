@@ -279,6 +279,7 @@ func _enter_windup(p: Node2D) -> void:
 	var dir := signf(p.global_position.x - global_position.x)
 	if dir != 0.0:
 		_facing = dir
+	SfxManager.play("ice_stag_warn", global_position, 1.0, -5.0)
 	_show_frame("attack", 0)
 	print("[霜角鹿 %s] 低头刨雪 %.1fs（朝%s，可打断）" % [name, windup_time, "右" if _facing > 0.0 else "左"])
 
@@ -289,6 +290,7 @@ func _start_charge() -> void:
 	_charge_hit_bodies.clear()
 	_thorn_spawned = 0            # 从起点开始按跑过距离逐段铺
 	_set_charge_hitbox(true)
+	SfxManager.play("ice_stag_charge", global_position, 1.0, -2.0)
 	_show_frame("attack", 1)
 	print("[霜角鹿 %s] 直线冲锋（%d 伤，朝%s，身后留荆棘地刺5伤）" % [name, charge_damage, "右" if _facing > 0.0 else "左"])
 
@@ -306,6 +308,7 @@ func _enter_hurt(extra_stun: float) -> void:
 	_state_timer = 0.0
 	velocity.x = 0.0
 	_set_charge_hitbox(false)
+	SfxManager.play("ice_stag_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_play("hurt", true)
 	sprite.modulate = Color(1.3, 0.85, 0.85)
 	print("[霜角鹿 %s] 受击，剩余 HP %d（硬直 %.2fs）" % [name, hp, hurt_stun + extra_stun])
@@ -334,6 +337,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	velocity = Vector2.ZERO
 	sprite.modulate = Color.WHITE
+	SfxManager.play("ice_stag_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	var death_pos := global_position + Vector2(0.0, FOOT_OFFSET)
 	print("[霜角鹿 %s] 死亡，0.15s 后走掉落表 %s" % [name, DROP_TABLE_ID])

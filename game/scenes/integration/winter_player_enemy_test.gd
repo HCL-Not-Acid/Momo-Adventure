@@ -635,6 +635,7 @@ func _spawn_boss() -> void:
 		boss.connect("boss_defeated", Callable(self, "_on_boss_defeated"))
 	add_child(boss)
 	boss.global_position = spawn_pos
+	MusicManager.play_boss_music(boss)
 	print("[Boss] 第二关 Boss 幽林古树灵在场景最后出场 @ (%.0f, %.0f)" % [spawn_pos.x, spawn_pos.y])
 
 
@@ -655,6 +656,7 @@ func _on_boss_defeated() -> void:
 	if _boss_defeated:
 		return
 	_boss_defeated = true
+	MusicManager.stop_boss_music(boss)
 	print("[Boss] 幽林古树灵被击败，第二关通关卡片即将出现")
 	var timer := get_tree().create_timer(1.0)
 	timer.timeout.connect(_show_victory_card)

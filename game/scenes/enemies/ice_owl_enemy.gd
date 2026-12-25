@@ -427,6 +427,7 @@ func _enter_windup(p: Node2D) -> void:
 	_state_timer = 0.0
 	_face_player(p)
 	_show_frame("attack", 0)
+	SfxManager.play("ice_owl_windup", global_position, 1.0, -5.0)
 	print("[雪鸮 %s] 前摇 %.1fs（收拢翅膀，锁定朝%s）" % [name, windup_time, "右" if _facing > 0.0 else "左"])
 
 func _enter_dive(p: Node2D) -> void:
@@ -445,6 +446,7 @@ func _enter_dive(p: Node2D) -> void:
 	if not is_nan(ground_limit) and _dive_to.y > ground_limit:
 		_dive_to.y = ground_limit
 	_set_dive_hitbox(true)
+	SfxManager.play("ice_owl_dive", global_position, 1.0, -3.0)
 	_show_frame("attack", 2)
 	print("[雪鸮 %s] 俯冲 %.1fs（判定开启，目标 %.0f,%.0f）" % [name, dive_time, _dive_to.x, _dive_to.y])
 
@@ -517,6 +519,7 @@ func _enter_hurt() -> void:
 	_set_dive_hitbox(false)
 	_show_frame("hurt", 0)
 	sprite.modulate = Color(1.2, 0.9, 0.9)
+	SfxManager.play("ice_owl_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	print("[雪鸮 %s] 受击，剩余 HP %d" % [name, hp])
 
 func _die() -> void:
@@ -529,6 +532,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	hurt_box.set_deferred("monitorable", false)
 	sprite.modulate = Color.WHITE
+	SfxManager.play("ice_owl_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	# 掉落点给脚底，掉落生成器会再竖直投影到地面，保证拾取物落地不悬空
 	var death_pos := global_position + Vector2(0.0, BODY_HALF_H)

@@ -1,10 +1,10 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://dhlg1wvjve4g7"]
 
-[ext_resource type="Texture2D" uid="uid://d13pq86quhceo" path="res://assets/sprites/enemies/ice_owl_idle_spritesheet.png" id="1_idle"]
-[ext_resource type="Texture2D" uid="uid://xy7wql7wwnnr" path="res://assets/sprites/enemies/ice_owl_walk_spritesheet.png" id="2_walk"]
-[ext_resource type="Texture2D" uid="uid://07wkkhfghhfn" path="res://assets/sprites/enemies/ice_owl_attack_spritesheet.png" id="3_attack"]
-[ext_resource type="Texture2D" uid="uid://dcg6gwlgptcii" path="res://assets/sprites/enemies/ice_owl_hurt_spritesheet.png" id="4_hurt"]
-[ext_resource type="Texture2D" uid="uid://wmch4s4h0s2w" path="res://assets/sprites/enemies/ice_owl_death_spritesheet.png" id="5_death"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_owl_idle_spritesheet.png" id="1_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_owl_walk_spritesheet.png" id="2_walk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_owl_attack_spritesheet.png" id="3_attack"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_owl_hurt_spritesheet.png" id="4_hurt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_owl_death_spritesheet.png" id="5_death"]
 
 [sub_resource type="AtlasTexture" id="at_idle_0"]
 atlas = ExtResource("1_idle")

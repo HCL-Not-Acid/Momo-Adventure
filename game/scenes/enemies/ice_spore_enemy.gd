@@ -180,6 +180,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 func _enter_hurt() -> void:
 	state = State.HURT
 	_state_timer = 0.0
+	SfxManager.play("ice_spore_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_play("hurt", true)
 	sprite.modulate = Color(1.15, 0.9, 0.9)
 	var t := get_tree().create_timer(hurt_stun)
@@ -201,6 +202,7 @@ func _enter_windup() -> void:
 	state = State.WINDUP
 	_state_timer = 0.0
 	_show_frame("attack", 0)
+	SfxManager.play("ice_spore_windup", global_position, 1.0, -5.0)
 	print("[冰雪孢子菇 %s] 射击：前摇 → 发射蓝色气体 → 后坐" % name)
 	sprite.modulate = Color(1.5, 1.4, 0.7)
 
@@ -231,11 +233,13 @@ func _fire_gas() -> void:
 		dir_x = 1.0
 	gas.global_position = global_position + Vector2(GAS_MUZZLE_OFFSET.x * dir_x, GAS_MUZZLE_OFFSET.y)
 	gas.call("setup", bullet_damage, bullet_speed, bullet_life, Vector2(dir_x, 0.0))
+	SfxManager.play("ice_spore_shoot", global_position, 1.0, -4.0)
 
 func _die() -> void:
 	_alive = false
 	state = State.DEATH
 	body_collision.set_deferred("disabled", true)
+	SfxManager.play("ice_spore_death", global_position, 1.0, -1.0)
 	_play_death_frames()
 
 func _play_death_frames() -> void:

@@ -1,14 +1,14 @@
 [gd_scene format=3 ]
 
 [ext_resource type="Script" path="res://scenes/ui/hud_panel_backup.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://blb4md0bxo250" path="res://assets/ui/hud_status_panel.png" id="2_panel"]
-[ext_resource type="Texture2D" uid="uid://dwj0vvwba72g" path="res://assets/ui/hud_portrait_frame.png" id="3_frame"]
-[ext_resource type="Texture2D" uid="uid://c00u3u3nvw4li" path="res://assets/ui/hud_portrait_player_1.png" id="4_player"]
-[ext_resource type="Texture2D" uid="uid://dpadupngapybh" path="res://assets/ui/hud_portrait_pet_moss.png" id="5_pet"]
-[ext_resource type="Texture2D" uid="uid://dxrrwjmqkhloq" path="res://assets/ui/hud_icon_health.png" id="6_health"]
-[ext_resource type="Texture2D" uid="uid://w778w875w16g" path="res://assets/ui/hud_icon_energy.png" id="7_energy"]
-[ext_resource type="Texture2D" uid="uid://dm6koap0ojmmj" path="res://assets/ui/hud_icon_exp.png" id="8_exp"]
-[ext_resource type="Texture2D" uid="uid://bmo3n33puna5m" path="res://assets/ui/hud_status_bar_slot.png" id="9_slot"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_status_panel.png" id="2_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_portrait_frame.png" id="3_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_portrait_player_1.png" id="4_player"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_portrait_pet_moss.png" id="5_pet"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_icon_health.png" id="6_health"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_icon_energy.png" id="7_energy"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_icon_exp.png" id="8_exp"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_status_bar_slot.png" id="9_slot"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_track"]
 

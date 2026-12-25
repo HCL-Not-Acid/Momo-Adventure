@@ -5,7 +5,7 @@ extends Control
 ## 素材自带三态（normal / focus / pressed），直接交给 TextureButton 处理；额外给所有按钮加 hover 缩放/提亮。
 
 const SETTINGS_PATH := "user://settings.cfg"
-const LEVEL_SELECT_SCENE := "res://scenes/ui/level_select.tscn"
+const INTRO_SCENE := "res://scenes/ui/intro_menu.tscn"
 const TOGGLE_ON := preload("res://momo_meadow/half/ui/toggle_on.png")
 const TOGGLE_OFF := preload("res://momo_meadow/half/ui/toggle_off.png")
 
@@ -137,7 +137,7 @@ func _apply_volume(bus_name: String, vol: float) -> void:
 
 
 func _on_start_pressed() -> void:
-	get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
+	get_tree().change_scene_to_file(INTRO_SCENE)
 
 
 func _on_quit_pressed() -> void:
