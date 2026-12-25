@@ -69,10 +69,10 @@ texture_filter = 1
 layout_mode = 0
 expand_mode = 1
 stretch_mode = 5
-offset_left = 840.0
-offset_top = 296.0
-offset_right = 1020.0
-offset_bottom = 356.0
+offset_left = 900.0
+offset_top = 262.0
+offset_right = 1040.0
+offset_bottom = 309.0
 mouse_filter = 2
 texture = ExtResource("24_badge")
 
