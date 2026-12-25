@@ -41,10 +41,12 @@ const CAM_TRANSITION_SPEED := 150.0    # 进房滑行时长 = 位移 / 该速度
 const CAM_TRANSITION_MIN_TIME := 0.85  # 进房滑行最短时长
 const CAM_TRANSITION_MAX_TIME := 1.50  # 进房滑行最长时长
 const COOP_MARGIN := 40.0           # 双人同屏时每个角色中心距画面边缘的最小留白
-const ROOM_ENTRY_MARGIN := 57.0     # 进房锁定时两人中心距房间画面边缘的最小距离（匹配闸门内侧留白）
+const ROOM_ENTRY_MARGIN := 57.0     # 进房锁定时两人中心距房间画面边缘的最小距离（留足安全余量，宽于贴边闸门）
 const COOP_VERTICAL_MARGIN := 44.0  # 玩家2 与玩家1 不同高度层时，镜头为她保留的画面留白
 const GATE_HALF_WIDTH := 18.0       # 闸门半宽（只挡玩家/灵宠）
-const GATE_EDGE_INSET := 28.0       # 闸门中心放在可视区边缘内缩量
+## 闸门中心相对可视区边缘的偏移：取 -GATE_HALF_WIDTH 使闸门内侧面正好与画面左右边缘齐平，
+## 房间可活动宽度 = 整个画面宽度（原先内缩 28px，画面左右边缘落在房间外）。
+const GATE_EDGE_INSET := -GATE_HALF_WIDTH
 
 ## 相机 y 上限（世界坐标，越小越高）：玩家跳到这个高度后镜头不再向上抬。
 ## 【实测记录】关卡最高可站立平台顶面 y=0（x≈4224 宝箱高台），玩家站立中心 y≈-20，
@@ -385,10 +387,11 @@ func _try_start_room_transition() -> bool:
 	var p2_reached := not is_nan(partner_pos.x) and partner_pos.x >= target_cam_x
 	if not p1_reached and not p2_reached:
 		return false
-	# 必须保证玩家1、2 均在房间内（含孵化中的蛋）
+	# 必须保证玩家1、2 均在房间内（含孵化中的蛋）；玩家2 尚未成形时（宠物蛋在第 2 间房才掉落）
+	# 只校验玩家1 自身在房间安全区内，避免第 1、2 间房因没有伙伴而永远无法触发。
 	if not _is_in_room_entry(player.global_position.x, target_cam_x, half_w):
 		return false
-	if is_nan(partner_pos.x) or not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
+	if not is_nan(partner_pos.x) and not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
 		return false
 	_locked_rooms[_cam_next_room] = true
 	_room_saw_enemy_in_view = false
@@ -549,8 +552,23 @@ func _is_current_room_clear() -> bool:
 
 
 ## 只要画面内同时出现的怪物全部被打倒，就允许解除锁定（不依赖玩家1或2 的位置/归属）。
+## 宠物房（R02，掉苔藓蛋孵化玩家二）额外要求蛋已捡起并孵化出玩家二，否则房间不结束。
 func _room_unlock_ready() -> bool:
-	return _is_current_room_clear()
+	if not _is_current_room_clear():
+		return false
+	if _is_pet_room(_cam_room_index) and not _has_partner_formed():
+		return false
+	return true
+
+
+## 当前房间是否配置了宠物敌（掉蛋孵化玩家二）：这类房间必须捡起并孵化蛋才能结束。
+func _is_pet_room(room_index: int) -> bool:
+	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
+		return false
+	if not _enemy_spawner.has_method("get_room"):
+		return false
+	var room: Dictionary = _enemy_spawner.call("get_room", room_index)
+	return str(room.get("pet", "")) != ""
 
 
 ## 清怪解锁后停在房间点位不动：没有计时、没有自动前移，闸门仍立着。
@@ -657,8 +675,8 @@ func _create_gate(gate_name: String) -> Dictionary:
 
 
 ## 在当前房间固定机位的可视区左右缘立起/撤下闸门。
-## 闸门内侧面离画面边缘：GATE_EDGE_INSET - GATE_HALF_WIDTH = 10px，角色中心被挡在距边缘约 55px 处，
-## 两人都稳定落在 COOP_MARGIN(40px) 安全区内。
+## 闸门内侧面与画面左右边缘齐平（GATE_EDGE_INSET = -GATE_HALF_WIDTH），房间宽度 = 整个画面尺寸；
+## 角色中心被挡在距边缘约半个身位处，不再出现画面左右边缘处在房间外的情况。
 func _apply_room_gates(room_cam_x: float, room_cam_y: float, active: bool) -> void:
 	if _advance_gate_left_shape != null and is_instance_valid(_advance_gate_left_shape):
 		_advance_gate_left_shape.disabled = not active

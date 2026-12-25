@@ -26,10 +26,11 @@ const ICE_OWL_SCENE := preload("res://scenes/enemies/ice_owl_enemy.tscn")
 const ICE_SPORE_SCENE := preload("res://scenes/enemies/ice_spore_enemy.tscn")
 const ICE_STAG_SCENE := preload("res://scenes/enemies/ice_stag_enemy.tscn")
 const LAMP_SHROOM_SCENE := preload("res://scenes/enemies/forest_lamp_shroom.tscn")
+const FOX_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
 
-## 地面怪出生点相对地面的上抬量（脚底在节点 y+24，落地后靠重力自然落稳）。
+## 地面怪出生点相对地面的上抬量（脚底在节点 y+24，落地后靠重力自然落稳；火狐脚底在 y+16）。
 const FOOT_LIFT := {
-	"spore": 24.0, "stag": 24.0, "lamp": 24.0,
+	"spore": 24.0, "stag": 24.0, "lamp": 24.0, "fox": 16.0,
 }
 
 const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
@@ -110,9 +111,10 @@ const ROOMS := [
 	{
 		# 谷地（y272）：左侧画外 y224 高台经 x≈1682..1760 连续斜坡下到谷底，右侧画外 y240 草地经
 		# x≈2467..2483→2627..2643 两段斜坡（240→224→…）与谷地连通；本间起加入冰雪孢子菇。
+		# 敌对形态火狐（掉蛋孵化玩家二）随本间其他敌人一起从画外刷出（pet="fox"）。
 		"name": "R02_valley_spore",
 		"cam_x": 2050.0, "cam_y": 224.0, "trigger_x": 1760.0,
-		"ground_enemies": 6,
+		"ground_enemies": 6, "pet": "fox",
 		"spawn_left": [1540.0, 1640.0, 224.0], "spawn_right": [2490.0, 2596.0, 240.0],
 	},
 	{
@@ -128,10 +130,11 @@ const ROOMS := [
 		# 长草地（主地面 y240，x≈3571..4304 整段平地）：左侧画外同层草地（y240）向右直走进画面；
 		# 右侧画外隔着 x≈4465..4482 缺口与台阶高台，地面怪过不来，故只设左侧刷怪带。
 		# 本间起加入灯笼菇，四种敌人齐全。
+		# cam_x 从 4150 左移到 4050（视野 [3674, 4426]），左侧刷怪带相应收在画面外平地 [3600, 3645]。
 		"name": "R04_long_meadow",
-		"cam_x": 4150.0, "cam_y": 192.0, "trigger_x": 3860.0,
+		"cam_x": 4050.0, "cam_y": 192.0, "trigger_x": 3860.0,
 		"ground_enemies": 7, "stag_allowed": true, "lamp_allowed": true,
-		"spawn_left": [3600.0, 3740.0, 240.0], "spawn_right": [],
+		"spawn_left": [3600.0, 3645.0, 240.0], "spawn_right": [],
 	},
 	{
 		# 高台长桥（主路面 y192，x≈5392..6120；下方 y256 是带台阶的低地，怪会被跳台卡住不能刷）。
@@ -144,12 +147,13 @@ const ROOMS := [
 		"spawn_left": [], "spawn_right": [6008.0, 6108.0, 192.0],
 	},
 	{
-		# 终段高台（主路面 y96，x≈8016..8656，平台中段 x≈8184 只有一道 8px 拼接细缝可正常走过；
-		# 右侧经 x≈8652..8756 斜坡下到 y160 平台与 Boss 高台）。左侧画外同层高台
-		# （y96，x≈8030..8092）向右走进画面；右侧画外已是更低一层（y160），不能从右侧刷地面怪，
-		# 故只设左侧刷怪带。本间清完后走过 Boss 触发线 x=8900 进入终段 Boss 战。
+		# 终段高台（主路面 y96，x≈8016..8656，路面已连续平整；右侧经 x≈8652..8756 斜坡下到 y160 平台与 Boss 高台）。
+		# cam_y 下移到 96，让画面底边（y≈195.76）露出右侧 y160 下坡与低地，玩家走到下坡不会只露出半个身子；
+		# 上方 y0 跳台与宝箱仍在画面内。左侧画外同层高台（y96，x≈8030..8092）向右走进画面；
+		# 右侧画外已是更低一层（y160），不能从右侧刷地面怪，故只设左侧刷怪带。
+		# 本间清完后走过 Boss 触发线 x=8900 进入终段 Boss 战。
 		"name": "R06_last_field",
-		"cam_x": 8500.0, "cam_y": 48.0, "trigger_x": 8200.0,
+		"cam_x": 8500.0, "cam_y": 96.0, "trigger_x": 8200.0,
 		"ground_enemies": 7, "stag_allowed": true, "lamp_allowed": true,
 		"spawn_left": [8030.0, 8092.0, 96.0], "spawn_right": [],
 	},
@@ -519,6 +523,12 @@ func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: floa
 	if ordered.is_empty():
 		return out
 
+	# 本房间配置的宠物敌（敌对形态，掉蛋孵化玩家二）：排在最前，随第一批敌人一起从镜头外走进画面。
+	var pet_kind := str(room.get("pet", ""))
+	if pet_kind != "" and not bounds.is_empty():
+		var pet_side := -1 if bounds.has(-1) else 1
+		ordered.insert(0, {"kind": pet_kind, "side": pet_side})
+
 	# 分批：小房间整间一批；其余按 2~3 只一批，批内不足也照常。
 	var batches: Array = []
 	if ordered.size() <= SMALL_ROOM_MAX_ENEMIES:
@@ -838,6 +848,7 @@ func _scene_for(kind: String) -> PackedScene:
 		"spore": return ICE_SPORE_SCENE
 		"stag": return ICE_STAG_SCENE
 		"lamp": return LAMP_SHROOM_SCENE
+		"fox": return FOX_SCENE
 	return ICE_SPORE_SCENE
 
 

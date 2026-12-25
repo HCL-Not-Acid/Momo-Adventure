@@ -61,7 +61,7 @@ func _set_visual(base_scl: float, off_px: float) -> void:
 enum State { IDLE, CHASE, STEP, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 		SWEEP, CAST, FEINT, ROAR, HURT, PHASE, DEATH }
 
-@export var max_hp: int = 240
+@export var max_hp: int = 360
 @export var slam_damage: int = 20
 @export var sweep_damage: int = 18
 @export var spikes_damage: int = 15
@@ -112,7 +112,7 @@ enum State { IDLE, CHASE, STEP, THINK, TELEGRAPH, WINDUP, SLAM, RECOVER,
 @export var cd_p7: float = 1.6
 @export var cd_p8: float = 2.8
 @export var combo_lock_time: float = 1.0  # 开局保护：撞见玩家后前 1.0s 不出 P6 地刺组合
-@export var phase2_hp: int = 120
+@export var phase2_hp: int = 180
 @export var counter_hit_threshold: int = 3
 @export var counter_range: float = 145.0
 @export var counter_cooldown: float = 4.0
