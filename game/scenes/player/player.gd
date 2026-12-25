@@ -54,8 +54,8 @@ const COOP_CAMERA_FOLLOW_RATE := 2.5
 const COOP_VERTICAL_VIEW_MARGIN := 120.0
 
 @export var move_speed := 180.0
-@export var jump_speed := -300.0
-@export var second_jump_speed_multiplier := 1.15
+@export var jump_speed := -380.0
+@export var second_jump_speed_multiplier := 300.0 / 380.0
 @export var gravity := 980.0
 @export var max_fall_speed := 600.0
 @export var climb_speed := 120.0

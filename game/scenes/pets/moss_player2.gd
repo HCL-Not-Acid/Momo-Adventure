@@ -40,7 +40,7 @@ const HURT_INVULNERABILITY := 0.8
 const GRAVITY := 980.0
 const MAX_FALL_SPEED := 600.0
 const MOVE_SPEED := 180.0
-const JUMP_SPEED := -360.0
+const JUMP_SPEED := -380.0
 const DOUBLE_JUMP_SPEED := -390.0
 const XP_REQUIRED: Array[int] = [200, 500]
 
