@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 无头流程自检：主菜单 → 选关 → 第一关 → 移动 → 死亡失败页。
+## 无头流程自检：主菜单 → 旅人手记 → 选关 → 第一关 → 移动 → 死亡失败页。
 ## 不需要窗口、不依赖截图，逐条打印 [verify] OK / FAIL，最后打印 RESULT 并用退出码表示结果。
 ##
 ## 用法（仓库根目录）：
@@ -49,12 +49,14 @@ func _process(_delta: float) -> bool:
 		1:
 			_step_menu()
 		2:
-			_step_select()
+			_step_intro()
 		3:
-			_step_level()
+			_step_select()
 		4:
-			_step_move()
+			_step_level()
 		5:
+			_step_move()
+		6:
 			_step_death_poll()
 		_:
 			return _finish()
@@ -76,6 +78,23 @@ func _step_menu() -> void:
 	_next = _frame + 20
 
 
+func _step_intro() -> void:
+	var cs: Node = current_scene
+	if not _check(cs != null and cs.name == "IntroMenu", "点开始后进入 IntroMenu（%s）" % _node_name(cs)):
+		_phase = 99
+		return
+	_check(cs.find_child("P1KeysLabel", true, false) != null, "旅人手记里显示玩家1 操作说明")
+	_check(cs.find_child("P2KeysLabel", true, false) != null, "旅人手记里显示玩家2 操作说明")
+	var btn: Node = cs.find_child("ContinueBtn", true, false)
+	if not _check(btn is BaseButton, "找到继续按钮 ContinueBtn"):
+		_phase = 99
+		return
+	print("[verify] 模拟点击 继续·选择关卡")
+	(btn as BaseButton).pressed.emit()
+	_phase = 3
+	_next = _frame + 20
+
+
 func _step_select() -> void:
 	var cs: Node = current_scene
 	if not _check(cs != null and cs.name == "LevelSelect", "点开始后进入 LevelSelect（%s）" % _node_name(cs)):
@@ -93,7 +112,7 @@ func _step_select() -> void:
 	ui.call("pick", _level)
 	print("[verify] 选第 %d 关，模拟点击 开始" % _level)
 	ui.call("send", "start")
-	_phase = 3
+	_phase = 4
 	_next = _frame + 30
 
 
@@ -116,7 +135,7 @@ func _step_level() -> void:
 	print("[verify] 玩家位置 %s，按 D 跑 45 帧" % str(body.global_position))
 	_x0 = body.global_position.x
 	Input.action_press("move_right")
-	_phase = 4
+	_phase = 5
 	_next = _frame + 45
 
 
@@ -131,7 +150,7 @@ func _step_move() -> void:
 	_check(x1 > _x0 + 8.0, "按 D 能移动：x %.1f → %.1f" % [_x0, x1])
 	print("[verify] 模拟受伤致死")
 	p.call("take_damage", 999)
-	_phase = 5
+	_phase = 6
 	_death_deadline = _frame + 300
 
 
