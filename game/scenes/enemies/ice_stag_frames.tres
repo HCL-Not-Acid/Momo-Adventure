@@ -1,10 +1,10 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://cxwe01s4g5fkj"]
 
-[ext_resource type="Texture2D" uid="uid://ds4sqt5uk1brd" path="res://assets/sprites/enemies/ice_stag_attack_spritesheet.png" id="attack"]
-[ext_resource type="Texture2D" uid="uid://6odgaptq548i" path="res://assets/sprites/enemies/ice_stag_death_spritesheet.png" id="death"]
-[ext_resource type="Texture2D" uid="uid://dqotl8cla00mu" path="res://assets/sprites/enemies/ice_stag_hurt_spritesheet.png" id="hurt"]
-[ext_resource type="Texture2D" uid="uid://bq11xsnb2wi8c" path="res://assets/sprites/enemies/ice_stag_idle_spritesheet.png" id="idle"]
-[ext_resource type="Texture2D" uid="uid://chut1hvsf4vbm" path="res://assets/sprites/enemies/ice_stag_walk_spritesheet.png" id="walk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_attack_spritesheet.png" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_death_spritesheet.png" id="death"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_hurt_spritesheet.png" id="hurt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_idle_spritesheet.png" id="idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/ice_stag_walk_spritesheet.png" id="walk"]
 
 [sub_resource type="AtlasTexture" id="at_attack_0"]
 atlas = ExtResource("attack")
