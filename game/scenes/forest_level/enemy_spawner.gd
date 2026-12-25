@@ -28,7 +28,6 @@ const FOOT_LIFT := {
 }
 
 const GROUND_MASK := 2              # 只打地形层（layer2），避开玩家(layer1)与左右墙
-const BOSS_FOOT_OFFSET := 48.0
 const SPAWN_GAP := 0.5              # 后段小房间快速逐个生成；最多 8 只时 0.5+7*0.5=4 秒内出完
 const SPAWN_START_DELAY := 0.5      # 锁房后第一只地面敌人最晚 0.5 秒出现（藤蔓先就位）
 const SPAWN_SPACING := 26.0         # 同侧普通敌人生成点的理想间距（优先集中在靠画面边缘一侧，减少画外等待）
@@ -69,57 +68,59 @@ const PROLOGUE_MOSS_GROUND_Y := 328.0
 ##   G8[4832..5010,264] G9[5360..5436,264] G10[5560..5650,200] G11[6064..6192,328]
 ##   G12[6512..6640,392] G13[6720..7184,360] G14[7248..7392,392] G15[7504..7548,328]
 ##   G16[7664..7776,264] G17[8384..8608,264] 台阶平台[4656..4816,54]。
+## 刷怪带按当前房间机位（Enemy/Room 点位）的视野 [cam_x-426.67, cam_x+426.67] 逐房校准：
+## 生成点须完全在镜头外（距边缘 >= SPAWN_EDGE_CLEAR=28）且落在可走进画面的平地上，
+## 优先贴近画面边缘以缩短入画等待。空数组表示该侧无可用画外实地。
 const ROOM_TEMPLATES := [
 	{
-		# 开局草地 + H0/H1 双高台；左侧画外 G0 向右走入，右侧画外 G2 向左经斜坡走进画面。
+		# 视野 [357,1211]；左侧画外 G0[64..760,328] 向右走入，右侧画外 G1[1200..1440,328] 向左走入。
 		# 第一间房只出史莱姆（ground_enemies 为史莱姆上限，实际 2~4 只按左右各 1~2 配）。
 		"name": "R01_start_meadow",
 		"cam_x": 784.0, "cam_y": 256.0, "trigger_x": 690.0,
 		"highs": [0, 1], "ground_enemies": 4, "only_slimes": true,
-		"spawn_left": [64.0, 540.0, 328.0], "spawn_right": [1548.0, 1660.0, 264.0],
+		"spawn_left": [64.0, 329.0, 328.0], "spawn_right": [1239.0, 1440.0, 328.0],
 	},
 	{
-		# 阶梯高台 H2/H3；左侧画外 G1 向右下斜坡到画面内 G2，右侧画外 G3 向左走入画面。
+		# 视野 [1365,2219]；左侧画外 G1[1200..1440,328] 向右走入，右侧画外 G3[2272..2800,264] 向左走入。
 		"name": "R02_vine_steps",
 		"cam_x": 1792.0, "cam_y": 256.0, "trigger_x": 1610.0,
 		"highs": [2, 3], "ground_enemies": 4,
-		"spawn_left": [1200.0, 1436.0, 328.0], "spawn_right": [2408.0, 2796.0, 264.0],
+		"spawn_left": [1200.0, 1337.0, 328.0], "spawn_right": [2272.0, 2796.0, 264.0],
 	},
 	{
-		# 三连高台 H4/H5/H6 + G4/G5/G6；左侧画外 G3 经凹地走上 G4，右侧画外 G7 经斜坡上到 G6。
+		# 视野 [2933,3787]；左侧画外 G3[2272..2800,264] 经凹地走上 G4，右侧画外 G7[3952..4048,200] 向左走入。
 		"name": "R03_high_road",
 		"cam_x": 3360.0, "cam_y": 224.0, "trigger_x": 3048.0,
 		"highs": [4, 5, 6], "ground_enemies": 7,
-		"spawn_left": [2500.0, 2790.0, 264.0], "spawn_right": [3968.0, 4040.0, 200.0],
+		"spawn_left": [2500.0, 2796.0, 264.0], "spawn_right": [3952.0, 4044.0, 200.0],
 	},
 	{
-		# 高空平台 H7/H8 + G7 与台阶平台；左侧画外 G6 经斜坡下到 G7，
-		# 右侧画外台阶平台（顶面 y=54）向左走入画面（玩家可沿台阶平台上去接战）。
+		# 视野 [3989,4843]；左侧画外 G6[3760..3840,264] 向右走入，右侧画外 G8[4832..5010,264] 向左走入。
 		"name": "R04_sky_terraces",
 		"cam_x": 4416.0, "cam_y": 224.0, "trigger_x": 4000.0,
 		"highs": [7, 8], "ground_enemies": 6, "boar_allowed": true,
-		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4776.0, 4800.0, 54.0],
+		"spawn_left": [3764.0, 3838.0, 264.0], "spawn_right": [4871.0, 5006.0, 264.0],
 	},
 	{
-		# 桥面高台 H9/H10 + G8/G9/G10；画面左侧没有可走进画面的画外实地，敌人统一从右侧画外 G10 向左走入。
+		# 视野 [5797,6651]；左侧无紧邻的画外实地，右侧画外 G13[6720..7184,360] 向左走入。
 		"name": "R05_bridge_gate",
 		"cam_x": 6224.0, "cam_y": 272.0, "trigger_x": 4860.0,
 		"highs": [9, 10], "ground_enemies": 7, "boar_allowed": true,
-		"spawn_left": [], "spawn_right": [5618.0, 5692.0, 200.0],
+		"spawn_left": [], "spawn_right": [6720.0, 7180.0, 360.0],
 	},
 	{
-		# 高冠三连 H11/H12/H13 + G11/G12；左侧画外 G10 向右走到 H11 脚下斜坡，右侧画外 G12 向左走入。
+		# 视野 [6485,7339]；左侧画外 G11[6064..6192,328] 向右走入，右侧画外 G15[7504..7548,328] 向左走入。
 		"name": "R06_high_canopy",
 		"cam_x": 6912.0, "cam_y": 320.0, "trigger_x": 6100.0,
 		"highs": [11, 12, 13], "ground_enemies": 8, "boar_allowed": true,
-		"spawn_left": [5560.0, 5640.0, 200.0], "spawn_right": [6564.0, 6636.0, 392.0],
+		"spawn_left": [6064.0, 6188.0, 328.0], "spawn_right": [7504.0, 7546.0, 328.0],
 	},
 	{
-		# 终段高台 H14/H15/H16 + G16/G17 一带；左侧画外 G15 经斜坡到 G16，右侧画外 G17 向左走入。
+		# 视野 [7781,8635]；左侧画外 G16[7664..7776,264] 向右走入，右侧画面外已无实地。
 		"name": "R07_last_gate",
 		"cam_x": 8208.0, "cam_y": 192.0, "trigger_x": 7705.0,
 		"highs": [14, 15, 16], "ground_enemies": 8, "boar_allowed": true,
-		"spawn_left": [7504.0, 7590.0, 328.0], "spawn_right": [8510.0, 8596.0, 264.0],
+		"spawn_left": [7664.0, 7753.0, 264.0], "spawn_right": [],
 	},
 ]
 
@@ -610,8 +611,9 @@ func _spawn_ground_at(kind: String, x: float, ground_y: float, live: Array) -> v
 		live.append(node)
 
 
-## 在 Enemy/Boss/BossBorn 点位生成第一关最终 Boss。
-## Boss 不再依赖 BossTrigger 或整合场景自行计算出生点。
+## 游戏开始时直接在 Enemy/Boss/BossBorn 点位放置第一关最终 BossMossGuardian，
+## 与 Enemy/Single 的固定藤蔓投手一样待在原地等待玩家（不随进房触发、不突然出现）。
+## Boss 不再依赖 BossTrigger、地面射线校正或整合场景自行计算出生点。
 func spawn_final_boss() -> Node2D:
 	if is_instance_valid(_boss) and not _boss.is_queued_for_deletion():
 		return _boss
@@ -620,9 +622,6 @@ func spawn_final_boss() -> Node2D:
 		push_warning("[Spawner] 找不到 Enemy/Boss/BossBorn，无法生成最终 Boss")
 		return null
 	var spawn_pos := marker.global_position
-	var gy := _spawn_ground_y(spawn_pos.x, spawn_pos.y - 160.0)
-	if not is_nan(gy):
-		spawn_pos.y = gy - BOSS_FOOT_OFFSET
 	_boss = BOSS_SCENE.instantiate() as Node2D
 	if _boss == null:
 		return null

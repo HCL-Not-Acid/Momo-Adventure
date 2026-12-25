@@ -228,6 +228,7 @@ func _ready() -> void:
 	_hp_bar.boss_name_text = "苔林遗迹守卫"
 	add_child(_hp_bar)
 	_hp_bar.update_hp(hp, max_hp)
+	_hp_bar.set_bar_visible(false)   # 玩家撞见 Boss 前只待机，血条先隐藏
 	health_changed.connect(_hp_bar.update_hp)
 	for id: String in PAT_WEIGHTS:
 		_pat_cd[id] = 0.0
@@ -367,6 +368,8 @@ func _physics_process(delta: float) -> void:
 				if p != null and absf(p.global_position.x - global_position.x) <= aggro_distance \
 						and EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0):
 					_aggro = true
+					if _hp_bar != null:
+						_hp_bar.set_bar_visible(true)   # 撞见玩家后才亮出血条
 					print("[苔林遗迹守卫 %s] 撞见玩家，开始追击" % name)
 					_enter_chase()
 				return

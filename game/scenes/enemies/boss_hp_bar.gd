@@ -61,6 +61,12 @@ var _hp := 1
 var _phase2 := false
 var _tweens: Array[Tween] = []   # 所有 Tween 记录在案，_exit_tree 统一 kill
 
+## 顶部血条显隐：Boss 在撞见玩家前一直待机，血条也先藏起来，避免开局凭空出现一条血条。
+func set_bar_visible(show_bar: bool) -> void:
+	if _screen_layer != null:
+		_screen_layer.visible = show_bar
+
+
 ## 血量入口：Boss 的 health_changed 直接连到这里（初始化也调一次）
 func update_hp(cur_hp: int, max_hp: int) -> void:
 	_hp = maxi(cur_hp, 0)
