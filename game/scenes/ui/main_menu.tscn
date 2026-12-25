@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scenes/ui/meadow_volume_slider.gd" id="22_slider"]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/p2_key_settings.tscn" id="23_keys"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/双人小游戏木牌.png" id="24_badge"]
 
 [sub_resource type="SystemFont" id="SystemFont_menu"]
 font_names = PackedStringArray("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC")
@@ -62,6 +63,18 @@ offset_right = 1020.0
 offset_bottom = 296.0
 mouse_filter = 2
 texture = ExtResource("3_logo")
+
+[node name="CoopBadge" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+expand_mode = 1
+stretch_mode = 5
+offset_left = 490.0
+offset_top = 300.0
+offset_right = 790.0
+offset_bottom = 400.0
+mouse_filter = 2
+texture = ExtResource("24_badge")
 
 [node name="StartBtn" type="TextureButton" parent="."]
 texture_filter = 1
