@@ -19,6 +19,11 @@ var game_hud: Control
 var boss: CharacterBody2D
 var _boss_spawned := false
 var _boss_defeated := false
+var _victory_triggered := false
+var _player_in_exit := false
+var _level_exit_area: Area2D
+var _boss_trigger_x := 9088.0          # 关卡末端 Boss 触发点（取场景 Enemy/Boss/BossTrigger）
+var _boss_born := Vector2(9904.0, 96.0) # 关卡末端 Boss 出生点（取场景 Enemy/Boss/BossBorn）
 var _player1_spawn := Vector2(200.0, 252.0) # 玩家1出生点（取场景根 Player1）
 var _results_screen: CanvasLayer = null # 击败 Boss 后的通关卡片
 
@@ -142,6 +147,14 @@ func _start_test() -> void:
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
 
+	# 终点指路牌：只认主角本人（body == player），宠物与其他对象接触均不触发。
+	_level_exit_area = forest.get_node_or_null("Signs/LevelExitSignpost") as Area2D
+	if _level_exit_area != null:
+		if not _level_exit_area.body_entered.is_connected(_on_level_exit_body_entered):
+			_level_exit_area.body_entered.connect(_on_level_exit_body_entered)
+		if not _level_exit_area.body_exited.is_connected(_on_level_exit_body_exited):
+			_level_exit_area.body_exited.connect(_on_level_exit_body_exited)
+
 	# 清怪闸门：房间锁定时在可视区左右缘立起不可见墙，把双人关在当前房间内（只挡玩家/灵宠）。
 	var left_gate := _create_gate("AdvanceGateLeft")
 	_advance_gate_left = left_gate["body"] as StaticBody2D
@@ -160,7 +173,7 @@ func _start_test() -> void:
 	# 上限 -900：顶层平台脚底 y=-560，人物可见要求 limit_top ≤ 脚底-280 ≈ -840，留余量取 -900。
 	integration_camera.limit_left = -500
 	integration_camera.limit_top = -900
-	integration_camera.limit_right = 10000 # 新关卡宽 9600px，右边界放宽让玩家走到最右侧时相机仍能跟随
+	integration_camera.limit_right = 10240 # 与右侧空气墙 W02 对齐，让终点指路牌完整可见
 	integration_camera.limit_bottom = 1300
 	add_child(integration_camera)
 	var entry_y := _track_y_at_x(player.global_position.x)
@@ -479,12 +492,35 @@ func _on_boss_defeated() -> void:
 	if _boss_defeated:
 		return
 	_boss_defeated = true
-	print("[Boss] 苔林遗迹守卫被击败，通关卡片即将出现")
-	var timer := get_tree().create_timer(1.0)
-	timer.timeout.connect(_show_victory_card)
+	print("[Boss] 苔林遗迹守卫被击败，终点指路牌已解锁")
+	# 若玩家在 Boss 死亡时已站在终点区域内，直接结算，无需离开后重新进入。
+	_try_trigger_victory()
 
 
-## 击败第一关 Boss 后弹出通关卡片（first.tscn：进入下一关 / 退出游戏），并记录第一关已通关。
+func _on_level_exit_body_entered(body: Node2D) -> void:
+	if body != player:
+		return
+	_player_in_exit = true
+	_try_trigger_victory()
+
+
+func _on_level_exit_body_exited(body: Node2D) -> void:
+	if body != player:
+		return
+	_player_in_exit = false
+
+
+## 通关三条件：主角在终点区域内 + Boss 已击败 + 本次关卡尚未结算。
+func _try_trigger_victory() -> void:
+	if _victory_triggered or not _boss_defeated or not _player_in_exit:
+		return
+	if not is_instance_valid(player) or is_instance_valid(_results_screen) or is_instance_valid(failure_screen):
+		return
+	_victory_triggered = true
+	_show_victory_card()
+
+
+## 玩家接触终点指路牌后弹出原有通关卡片（first.tscn：进入下一关 / 退出游戏），并记录第一关已通关。
 func _show_victory_card() -> void:
 	if not _boss_defeated:
 		return
@@ -829,6 +865,11 @@ func _restart_test() -> void:
 	boss = null
 	_boss_spawned = false
 	_boss_defeated = false
+	_victory_triggered = false
+	_player_in_exit = false
+	_level_exit_area = null
+	_boss_trigger_x = 9088.0
+	_boss_born = Vector2(9904.0, 96.0)
 	_results_screen = null
 	_enemy_spawner = null
 	_advance_gate_left = null

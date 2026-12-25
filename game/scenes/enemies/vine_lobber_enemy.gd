@@ -143,6 +143,7 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 		hp = 0
 		_die()
 		return
+	SfxManager.play("vine_hurt", global_position, randf_range(0.95, 1.05), -3.0)
 	_enter_hurt()
 
 # --- 状态切换 ---
@@ -157,6 +158,7 @@ func _enter_windup() -> void:
 	state = State.WINDUP
 	_state_timer = 0.0
 	_show_frame("attack", 0)
+	SfxManager.play("vine_windup", global_position, 1.0, -5.0)
 	sprite.modulate = Color(1.4, 1.4, 0.8)   # 蓄力微发光
 	var t := get_tree().create_timer(windup_time * 0.5)
 	t.timeout.connect(func():
@@ -184,6 +186,7 @@ func _throw_ball(p: Node2D) -> void:
 		print("[苔蔓投手 %s] 落点下方 800px 内没有地面，本次投掷取消" % name)
 		return
 	var target := Vector2(foot.x, ground_y)   # 水平锁玩家，竖直锁地面
+	SfxManager.play("vine_throw", global_position, 1.0, -3.0)
 	# 出手点 = 面朝方向的前手位置（正面掷出，不从身体中心凭空出现）
 	var from := global_position + Vector2(_facing * 18.0, -14.0)
 	var dist := absf(target.x - from.x)
@@ -226,6 +229,7 @@ func _die() -> void:
 	body_collision.set_deferred("disabled", true)
 	velocity = Vector2.ZERO
 	sprite.modulate = Color.WHITE
+	SfxManager.play("vine_death", global_position, 1.0, -1.0)
 	_play("death", true)
 	print("[苔蔓投手 %s] 死亡，0.15s 后掉落 %s" % [name, DROP_TABLE_ID])
 	var drop_timer := get_tree().create_timer(0.15)
