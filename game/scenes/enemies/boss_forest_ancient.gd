@@ -2,7 +2,7 @@ extends CharacterBody2D
 ## 第二关 Boss：幽林古树灵（boss_forest_ancient）—— P1~P6 循环。
 ## 帧表 scenes/enemies/boss_forest_ancient_frames.tres（AtlasTexture region，像素留在原图集）。
 ## 规格：enemy-rules.md §4.2 + boss-forest-ancient-art.md §三
-##   96×96，血 240（≤120 转二阶段，播 transform 4 帧 + 无敌 1.5s）；
+##   96×96，血 360（≤180 转二阶段，播 transform 4 帧 + 无敌 1.5s）；
 ##   追击 85（二阶段 ×1.2），贴近 100px 停手出招；出招态完全霸体，非出招态连续受击满 3 次才短硬直 0.14s
 ##   （不清招式队列）；贴身连续受击 3 次触发反击巨拳震地（CD 4s），防止被连点锁死。
 ## 一阶段三招（调试伤害）：
@@ -104,8 +104,8 @@ const PATTERN_ANIM := {
 	"summon": "summon_sprite", "gale": "leaf_gale",
 }
 
-@export var max_hp: int = 240
-@export var phase2_hp: int = 120
+@export var max_hp: int = 360
+@export var phase2_hp: int = 180
 @export var chase_speed: float = 85.0
 @export var aggro_distance: float = 420.0
 @export var engage_distance: float = 100.0    # 离玩家约 100px 就停手出招（留出小段距离，不贴脸；原 48）

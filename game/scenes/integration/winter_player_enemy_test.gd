@@ -1,10 +1,10 @@
 extends Node2D
 ## 第二关（冰雪遗迹）整合验收场景：原样实例化 winter_level、正式玩家与第二关敌人。
 ## 玩法与第一关整合场景一致（固定机位战斗房间 + 清怪闸门 + 相机状态机）：
-##   - 开局先不出现敌人；玩家1向右走一段路（x≥FOX_TRIGGER_X）后，敌人形态火狐（fox_spirit_enemy）才从
-##     画面外右侧走进来攻击，击败后掉蛋，玩家捡蛋孵化出可控玩家2；
-##   - 孵化出玩家2之前不刷房间敌人；之后按 6 间战斗房间推进：相机滑入房间固定机位并立起左右
-##     清怪闸门，Enemies 上的 winter_enemy_controller.gd 从镜头外逐只放怪走进画面（未入画不攻击）；
+##   - 敌人形态火狐（fox_spirit_enemy，掉蛋孵化出可控玩家2）改为随第 2 间房的其他敌人一起从
+##     镜头外走进画面；玩家2 成形前后都能正常推进房间（第 1、2 间房不依赖玩家2）；
+##   - 按 6 间战斗房间推进：相机滑入房间固定机位并立起左右清怪闸门，
+##     Enemies 上的 winter_enemy_controller.gd 从镜头外逐只放怪走进画面（未入画不攻击）；
 ##   - 清空房间后撤下闸门、相机收尾推进回探索跟随；
 ##   - 6 间房全清后走到地图末端，第二关 Boss（幽林古树灵）在终段高台出现；击败后弹出第二关结算。
 ## 敌人分布：第 1 间只出飞鸟（雪鸮）；第 2 间起加入冰雪孢子菇；第 3 间起加入霜角鹿；
@@ -14,7 +14,6 @@ extends Node2D
 
 const WINTER_SCENE := preload("res://scenes/winter-level/winter_level.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const FIREFOX_ENEMY_SCENE := preload("res://scenes/enemies/fox_spirit_enemy.tscn")
 const BOSS_SCENE := preload("res://scenes/enemies/boss_forest_ancient.tscn")
 const DROP_SPAWNER_SCRIPT := preload("res://scenes/combat/drop_spawner.gd")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
@@ -26,14 +25,6 @@ const BG_FOREST_DAY := preload("res://assets/backgrounds/Background_0.png")
 const BOSS_FOOT_OFFSET := 48.0        # 第二关 Boss 碰撞体 96 高，脚底 = 节点 y + 48
 const BOSS_X := 9560.0                # 终段高台（x=9296..9872，地面顶面 y=208，上方无跳台）
 const BOSS_TRIGGER_X := 8900.0        # 玩家走到终段草地后 Boss 出场
-
-# --- 开局火狐遭遇：玩家先走一段，火狐再从画面外右侧走进来 ---
-const FOX_TRIGGER_X := 520.0          # 玩家1走过此横坐标后才生成火狐（出生点 x=200 起算约 320px）
-const FOX_SPAWN_MARGIN := 72.0        # 火狐出生点距当前画面右缘的距离（完全在画外）
-const FOX_SPAWN_MIN_X := 560.0        # 火狐出生 x 下限（x≈480 起是 y=240 草地）
-const FOX_SPAWN_MAX_X := 1120.0       # 火狐出生 x 上限（草地右端 x≈1152 之前）
-const FOX_FOOT_OFFSET := 16.0         # 敌人形态火狐脚底 = 节点 y + 16
-const FOX_GROUND_FROM_Y := 200.0      # 探测出生点草地顶面的射线起点（草地在 y=240）
 
 # --- 相机状态机：EXPLORE 缓随 / TRANSITION_IN 缓动进房 / LOCKED 完全固定机位 / CLEARED_PAUSE / CLEARED_ADVANCE ---
 enum CamState { EXPLORE, TRANSITION_IN, LOCKED, CLEARED_PAUSE, CLEARED_ADVANCE }
@@ -67,7 +58,9 @@ const COOP_MARGIN := 40.0           # 双人同屏时每个角色中心距画面
 const COOP_VERTICAL_MARGIN := 44.0  # 玩家2 与玩家1 不同高度层时，镜头为她保留的画面留白
 const ROOM_ENTRY_MARGIN := 57.0     # 进房触发时两人中心距新画面边缘的最小距离
 const GATE_HALF_WIDTH := 18.0       # 闸门半宽（只挡玩家/灵宠）
-const GATE_EDGE_INSET := 28.0       # 闸门中心放在可视区边缘内缩量
+## 闸门中心相对可视区边缘的偏移：取 -GATE_HALF_WIDTH 使闸门内侧面正好与画面左右边缘齐平，
+## 房间可活动宽度 = 整个画面宽度（原先内缩 28px，画面左右边缘落在房间外）。
+const GATE_EDGE_INSET := -GATE_HALF_WIDTH
 
 ## 相机 y 上限（世界坐标，越小越高）：玩家跳到这个高度后镜头不再向上抬。
 ## 第二关地面/平台顶面都在 y≥160，正常站立/跳跃远低于此值，留 40 与第一关一致。
@@ -123,7 +116,6 @@ var _boss_spawned := false
 var _boss_defeated := false
 var _boss_trigger_x := BOSS_TRIGGER_X
 var _boss_born := Vector2(BOSS_X, 112.0)
-var _fox_spawned := false             # 开局火狐是否已经在玩家走过 FOX_TRIGGER_X 后生成
 
 
 func _ready() -> void:
@@ -177,8 +169,6 @@ func _start_test() -> void:
 	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
-	# 开局先不放火狐：等玩家走过 FOX_TRIGGER_X 后由 _update_firefox_encounter() 从画面外右侧生成
-
 	# 清怪闸门：房间锁定时在可视区左右缘立起不可见墙（只挡玩家/灵宠）
 	var left_gate := _create_gate("AdvanceGateLeft")
 	_advance_gate_left = left_gate["body"] as StaticBody2D
@@ -215,36 +205,7 @@ func _process(delta: float) -> void:
 	_update_pet_exp_label()
 	_update_pet_hud()
 	_update_camera(delta)
-	_update_firefox_encounter()
 	_update_boss_encounter()
-
-
-## 玩家走一段路才遇见开局火狐：玩家1走到 FOX_TRIGGER_X 右侧后，火狐从当前画面外右侧的草地上走进来攻击。
-func _update_firefox_encounter() -> void:
-	if _fox_spawned or not is_instance_valid(player) or integration_camera == null:
-		return
-	if player.global_position.x < FOX_TRIGGER_X:
-		return
-	_spawn_firefox_enemy()
-
-
-## 第二关开头的火狐是敌人形态（整个场景只有这一只）：击败后掉火狐蛋，玩家捡到蛋再孵化成可控玩家2。
-## 出生在画面右缘外侧的草地上（x≈890..1000、草地顶 y=240），自己走进画面；
-## 敌人形态脚底 = 节点 y+16。
-func _spawn_firefox_enemy() -> void:
-	_fox_spawned = true
-	var half_w := _view_half_width()
-	var edge_x := integration_camera.global_position.x + half_w
-	var spawn_x := clampf(edge_x + FOX_SPAWN_MARGIN, FOX_SPAWN_MIN_X, FOX_SPAWN_MAX_X)
-	var ground_y := _probe_ground_y(spawn_x, FOX_GROUND_FROM_Y)
-	if is_nan(ground_y):
-		ground_y = 240.0
-	var fox_enemy := FIREFOX_ENEMY_SCENE.instantiate() as Node2D
-	fox_enemy.name = "FoxSpiritEnemy"
-	fox_enemy.global_position = Vector2(spawn_x, ground_y - FOX_FOOT_OFFSET)
-	add_child(fox_enemy)
-	print("[火狐遭遇] 玩家走到 x=%.0f，火狐在画面外右侧 x=%.0f（地面 y=%.0f）出现并走进来" % [
-		player.global_position.x, spawn_x, ground_y])
 
 
 # ============================== 相机状态机 ==============================
@@ -367,9 +328,7 @@ func _is_in_room_entry(x: float, room_cam_x: float, half_w: float) -> bool:
 func _try_start_room_transition() -> bool:
 	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
 		return false
-	# 开局的火狐先单独登场；把火狐蛋孵化成玩家二之后，才开始刷房间里的其他敌人。
-	if not _has_partner_formed():
-		return false
+	# 火狐随第 2 间房一起出现，玩家二成形前后都能推进房间（第 1、2 间房不依赖玩家二）。
 	if not _enemy_spawner.has_method("get_room_count") or not _enemy_spawner.has_method("get_room"):
 		return false
 	var room_count := int(_enemy_spawner.call("get_room_count"))
@@ -601,6 +560,8 @@ func _create_gate(gate_name: String) -> Dictionary:
 
 
 ## 在当前房间固定机位的可视区左右缘立起/撤下闸门。
+## 闸门内侧面与画面左右边缘齐平（GATE_EDGE_INSET = -GATE_HALF_WIDTH），房间宽度 = 整个画面尺寸；
+## 角色中心被挡在距边缘约半个身位处，不再出现画面左右边缘处在房间外的情况。
 func _apply_room_gates(room_cam_x: float, room_cam_y: float, active: bool) -> void:
 	if _advance_gate_left_shape != null and is_instance_valid(_advance_gate_left_shape):
 		_advance_gate_left_shape.set_deferred("disabled", not active)
@@ -623,7 +584,22 @@ func _is_current_room_clear() -> bool:
 		return true
 	if _cam_room_index < 0 or not _enemy_spawner.has_method("is_room_clear"):
 		return true
-	return bool(_enemy_spawner.call("is_room_clear", _cam_room_index))
+	if not bool(_enemy_spawner.call("is_room_clear", _cam_room_index)):
+		return false
+	# 宠物房（R02，掉火狐蛋孵化玩家二）额外要求蛋已捡起并孵化出玩家二，否则房间不结束。
+	if _is_pet_room(_cam_room_index) and not _has_partner_formed():
+		return false
+	return true
+
+
+## 当前房间是否配置了宠物敌（掉蛋孵化玩家二）：这类房间必须捡起并孵化蛋才能结束。
+func _is_pet_room(room_index: int) -> bool:
+	if _enemy_spawner == null or not is_instance_valid(_enemy_spawner):
+		return false
+	if not _enemy_spawner.has_method("get_room"):
+		return false
+	var room: Dictionary = _enemy_spawner.call("get_room", room_index)
+	return str(room.get("pet", "")) != ""
 
 
 # ============================== Boss ==============================
@@ -856,7 +832,6 @@ func _restart_test() -> void:
 	_boss_defeated = false
 	_boss_trigger_x = BOSS_TRIGGER_X
 	_boss_born = Vector2(BOSS_X, 112.0)
-	_fox_spawned = false
 	_results_screen = null
 	_enemy_spawner = null
 	_advance_gate_left = null

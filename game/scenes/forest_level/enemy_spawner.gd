@@ -15,7 +15,7 @@ extends Node2D
 ##   - 已出过敌人且场上全部被清空、队列还有剩余时，跳过批间等待立刻开始下一批，绝不让玩家干等；
 ##   - 史莱姆数量逐房递减：前段每侧 1~2 只（单房最多 SLIME_MAX_COUNT(4) 只），后段房间减少到 0~2 只；
 ##   - 野猪只在后段房间出现（前三个房间没有），单房 1~3 只、最多 BOAR_MAX_COUNT(3) 只；
-##   - 开局固定生成 1 只苔藓团子（prologue，位于开局画面内），玩家孵化出玩家二后才开始房间刷怪；
+##   - 苔藓团子（敌对形态宠物，掉蛋孵化玩家二）改为随第 2 间房的其他敌人一起从画外刷出；
 ##   - 未进入画面（未入画）的敌人不会发起攻击，见 enemy_engagement.gd。
 
 const SPORE_SCENE := preload("res://scenes/enemies/spore_enemy.tscn")
@@ -70,10 +70,6 @@ const BOAR_MAX_COUNT := 3
 const BOAR_ONE_CHANCE := 0.30    # 1 只
 const BOAR_TWO_CHANCE := 0.40    # 2 只
 const BOAR_THREE_CHANCE := 0.30  # 3 只
-## 开局苔藓团子固定出生点（第一段草地 G0，顶面 y=328，位于开局画面内）。
-const PROLOGUE_MOSS_X := 500.0
-const PROLOGUE_MOSS_GROUND_Y := 328.0
-
 ## 战斗房间模板（提供中心点以外的字段）。视口 640x360、镜头 zoom 0.75、offset=(0,-80)：
 ##   可视宽 853.33（半宽 426.67），可视高 480.0；画面范围 x=[cam_x-426.67, cam_x+426.67]，
 ##   y=[cam_y-320.0, cam_y+160.0]。
@@ -112,7 +108,7 @@ const ROOM_TEMPLATES := [
 		# 视野 [1365,2219]；左侧画外 G1[1200..1440,328] 向右走入，右侧画外 G3[2272..2800,264] 向左走入。
 		"name": "R02_vine_steps",
 		"cam_x": 1792.0, "cam_y": 256.0, "trigger_x": 1610.0,
-		"highs": [2, 3], "ground_enemies": 4,
+		"highs": [2, 3], "ground_enemies": 4, "pet": "moss_pet",
 		"slime_min": 2, "slime_max": 4,
 		"spawn_left": [1200.0, 1337.0, 328.0], "spawn_right": [2272.0, 2796.0, 264.0],
 	},
@@ -173,7 +169,6 @@ var _room_states: Array[Dictionary] = []
 var _active_room := -1
 var _serial := 0
 var _rng := RandomNumberGenerator.new()
-var _prologue_moss: Node = null
 var _boss: Node2D = null
 
 
@@ -186,7 +181,6 @@ func _ready() -> void:
 	_build_rooms()
 	_init_room_states()
 	_spawn_all_single_vines()
-	_spawn_prologue_moss()
 
 
 ## 关卡内是否配置了有效的镜头高度轨道（至少两个烘焙点）。
@@ -254,18 +248,6 @@ func _room_index_for_x(x: float) -> int:
 		if x >= float(_rooms[i]["trigger_x"]):
 			idx = i
 	return idx
-
-
-## 开局固定生成 1 只苔藓团子（位于开局画面内）；击败掉蛋、孵化成玩家二之后才开始刷房间敌人。
-func _spawn_prologue_moss() -> void:
-	if is_instance_valid(_prologue_moss):
-		return
-	var gy := _spawn_ground_y(PROLOGUE_MOSS_X, PROLOGUE_MOSS_GROUND_Y)
-	if is_nan(gy):
-		gy = PROLOGUE_MOSS_GROUND_Y
-	_prologue_moss = _spawn_node("moss_pet", Vector2(PROLOGUE_MOSS_X, gy - float(FOOT_LIFT["moss_pet"])))
-	if enable_debug_print and _prologue_moss != null:
-		print("[Spawner] 开局苔藓团子 @ (%.0f, %.0f)" % [PROLOGUE_MOSS_X, gy])
 
 
 func _process(delta: float) -> void:
@@ -624,6 +606,12 @@ func _build_room_spawn_list(room: Dictionary, view_center: Vector2, half_w: floa
 			break
 	if ordered.is_empty():
 		return out
+
+	# 本房间配置的宠物敌（敌对形态，掉蛋孵化玩家二）：排在最前，随第一批敌人一起从镜头外走进画面。
+	var pet_kind := str(room.get("pet", ""))
+	if pet_kind != "" and not bounds.is_empty():
+		var pet_side := -1 if bounds.has(-1) else 1
+		ordered.insert(0, {"kind": pet_kind, "side": pet_side})
 
 	# 分批：小房间整间一批；其余按 2~3 只一批，批内不足也照常。
 	var batches: Array = []

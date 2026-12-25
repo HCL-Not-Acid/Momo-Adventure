@@ -24,15 +24,12 @@ const ITEM_LIFT: Dictionary = {
 }
 
 # --- 灵宠蛋特例（enemy-rules.md §7）---
-# 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；保留 60s（普通掉落 30s），最后 5s 闪烁。
+# 敌对灵宠死亡固定掉 1 个灵宠蛋，不走掉落表；蛋没有消失时限，必须捡起孵化才能结束所在房间，
+# 因此停掉 pickup 实例的寿命计时器（普通掉落仍 30s、最后 5s 闪烁不变）。
 # 蛋的外观（贴图/缩放）由 pickup.gd 唯一定义（EGG_ATLAS/EGG_REGION/EGG_SCALE），这里不再覆盖。
 const EGG_ITEM_IDS := ["pet_moss_egg", "pet_firefox_egg"]
 # 注：蛋这个特例不走掉落表，敌人传来的编号会被直接当物品编号用（_spawn_egg -> pickup.setup），
 # 所以掉落编号与物品编号必须同名（统一为 pet_<物种>_egg，如 pet_moss_egg / pet_firefox_egg）。
-const EGG_LIFETIME := 60.0
-# pickup.gd 内部"开始闪烁"计时器的默认 wait_time（LIFETIME 30 - BLINK_LAST 5），
-# 用于识别并改写蛋的寿命（pickup.gd 不在本板块分工内，不能改，只能在实例上调整）
-const PICKUP_BLINK_AT := 25.0
 
 # --- 贴地投影（enemy-rules.md §4 / §8.2）---
 # 敌人可能在空中被打死（史莱姆弹跳中、苔藓灵宠滚下平台等），死亡点脚底在半空，
@@ -362,25 +359,22 @@ static func _tile_art(layer: TileMapLayer, cell: Vector2i) -> Dictionary:
 	_tile_art_cache[key] = info
 	return info
 
-## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，寿命 60s，落点公式同其他掉落物。
+## 灵宠蛋特例：固定 1 个蛋，外观走 pickup 统一定义，无消失时限（必须捡起孵化），落点公式同其他掉落物。
 ## at_pos 已由 spawn() 做过贴地投影 + 水域避让（灵宠在空中死亡时蛋也落在地面顶边、不落进河里）。
 func _spawn_egg(item_id: String, at_pos: Vector2) -> void:
 	var p: Area2D = PICKUP_SCENE.instantiate()
 	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	parent.add_child(p)
 	p.setup(item_id, 1)
-	# 寿命 60s：改写 pickup 内部"开始闪烁"计时器（默认 25s 后闪烁）为 55s，
-	# 55s + 闪烁 5s = 保留 60s；改完重启计时器让新 wait_time 生效
+	# 停掉 pickup 的寿命计时器（含后续闪烁/销毁链）：蛋不会因超时消失，只能被玩家捡走孵化。
+	# pickup.gd 不在本板块分工内，故在实例上停止其 Timer 子节点，不改动普通掉落物 30s 寿命。
 	for c in p.get_children():
 		var t := c as Timer
-		if t != null and is_equal_approx(t.wait_time, PICKUP_BLINK_AT):
-			t.wait_time = EGG_LIFETIME - 5.0
+		if t != null:
 			t.stop()
-			t.start()
-			break
 	# 落点：节点直接放在死亡点脚底（= 碰撞地面顶）。蛋的精灵底边已在 pickup.setup
 	# 里对齐节点原点，所以蛋底=脚底；孵化动画也在这个原点生成，天然贴地不悬空。
 	# 注意不要像其他掉落物那样按半高上抬——节点原点一旦抬高，孵化动画起点也会跟着悬空。
 	p.global_position = at_pos
 	eggs += 1
-	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，保留 %.0fs" % [item_id, at_pos.x, at_pos.y, EGG_LIFETIME])
+	print("[DropSpawner] 灵宠蛋 %s 已在 (%.0f, %.0f) 掉落，无消失时限（须捡起孵化）" % [item_id, at_pos.x, at_pos.y])

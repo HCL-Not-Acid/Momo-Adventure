@@ -16,7 +16,7 @@ script = ExtResource("1_entry")
 item_id = "xp_shard"
 min_amount = 5
 max_amount = 5
-probability = 0.7
+probability = 0.5
 guaranteed = false
 
 [sub_resource type="Resource" id="e4_potion"]
@@ -24,7 +24,7 @@ script = ExtResource("1_entry")
 item_id = "health_potion"
 min_amount = 2
 max_amount = 2
-probability = 0.9
+probability = 0.7
 guaranteed = false
 
 [resource]
