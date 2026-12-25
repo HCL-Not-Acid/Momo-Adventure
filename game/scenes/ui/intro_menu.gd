@@ -35,16 +35,11 @@ func _start_menu_music() -> void:
 		manager.call("play_menu_music")
 
 
-## 玩家2 的三个动作键位可在设置里切换（小键盘 / 无小键盘），这里动态读取，避免写死。
+## 两套玩家2键位同时展示，实际使用的键位由设置决定。
 func _refresh_p2_keys() -> void:
-	var keys := get_node_or_null("/root/Player2Keys")
-	if keys == null or p2_keys_label == null:
+	if p2_keys_label == null:
 		return
-	p2_keys_label.text = "← / →　移动\n↑　　　二段跳\n%s　拾取 / 互动\n%s　攻击\n%s　合作技能" % [
-		keys.call("key_text", &"p2_pickup", true),
-		keys.call("key_text", &"p2_attack", true),
-		keys.call("key_text", &"p2_skill", true),
-	]
+	p2_keys_label.text = "← / →　移动\n↑　　　跳跃 / 二段跳\n4（P）　拾取 / 互动\n5（[）　攻击\n6（]）　合作技能\n括号内为无小键盘键位"
 
 
 func _setup_button_hovers() -> void:
