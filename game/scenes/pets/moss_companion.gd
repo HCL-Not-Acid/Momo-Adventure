@@ -22,6 +22,7 @@ var _holding_vine := false
 
 func _ready() -> void:
 	super._ready()
+	_run_step_sfx = "moss_run_step"
 	# 仅保留现有 HUD 状态栏，头顶不再重复显示资源条。
 	for bar in [_exp_bar, _health_bar, _stamina_bar]:
 		if is_instance_valid(bar):
@@ -66,7 +67,7 @@ func _get_sprite_frames() -> SpriteFrames:
 	result.remove_animation("attack")
 	result.rename_animation("roll", "move")
 	result.add_animation("attack")
-	result.set_animation_speed("attack", 10.0)
+	result.set_animation_speed("attack", 14.0)
 	result.set_animation_loop("attack", false)
 	for cell in ROOT_CELLS:
 		var texture := AtlasTexture.new()
@@ -74,7 +75,7 @@ func _get_sprite_frames() -> SpriteFrames:
 		texture.region = cell
 		result.add_frame("attack", texture)
 	result.add_animation("volley")
-	result.set_animation_speed("volley", 10.0)
+	result.set_animation_speed("volley", 14.0)
 	result.set_animation_loop("volley", false)
 	for i in range(4):
 		var frame := AtlasTexture.new()
@@ -122,7 +123,7 @@ func _try_attack() -> void:
 		return
 	_attack_facing = facing
 	_attack_cooldown = ATTACK_INTERVAL
-	_action_lock = 0.4
+	_action_lock = ATTACK_LOCK_TIME
 	_attack_hit_elapsed = 0.0
 	_attack_hit_pending = true
 	_play("volley" if has_volley() else "attack", true)
@@ -132,14 +133,16 @@ func _update_attack_hit(delta: float) -> void:
 	if not _attack_hit_pending:
 		return
 	_attack_hit_elapsed += delta
-	# 第三帧根须伸展或喷出种子。
-	if _attack_hit_elapsed < 0.2:
+	# 第三帧根须伸展或喷出种子（14fps 下第 3 帧约 0.143 秒起）。
+	if _attack_hit_elapsed < ATTACK_HIT_DELAY:
 		return
 	_attack_hit_pending = false
 	if _sprite.animation == &"volley":
 		if has_volley():
+			SfxManager.play("moss_seed_volley", global_position, 1.0, -3.0)
 			fire_pet_bolts(_attack_facing, Vector2(18.0, -12.0), true, [0.0, 0.0, 0.0])
 		return
+	SfxManager.play("moss_root_attack", global_position, 1.0, -4.0)
 	var previous_facing := facing
 	facing = _attack_facing
 	var target := _nearest_enemy_in_front(ATTACK_RANGE, 56.0)

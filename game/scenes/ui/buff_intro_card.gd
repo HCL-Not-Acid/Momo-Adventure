@@ -130,6 +130,7 @@ func _present(effect: StringName, details: Dictionary) -> void:
 func _show_front() -> void:
 	_back.hide()
 	_front.show()
+	SfxManager.play("card_flip", null, 1.0, -3.0)
 
 
 func _enable_continue() -> void:
