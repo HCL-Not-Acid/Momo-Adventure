@@ -484,6 +484,8 @@ func _spawn_boss() -> void:
 	if boss == null:
 		return
 	_boss_spawned = true
+	if boss.has_signal("boss_engaged"):
+		boss.connect("boss_engaged", func(): MusicManager.play_boss_music(boss))
 	if boss.has_signal("boss_defeated"):
 		boss.connect("boss_defeated", Callable(self, "_on_boss_defeated"))
 
@@ -492,6 +494,7 @@ func _on_boss_defeated() -> void:
 	if _boss_defeated:
 		return
 	_boss_defeated = true
+	MusicManager.stop_boss_music(boss)
 	print("[Boss] 苔林遗迹守卫被击败，终点指路牌已解锁")
 	# 若玩家在 Boss 死亡时已站在终点区域内，直接结算，无需离开后重新进入。
 	_try_trigger_victory()

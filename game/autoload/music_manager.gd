@@ -6,6 +6,7 @@ extends Node
 
 const SETTINGS_PATH := "user://settings.cfg"
 const UI_CLICK := preload("res://assets/audio/sfx/sfx_ui_click.ogg")
+const BOSS_BGM := preload("res://assets/audio/bgm/bgm_volatile_reaction.mp3")
 const MENU_BGM := preload("res://assets/audio/bgm_main_menu.mp3")
 const LEVEL_BGM := {
 	1: preload("res://assets/audio/bgm_forest_levela.mp3"),
@@ -16,6 +17,9 @@ const LEVEL_BGM := {
 var music_player: AudioStreamPlayer
 var ui_click_player: AudioStreamPlayer
 var current_track := ""
+var _before_boss_stream: AudioStream
+var _before_boss_key := ""
+var _boss_owner: Node
 
 
 func _ready() -> void:
@@ -102,6 +106,26 @@ func play_menu_music() -> void:
 
 func play_level_music(level: int) -> void:
 	_play(LEVEL_BGM.get(level, MENU_BGM), "level%d" % level)
+
+
+func play_boss_music(boss: Node) -> void:
+	if current_track == "boss" or not is_instance_valid(boss):
+		return
+	_before_boss_stream = music_player.stream
+	_before_boss_key = current_track
+	_boss_owner = boss
+	boss.tree_exiting.connect(stop_boss_music.bind(boss), CONNECT_ONE_SHOT)
+	_play(BOSS_BGM, "boss")
+
+
+func stop_boss_music(boss: Node) -> void:
+	if current_track != "boss" or _boss_owner != boss:
+		return
+	_boss_owner = null
+	if _before_boss_stream != null:
+		_play(_before_boss_stream, _before_boss_key)
+	_before_boss_stream = null
+	_before_boss_key = ""
 
 
 func _play(stream: AudioStream, key: String) -> void:
