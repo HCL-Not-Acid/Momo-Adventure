@@ -2,20 +2,22 @@ extends CharacterBody2D
 ## 第二关 Boss：幽林古树灵（boss_forest_ancient）—— P1~P6 循环。
 ## 帧表 scenes/enemies/boss_forest_ancient_frames.tres（AtlasTexture region，像素留在原图集）。
 ## 规格：enemy-rules.md §4.2 + boss-forest-ancient-art.md §三
-##   96×96，血 180（≤90 转二阶段，播 transform 4 帧 + 无敌 1.5s）；
-##   追击 60，贴近 48px 停手出招；受击不打断招式、硬直 0.2s 后回观察窗。
+##   96×96，血 240（≤120 转二阶段，播 transform 4 帧 + 无敌 1.5s）；
+##   追击 85（二阶段 ×1.2），贴近 100px 停手出招；出招态完全霸体，非出招态连续受击满 3 次才短硬直 0.14s
+##   （不清招式队列）；贴身连续受击 3 次触发反击巨拳震地（CD 4s），防止被连点锁死。
 ## 一阶段三招（调试伤害）：
-##   P1 巨拳震地 root_slam   前摇 1.0s / 半径 150 / 砸后停 0.18s / 12
-##   P2 枝横扫   branch_sweep 蓄力 0.27s / 总时长 0.70s / 身前一片 / 10
-##   P3 风息吐息 spore_breath 前摇 0.6s / 吐息 0.5s / 后摇 0.3s / CD 1.0s / 10 每 0.25s + 击退
+##   P1 巨拳震地 root_slam   前摇 0.85s / 半径 150 / 砸后停 0.18s / 12
+##   P2 枝横扫   branch_sweep 蓄力 0.20s / 总时长 0.62s / 身前一片 / 10
+##   P3 风息吐息 spore_breath 前摇 0.55s / 吐息 0.5s / 后摇 0.3s / CD 0.6s / 10 每 0.25s + 击退
 ##   蓝菇枝条无美术 → 剑光代替（forest_branch_slash.tscn）；
 ##   风息吐息 → wind/air-burst 17 帧动画、单向朝玩家喷出、伤害+击退（forest_wind_breath.tscn）。
 ## 二阶段新增两招：
-##   P4 召唤林精 summon_sprite 前摇 0.6s / CD 4.5s / 场上最多 1 只，行为复用 forest_spore
-##   P5 落叶旋风 leaf_gale     前摇 0.6s / 半径 130 / 推开 60px / CD 3.5s / 纯位移无伤害
+##   P4 召唤林精 summon_sprite 前摇 0.6s / CD 3.0s / 场上最多 1 只，行为复用 forest_spore
+##   P5 落叶旋风 leaf_gale     前摇 0.6s / 半径 130 / 推开 60px / CD 2.4s / 纯位移无伤害
 ##   P6 强化吐息（扇形夹角加大、持续 0.7s）
-## 招式选择：距离带 + 独立冷却 + 权重随机 + 禁连续重复；近身连招后 1.8s 内锁吐息；
-##   落叶旋风纯位移推开玩家，不追加伤害招式；召唤后转中距离游走优先吐息。
+## 招式选择：距离带 + 独立冷却 + 权重随机 + 禁连续重复；近身连招后 1.0s 内锁吐息；
+##   落叶旋风纯位移推开玩家，不追加伤害招式；召唤后转中距离游走优先吐息；
+##   二阶段节奏 ×0.75（观察/硬直/冷却缩短）、移速 ×1.2。
 ## 对接（§8.1）：health_changed / boss_defeated；掉落 drop_requested / died。
 
 signal health_changed(hp: int, max_hp: int)
@@ -40,6 +42,19 @@ const FLOOR_MASK := 3
 # 仅视觉整体放大到 1.5 倍；碰撞体/受击框/招式半径/距离判定均不变。
 # 逐帧锚点按 anchor' = anchor + (48/base_scl)*(1/BOSS_SCALE - 1) 补偿，保证脚底仍落在节点 y+48。
 const BOSS_SCALE := 1.5
+
+# --- 台阶上下（Boss 宽 96px，不适合 EnemySlope 的斜坡整体旋转：48px 台阶会被量成 ~26° 坡角，
+# 旋转后一脚悬空一脚入地并卡在台阶前。改为保持竖直：矮台阶起跳跃上，台沿/陡边主动小跳落下）---
+const STEP_MAX_UP := 60.0         # 可跃上的台阶/高台落差上限（战场台阶 y208→y160 为 48px）
+const STEP_UP_MIN := 6.0          # 前方地面高出此值才视为台阶
+const STEP_PROBE_AHEAD := 28.0    # 台阶探测点在身体前缘(48)之外再多探的距离
+const HOP_JUMP_SPEED := 420.0     # 跃上台阶竖直初速（重力 900 → 峰值约 98px）
+const HOP_MOVE_SPEED := 130.0     # 跃上台阶水平速度（约 2.2×chase_speed）
+const HOP_MAX_TIME := 1.2         # 跃起最长计时（兜底）
+const DROP_PROBE_AHEAD := 8.0     # 主动跳下：身体正前方探一个身位（45° 坡此处仅低 8px，台阶/台沿会骤降）
+const DROP_DROP_MIN := 14.0       # 8px 前地面骤降超过此值才小跳落下（避免在 45° 坡上连跳）
+const DROP_HOP_SPEED := 140.0     # 跳下台沿的小跳竖直初速（峰值约 11px）
+const DROP_PROBE_DOWN := 140.0    # 向下探测可走下去的下层地面
 
 # --- 逐帧缩放与脚底偏移（由 regions.json 自动生成，勿手改）---
 # 引擎绘制：脚底节点局部 y = offset.y + f_i；offset.y = anchor + offset_base_i
@@ -88,9 +103,9 @@ const PATTERN_ANIM := {
 	"summon": "summon_sprite", "gale": "leaf_gale",
 }
 
-@export var max_hp: int = 180
-@export var phase2_hp: int = 90
-@export var chase_speed: float = 60.0
+@export var max_hp: int = 240
+@export var phase2_hp: int = 120
+@export var chase_speed: float = 85.0
 @export var aggro_distance: float = 420.0
 @export var engage_distance: float = 100.0    # 离玩家约 100px 就停手出招（留出小段距离，不贴脸；原 48）
 @export var melee_distance: float = 160.0     # 近战带上限
@@ -107,25 +122,41 @@ const PATTERN_ANIM := {
 @export var gale_windup: float = 0.60
 @export var summon_windup: float = 0.60       # 召唤前摇（原 0.8）
 
-# 节奏
-@export var slam_windup: float = 1.0          # 双拳蓄力上抬（原 1.2）
-@export var slam_hold: float = 0.18           # 砸后停（原 0.22）
-@export var sweep_windup: float = 0.27        # 侧身拧腰蓄力（原 0.30）
-@export var sweep_total: float = 0.70
-@export var breath_windup: float = 0.60       # 吐息前摇（原 0.70）
+# 节奏（参照第一关苔林遗迹守卫：观察窗 0.28~0.44s、近身冷却 0.6s、二阶段节奏 ×0.75）
+@export var slam_windup: float = 0.85         # 双拳蓄力上抬
+@export var slam_hold: float = 0.18           # 砸后停
+@export var sweep_windup: float = 0.20        # 侧身拧腰蓄力
+@export var sweep_total: float = 0.62
+@export var breath_windup: float = 0.55       # 吐息前摇
 @export var breath_duration: float = 0.50
-@export var breath_recover: float = 0.30      # 吐息后摇（原 0.40）
-@export var hurt_time: float = 0.20           # 受击硬直 0.2s
-@export var observe_min: float = 0.45
-@export var observe_max: float = 0.70
-@export var cd_melee: float = 1.0             # 近身招间隔（原 1.5）
-@export var cd_breath: float = 1.0            # 吐息冷却（原 1.5）
-@export var cd_summon: float = 4.5            # 召唤林精冷却（原 6.0）
-@export var cd_gale: float = 3.5              # 落叶旋风冷却（原 5.0）
-@export var melee_lock_breath: float = 1.8    # 近身连招后锁远程吐息（原 3.0）
+@export var breath_recover: float = 0.30      # 吐息后摇
+@export var rest_slam: float = 0.55           # 砸地后摇（与第一关 rest_slam 一致）
+@export var rest_sweep: float = 0.45          # 横扫后摇（与第一关 rest_sweep 一致）
+@export var rest_summon: float = 0.45
+@export var rest_gale: float = 0.40
+@export var hurt_time: float = 0.14           # 单次受击硬直（短，不清招式队列）
+@export var observe_min: float = 0.28
+@export var observe_max: float = 0.44
+@export var observe_forced: float = 0.18      # 冷却全空 / 强制重选时的观察窗
+@export var think_after_hurt: float = 0.12    # 硬直结束后回观察窗的最短间隔
+# 韧性：连续受击满 poise_hits 次才进一次短硬直（出招态完全霸体），防止玩家连点锁死 Boss
+@export var poise_hits: int = 3
+@export var poise_reset_time: float = 0.8     # 距上次受击超过该时长则韧性清零
+# 贴身反击：贴身连续受击满 counter_hit_threshold 次，在可行动空档立刻反击砸地
+@export var counter_hit_threshold: int = 3
+@export var counter_range: float = 145.0
+@export var counter_cooldown: float = 4.0
+@export var counter_hit_window: float = 1.2
+@export var cd_melee: float = 0.6             # 近身招间隔
+@export var cd_breath: float = 0.6            # 吐息冷却
+@export var cd_summon: float = 3.0            # 召唤林精冷却
+@export var cd_gale: float = 2.4              # 落叶旋风冷却
+@export var melee_lock_breath: float = 1.0    # 近身连招后锁远程吐息
 
 # 二阶段
 @export var phase2_speedup: float = 0.85      # 前摇整体缩短约 15%
+@export var phase2_tempo_mult: float = 0.75   # 二阶段节奏倍率（观察/后摇/冷却缩短 25%，与第一关一致）
+@export var phase2_speed_mult: float = 1.2    # 二阶段追击速度倍率（与第一关一致）
 @export var phase2_breath_angle: float = 0.68 # 吐息扇形夹角拉大
 @export var phase2_breath_duration: float = 0.70
 
@@ -160,6 +191,15 @@ var _invuln_left := 0.0                     # 二阶段转换无敌
 var _summoned: Node2D = null                # 场上唯一的林精
 var _roam_after_summon := 0.0               # 召唤后中距离游走、优先吐息的计时
 var _hurt_interrupt := false               # 受击是否打断了出招（决定是否回观察窗）
+var _poise_count := 0                      # 韧性计数：连续受击满 poise_hits 次才进短硬直
+var _last_hit_at := -10.0                  # 上次受击时刻（超 poise_reset_time 无受击则韧性清零）
+var _counter_hits := 0                     # 贴身连续受击计数
+var _counter_cd := 0.0
+var _counter_window_left := 0.0
+var _hop_left := 0.0                       # 台阶跃起剩余计时（>0 表示正在空中跃台阶）
+var _hop_air := false                      # 跃起后是否已离地（用于落地即结束跃起）
+var _hop_dir := 0.0
+var _walk_dir := 0.0                       # 本帧行走方向（0=非行走）；用于 move_and_slide 后检测被墙挡停
 var _death_step := 0
 var _death_t := 0.0
 const DEATH_FRAME_TIME := 0.14
@@ -173,6 +213,8 @@ func _ready() -> void:
 	hp = max_hp
 	add_to_group("enemies")
 	add_to_group("attack_targets")
+	# 45° 台阶斜坡按地面处理（不按墙），配合竖直碰撞体上下坡
+	floor_max_angle = EnemySlope.FLOOR_MAX_ANGLE
 	_play_anim("idle")
 	sprite.frame_changed.connect(_on_frame_changed)
 	# 屏幕顶部血条（固定在画面上方居中、名字在血条左侧；二阶段缩半变橙并弹出阶段弹窗，见 scenes/enemies/boss_hp_bar.gd）
@@ -194,6 +236,14 @@ func _physics_process(delta: float) -> void:
 		velocity.y += 900.0 * delta
 	else:
 		velocity.y = 0.0
+	# 台阶跃起计时：离地后再次落地即结束本次跃起
+	if _hop_left > 0.0:
+		_hop_left = maxf(0.0, _hop_left - delta)
+		if not is_on_floor():
+			_hop_air = true
+		elif _hop_air:
+			_hop_left = 0.0
+			_hop_air = false
 
 	_state_t += delta
 	for k in _cd:
@@ -205,9 +255,27 @@ func _physics_process(delta: float) -> void:
 	if _summoned != null and not is_instance_valid(_summoned):
 		_summoned = null
 
+	# 贴身反击：贴身连续受击满 counter_hit_threshold 次，在可行动空档立刻反击（参照第一关）
+	var p := _nearest_player()
+	_counter_cd = maxf(0.0, _counter_cd - delta)
+	_counter_window_left = maxf(0.0, _counter_window_left - delta)
+	if _counter_window_left <= 0.0:
+		_counter_hits = 0
+	if _counter_hits >= counter_hit_threshold and _counter_cd <= 0.0 and p != null \
+			and _hop_left <= 0.0 and state in [State.CHASE, State.THINK, State.HURT]:
+		if absf(p.global_position.x - global_position.x) <= counter_range and _same_platform(p):
+			_counter_hits = 0
+			_counter_cd = counter_cooldown
+			_pending.clear()
+			_face_cd = 0.0
+			_update_facing(p)
+			_begin_counter_slam()
+			print("[幽林古树灵 %s] 贴身反击：巨拳震地" % name)
+		else:
+			_counter_hits = 0
+
 	# 朝向：每 0.3s 查一次，翻转后 0.25s 冷却，出招期间方向锁定
 	_face_cd = maxf(0.0, _face_cd - delta)
-	var p := _nearest_player()
 	if state in [State.IDLE, State.CHASE, State.THINK]:
 		_face_check_t += delta
 		if _face_check_t >= 0.3:
@@ -215,6 +283,7 @@ func _physics_process(delta: float) -> void:
 			_update_facing(p)
 
 	velocity.x = 0.0
+	_walk_dir = 0.0
 	match state:
 		State.IDLE:
 			_play_anim("idle")
@@ -231,23 +300,45 @@ func _physics_process(delta: float) -> void:
 			if _idle_wait <= 0.0:
 				_enter_think(randf_range(observe_min, observe_max))
 		State.CHASE:
-			_play_anim("walk")
 			if p == null or not _same_platform(p):
 				_enter_idle(0.4)
 			else:
 				var gap := p.global_position.x - global_position.x
-				if absf(gap) <= engage_distance:
-					_enter_think(observe_min if _force_short_think else randf_range(observe_min, observe_max))
+				if absf(gap) <= engage_distance and _hop_left <= 0.0 and not _balanced_on_edge():
+					_enter_think(_observe_time(_force_short_think))
 					_force_short_think = false
 				else:
 					var dir := signf(gap)
-					# 前方过不去（撞墙 / 前方无落脚地面）：转待机，不再顶着障碍走
-					var wall_block := is_on_wall() and signf(get_wall_normal().x) == -dir
-					var floor_gone := not EnemySlope.has_floor_ahead(self, dir, BODY_HALF_W + 16.0, FOOT_OFFSET, FLOOR_MASK)
-					if wall_block or floor_gone:
-						_enter_idle(0.6)
+					if _hop_left > 0.0:
+						# 空中保持水平速度，直到落到台阶顶面
+						_play_anim("walk")
+						velocity.x = _hop_dir * HOP_MOVE_SPEED
 					else:
-						velocity.x = dir * chase_speed
+						# 前方地面落差：正=台阶/高台需跃上，负=下层地面可直接走下去，NAN=高墙/深坑
+						var dy := _probe_ahead(dir, BODY_HALF_W + STEP_PROBE_AHEAD)
+						if is_nan(dy):
+							_enter_idle(0.6)
+						elif dy > STEP_UP_MIN:
+							if dy <= STEP_MAX_UP:
+								_play_anim("walk")
+								_start_hop(dir)
+								velocity.x = dir * HOP_MOVE_SPEED
+							else:
+								_enter_idle(0.6)
+						elif _blocked_ahead(dir):
+							# 前方被障碍挡住（头顶横梁/矮檐/高墙等，翻不过去）：停下待机，不顶着障碍原地踏步
+							_enter_idle(0.6)
+						else:
+							# 身体正前方地面骤降（台沿/台阶边）：主动小跳落下，不从边缘半悬着蹭下去
+							var drop := _probe_ahead(dir, DROP_PROBE_AHEAD)
+							if not is_nan(drop) and drop < -DROP_DROP_MIN:
+								_play_anim("walk")
+								_start_hop(dir, DROP_HOP_SPEED)
+								velocity.x = dir * HOP_MOVE_SPEED
+							else:
+								_play_anim("walk")
+								velocity.x = dir * chase_speed * _speed_mult()
+								_walk_dir = dir
 		State.THINK:
 			_play_anim("idle")
 			if p == null:
@@ -277,11 +368,17 @@ func _physics_process(delta: float) -> void:
 			_recover_tick()
 		State.HURT:
 			if _state_t >= hurt_time:
-				_enter_think(0.2)
-	# 受击不打断招式：HURT 只在这些空闲态生效（见 take_damage）
+				_enter_think(think_after_hurt)
+	# 受击不打断招式；非出招态连续受击满 poise_hits 次才进短硬直（见 take_damage）
 
 	move_and_slide()
-	EnemySlope.align(self, delta, BODY_HALF_W, FOOT_OFFSET, FLOOR_MASK)
+	# 兜底：本帧以行走速度朝 _walk_dir 移动却被同向墙面挡停 → 直接转待机，避免顶着障碍原地踏步
+	if _walk_dir != 0.0 and is_on_wall() and signf(get_wall_normal().x) == -_walk_dir:
+		_enter_idle(0.6)
+	_walk_dir = 0.0
+	# 不套用 EnemySlope 的斜坡整体旋转：Boss 宽 96px，旋转会让脚底与台阶顶面错位而悬空；
+	# 保持竖直贴地，上下台阶交给上面的跃上 / 走下逻辑。
+	rotation = 0.0
 
 ## --- 出招时序 ---
 func _telegraph_tick() -> void:
@@ -417,7 +514,7 @@ func _spawn_sprite() -> void:
 		spr.connect("died", _on_sprite_died)
 	_summoned = spr
 	_roam_after_summon = 3.0
-	_cd["summon"] = cd_summon
+	_cd["summon"] = cd_summon * _tempo_mult()
 	print("[幽林古树灵 %s] 召唤林精（身前 60px 出现，最多 1 只）" % name)
 
 func _on_sprite_died(_id: String, _is_boss: bool) -> void:
@@ -439,7 +536,7 @@ func _spawn_gale() -> void:
 	var gale := GALE_SCENE.instantiate()
 	_add_world(gale)
 	gale.call("setup", global_position + Vector2(0, FOOT_OFFSET), gale_radius, gale_push, 0.45)
-	_cd["gale"] = cd_gale
+	_cd["gale"] = cd_gale * _tempo_mult()
 	print("[幽林古树灵 %s] 落叶旋风！半径 %.0f，推开 %.0fpx（无伤害）" % [
 		name, gale_radius, gale_push])
 
@@ -463,8 +560,20 @@ func _recover_tick() -> void:
 		"gale":
 			_show_frame("leaf_gale", 5)
 	if _state_t >= _recover_total:
-		_enter_think(observe_min if _force_short_think else randf_range(observe_min, observe_max))
+		_enter_think(_observe_time(_force_short_think))
 		_force_short_think = false
+
+## 观察窗时长：强制重选时用较短的 observe_forced（二阶段再由 _enter_think 套节奏倍率）
+func _observe_time(forced: bool = false) -> float:
+	return observe_forced if forced else randf_range(observe_min, observe_max)
+
+## 二阶段节奏倍率（观察/后摇/冷却缩短，与第一关 _tempo_mult 同义）
+func _tempo_mult() -> float:
+	return phase2_tempo_mult if phase == 2 else 1.0
+
+## 二阶段移速倍率（与第一关 _speed_mult 同义）
+func _speed_mult() -> float:
+	return phase2_speed_mult if phase == 2 else 1.0
 
 func _windup_now() -> float:
 	var w := slam_windup
@@ -527,14 +636,32 @@ func _decide_next(p: Node2D) -> void:
 		_recent.pop_front()
 	# 冷却在 spawn 时还会再写一次（summon/gale），这里给近战/吐息兜底
 	if pick in ["slam", "sweep"] and _cd[pick] <= 0.0:
-		_cd[pick] = cd_melee
+		_cd[pick] = cd_melee * _tempo_mult()
 	elif pick == "breath" and _cd[pick] <= 0.0:
-		_cd[pick] = cd_breath
+		_cd[pick] = cd_breath * _tempo_mult()
 	_cur_pattern = pick
 	_pending.clear()
 	_pending.append(pick)
 	if pick in ["slam", "sweep"]:
-		_melee_lock_left = melee_lock_breath
+		_melee_lock_left = melee_lock_breath * _tempo_mult()
+	_run_next_step()
+
+## 贴身反击：清空队列后直接起手巨拳震地（与第一关反击砸地同范式）
+func _begin_counter_slam() -> void:
+	_hop_left = 0.0
+	_hop_air = false
+	_hop_dir = 0.0
+	_walk_dir = 0.0
+	_cur_pattern = "slam"
+	_pending.clear()
+	_pending.append("slam")
+	if _cd["slam"] <= 0.0:
+		_cd["slam"] = cd_melee * _tempo_mult()
+	_melee_lock_left = melee_lock_breath * _tempo_mult()
+	if _recent.is_empty() or _recent[_recent.size() - 1] != "slam":
+		_recent.append("slam")
+		if _recent.size() > 2:
+			_recent.pop_front()
 	_run_next_step()
 
 func _run_next_step() -> void:
@@ -562,7 +689,7 @@ func _enter_idle(wait: float) -> void:
 func _enter_think(dur: float) -> void:
 	state = State.THINK
 	_state_t = 0.0
-	_think_total = dur
+	_think_total = dur * _tempo_mult()
 	# 不清 pending：已排队的招式要在观察窗结束后接上
 	_play_anim("idle")
 
@@ -571,12 +698,12 @@ func _enter_recover(kind: String) -> void:
 	_state_t = 0.0
 	_recover_kind = kind
 	_recover_total = {
-		"slam": 0.45,
-		"sweep": 0.35,
+		"slam": rest_slam,
+		"sweep": rest_sweep,
 		"breath": breath_recover,
-		"summon": 0.50,
-		"gale": 0.45,
-	}[kind]
+		"summon": rest_summon,
+		"gale": rest_gale,
+	}[kind] * _tempo_mult()
 
 ## --- 受击 ---
 func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type: String = "") -> void:
@@ -597,17 +724,36 @@ func take_damage(amount: int, _source_pos: Vector2 = Vector2.ZERO, _attack_type:
 	t.timeout.connect(func():
 		if state != State.DEATH:
 			sprite.modulate = Color.WHITE)
-	# 受击不打断招式：只在空闲态进 HURT，硬直 0.2s 后回观察窗
-	if state in [State.IDLE, State.CHASE, State.THINK, State.RECOVER]:
-		state = State.HURT
-		_state_t = 0.0
-		_pending.clear()
-		_play_anim("hurt")
+	# 韧性/霸体：出招态（TELEGRAPH/SLAM/SWEEP/BREATH/SUMMON/GALE/PHASE）完全霸体，
+	# 其余状态连续受击满 poise_hits 次才进一次短硬直，且不清招式队列——
+	# 玩家无法靠连点把 Boss 锁死在 HURT/THINK 里，Boss 能稳定打完出招循环。
+	if now - _last_hit_at > poise_reset_time:
+		_poise_count = 0
+	_last_hit_at = now
+	var in_attack := state in [State.TELEGRAPH, State.SLAM, State.SWEEP,
+			State.BREATH, State.SUMMON, State.GALE, State.PHASE]
+	if not in_attack and state != State.HURT:
+		_poise_count += 1
+		if _poise_count >= poise_hits:
+			_poise_count = 0
+			state = State.HURT
+			_state_t = 0.0
+			_play_anim("hurt")
 	if hp <= 0:
 		_die()
 		return
 	if hp <= phase2_hp and phase == 1:
 		_enter_phase2()
+		return
+	# 记录贴身连续受击，等到可行动的空档再反击（与第一关同一套判定）
+	var pl := _nearest_player()
+	if _aggro and pl != null and _counter_cd <= 0.0 \
+			and absf(pl.global_position.x - global_position.x) <= counter_range \
+			and _same_platform(pl):
+		_counter_hits += 1
+		_counter_window_left = counter_hit_window
+	else:
+		_counter_hits = 0
 
 func _enter_phase2() -> void:
 	# 二阶段：播 transform 4 帧 + 无敌 1.5s + 清弹幕，随后开放召唤/旋风两招。
@@ -701,6 +847,54 @@ func _clear_sprite() -> void:
 
 func _same_platform(p: Node2D) -> bool:
 	return EnemySlope.on_same_platform(self, p, FOOT_OFFSET, FLOOR_MASK, 80.0)
+
+## 前方 dir 方向、距身体中心 ahead 处的地面相对脚底落差：
+## 正 = 前方地面更高（台阶，需要跃上），负 = 更低（可走下去），NAN = 高于可跃上限的墙或深坑。
+func _probe_ahead(dir: float, ahead: float) -> float:
+	var foot := EnemySlope.foot_pos(self, FOOT_OFFSET)
+	var g := EnemySlope.ground_y(self, foot.x + dir * ahead, foot.y - STEP_MAX_UP - 20.0,
+			foot.y + DROP_PROBE_DOWN, FLOOR_MASK)
+	if is_nan(g):
+		return NAN
+	return foot.y - g
+
+## 是否只靠边角架在台阶/台沿上（落地时中心正下方地面比脚底低一截）：
+## 此时不算真正站稳，不能停下出招，要继续朝玩家走/跳落到实地，避免半身悬在台阶上。
+func _balanced_on_edge() -> bool:
+	if not is_on_floor():
+		return false
+	var foot := EnemySlope.foot_pos(self, FOOT_OFFSET)
+	var g := EnemySlope.ground_y(self, foot.x, foot.y - 6.0, foot.y + 48.0, FLOOR_MASK)
+	return not is_nan(g) and g - foot.y > 14.0
+
+## 前方 dir 方向是否有挡在身体上的障碍（墙/头顶横梁/矮檐）：
+## 脚底上方 10 / 44 / 72 / 88px 四处各打一条水平短线，命中地形即视为走不过去（忽略玩家等角色）。
+func _blocked_ahead(dir: float) -> bool:
+	# 已贴着同向墙面（上一帧 move_and_slide 结果）直接算挡
+	if is_on_wall() and signf(get_wall_normal().x) == -dir:
+		return true
+	var space := get_world_2d().direct_space_state
+	var foot := EnemySlope.foot_pos(self, FOOT_OFFSET)
+	var x0 := global_position.x + dir * 24.0
+	var x1 := global_position.x + dir * (BODY_HALF_W + 10.0)
+	var excl: Array[RID] = [get_rid()]
+	for h: float in [10.0, 44.0, 72.0, 88.0]:
+		var q := PhysicsRayQueryParameters2D.create(Vector2(x0, foot.y - h), Vector2(x1, foot.y - h), FLOOR_MASK)
+		q.exclude = excl
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		if hit.get("collider") is CharacterBody2D:
+			continue
+		return true
+	return false
+
+## 起跳跃上/跳下台阶：给竖直初速并保持朝 dir 的水平速度，落地时由计时逻辑收尾
+func _start_hop(dir: float, jump_speed: float = HOP_JUMP_SPEED) -> void:
+	_hop_left = HOP_MAX_TIME
+	_hop_air = false
+	_hop_dir = dir
+	velocity.y = -jump_speed
 
 func _update_facing(p: Node2D) -> void:
 	if p == null or _face_cd > 0.0:

@@ -21,7 +21,6 @@ func _ready() -> void:
 	var drop_spawner := Node2D.new()
 	drop_spawner.name = "DropSpawner"
 	drop_spawner.set_script(DROP_SPAWNER_SCRIPT)
-	drop_spawner.set("ground_lift_extra", 8.0)
 	drop_spawner.add_to_group("drop_spawner")
 	add_child(drop_spawner)
 

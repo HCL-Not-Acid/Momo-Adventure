@@ -270,31 +270,22 @@ position = Vector2(8208, 32)
 position = Vector2(0, -16)
 
 [node name="G01" type="Marker2D" parent="Enemy/Room" unique_id=410000535]
-position = Vector2(960, 256)
+position = Vector2(800, 256)
 
 [node name="G02" type="Marker2D" parent="Enemy/Room" unique_id=2038278434]
 position = Vector2(1792, 256)
 
-[node name="G03" type="Marker2D" parent="Enemy/Room" unique_id=1144319118]
-position = Vector2(2512, 192)
-
-[node name="G04" type="Marker2D" parent="Enemy/Room" unique_id=1341844765]
+[node name="G03" type="Marker2D" parent="Enemy/Room" unique_id=1341844765]
 position = Vector2(3408, 192)
 
-[node name="G05" type="Marker2D" parent="Enemy/Room" unique_id=604073258]
+[node name="G04" type="Marker2D" parent="Enemy/Room" unique_id=604073258]
 position = Vector2(4944, 192)
 
-[node name="G06" type="Marker2D" parent="Enemy/Room" unique_id=1734977202]
+[node name="G05" type="Marker2D" parent="Enemy/Room" unique_id=1734977202]
 position = Vector2(6272, 256)
 
-[node name="G07" type="Marker2D" parent="Enemy/Room" unique_id=786271321]
-position = Vector2(6912, 288)
-
-[node name="G08" type="Marker2D" parent="Enemy/Room" unique_id=1517905413]
+[node name="G06" type="Marker2D" parent="Enemy/Room" unique_id=1517905413]
 position = Vector2(8208, 192)
-
-[node name="G09" type="Marker2D" parent="Enemy/Room" unique_id=167302361]
-position = Vector2(9472, 64)
 
 [node name="Boss" type="Node2D" parent="Enemy" unique_id=1268219876]
 

@@ -342,6 +342,23 @@ func _try_start_room_transition() -> bool:
 	if not _enemy_spawner.has_method("get_room_count") or not _enemy_spawner.has_method("get_room"):
 		return false
 	var room_count := int(_enemy_spawner.call("get_room_count"))
+	var half_w := _view_half_width()
+	var partner_pos := _partner_pos()
+	# 兜底：若“下一间”的进房安全区已整体落在双人身后（例如孵化前双人已跑过第一间，
+	# 或途中跳过某间），把这间已错过的房间跳过、继续判断后面的房间，
+	# 避免永远卡在“下一间”导致后面所有房间都不再触发。
+	while _cam_next_room >= 0 and _cam_next_room < room_count:
+		var passed_room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
+		if passed_room.is_empty():
+			return false
+		var passed_entry_hi := float(passed_room["cam_x"]) + half_w - ROOM_ENTRY_MARGIN
+		var leftmost := player.global_position.x
+		if not is_nan(partner_pos.x):
+			leftmost = minf(leftmost, partner_pos.x)
+		if leftmost > passed_entry_hi + 0.5:
+			_cam_next_room += 1
+			continue
+		break
 	if _cam_next_room < 0 or _cam_next_room >= room_count:
 		return false
 	var room: Dictionary = _enemy_spawner.call("get_room", _cam_next_room)
@@ -351,10 +368,8 @@ func _try_start_room_transition() -> bool:
 		return false
 	var target_cam_x := float(room["cam_x"])
 	var target_cam_y := float(room["cam_y"])
-	var half_w := _view_half_width()
 	if not _is_in_room_entry(player.global_position.x, target_cam_x, half_w):
 		return false
-	var partner_pos := _partner_pos()
 	if not is_nan(partner_pos.x) and not _is_in_room_entry(partner_pos.x, target_cam_x, half_w):
 		return false
 	_cam_room_index = _cam_next_room
