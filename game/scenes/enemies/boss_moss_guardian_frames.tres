@@ -1,8 +1,8 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://ccswow0j6e4ay"]
 
 [ext_resource type="Texture2D" uid="uid://dvcfujrco64b8" path="res://assets/sprites/enemies/boss_stone_golem_lava_spritesheet.png" id="1_sheet"]
-[ext_resource type="Texture2D" uid="uid://bsog8gtypqaam" path="res://assets/sprites/enemies/boss_stone_golem_walk.png" id="2_walk"]
-[ext_resource type="Texture2D" uid="uid://bty5g1ypmuxgg" path="res://assets/sprites/enemies/boss_stone_golem_attacks2.png" id="3_atk2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/boss_stone_golem_walk.png" id="2_walk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/boss_stone_golem_attacks2.png" id="3_atk2"]
 
 [sub_resource type="AtlasTexture" id="atk0"]
 atlas = ExtResource("1_sheet")

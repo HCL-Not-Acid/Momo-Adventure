@@ -1,6 +1,6 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://bsdp267oxqdgw"]
 
-[ext_resource type="Texture2D" uid="uid://dde365g3bjbkd" path="res://assets/sprites/enemies/moss_minion_sheet.png" id="1_sheet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/moss_minion_sheet.png" id="1_sheet"]
 
 [sub_resource type="AtlasTexture" id="at_atk_0"]
 atlas = ExtResource("1_sheet")

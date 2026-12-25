@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dckhljb61b706" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="SpriteFrames" uid="uid://b1cu25yjsua2o" path="res://scenes/player/player_frames.tres" id="2"]
 [ext_resource type="Script" uid="uid://biesmaxk2lki1" path="res://scenes/pets/pet_manager.gd" id="3_pet_manager"]
-[ext_resource type="Texture2D" uid="uid://br52jyvfx46qt" path="res://assets/sprites/player/whirlwind_sprite_cleaned.png" id="4_lvxji"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/whirlwind_sprite_cleaned.png" id="4_lvxji"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/spin-slash/spin-slash.tres" id="5_spin_slash"]
 [ext_resource type="PackedScene" path="res://scenes/player/whirlwind_guard.tscn" id="6_guard"]
 [ext_resource type="SpriteFrames" path="res://scenes/player/rainbow_shield_frames.tres" id="7_shield"]

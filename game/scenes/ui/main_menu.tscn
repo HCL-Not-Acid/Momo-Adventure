@@ -1,52 +1,50 @@
-[gd_scene load_steps=25 format=3 uid="uid://chj017cwsrsqy"]
+[gd_scene format=3 uid="uid://chj017cwsrsqy"]
 
-[ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="1_main"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/layers/bg_main_menu.png" id="2_bg"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/logo.png" id="3_logo"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/start_normal.png" id="4_start_n"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/start_focus.png" id="5_start_f"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/start_pressed.png" id="6_start_p"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/exit_normal.png" id="7_exit_n"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/exit_focus.png" id="8_exit_f"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/exit_pressed.png" id="9_exit_p"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/gear_normal.png" id="10_gear_n"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/gear_focus.png" id="11_gear_f"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/gear_pressed.png" id="12_gear_p"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/panel.png" id="13_panel"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/close_normal.png" id="14_close_n"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/close_focus.png" id="15_close_f"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/close_pressed.png" id="16_close_p"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/toggle_on.png" id="17_tog_on"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/toggle_off.png" id="18_tog_off"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/track.png" id="19_track"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/fill.png" id="20_fill"]
-[ext_resource type="Texture2D" path="res://momo_meadow/full/ui/thumb.png" id="21_thumb"]
-[ext_resource type="Script" path="res://scenes/ui/meadow_volume_slider.gd" id="22_slider"]
-
+[ext_resource type="Script" uid="uid://dhyu0e78yrdjn" path="res://scenes/ui/main_menu.gd" id="1_main"]
+[ext_resource type="Texture2D" uid="uid://c86goy556k072" path="res://momo_meadow/full/layers/bg_main_menu.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://cm1onlg1ioc3w" path="res://momo_meadow/full/ui/logo.png" id="3_logo"]
+[ext_resource type="Texture2D" uid="uid://diwu1msbjfpa2" path="res://momo_meadow/full/ui/start_normal.png" id="4_start_n"]
+[ext_resource type="Texture2D" uid="uid://dp3xk5ixwmxeo" path="res://momo_meadow/full/ui/start_focus.png" id="5_start_f"]
+[ext_resource type="Texture2D" uid="uid://c8mh8xm4gon2g" path="res://momo_meadow/full/ui/start_pressed.png" id="6_start_p"]
+[ext_resource type="Texture2D" uid="uid://bfnh8wxkwvpf5" path="res://momo_meadow/full/ui/exit_normal.png" id="7_exit_n"]
+[ext_resource type="Texture2D" uid="uid://canf88c0kisvo" path="res://momo_meadow/full/ui/exit_focus.png" id="8_exit_f"]
+[ext_resource type="Texture2D" uid="uid://ct7i7v6s0x0j8" path="res://momo_meadow/full/ui/exit_pressed.png" id="9_exit_p"]
+[ext_resource type="Texture2D" uid="uid://dljhubg8ixeok" path="res://momo_meadow/full/ui/gear_normal.png" id="10_gear_n"]
+[ext_resource type="Texture2D" uid="uid://8ue4xviqtbar" path="res://momo_meadow/full/ui/gear_focus.png" id="11_gear_f"]
+[ext_resource type="Texture2D" uid="uid://cp65j1f4yrmfq" path="res://momo_meadow/full/ui/gear_pressed.png" id="12_gear_p"]
+[ext_resource type="Texture2D" uid="uid://xwqro7a7gnde" path="res://momo_meadow/full/ui/panel.png" id="13_panel"]
+[ext_resource type="Texture2D" uid="uid://dw3ywxql3ttlg" path="res://momo_meadow/full/ui/close_normal.png" id="14_close_n"]
+[ext_resource type="Texture2D" uid="uid://bfl1leqkplo18" path="res://momo_meadow/full/ui/close_focus.png" id="15_close_f"]
+[ext_resource type="Texture2D" uid="uid://bjro1uwilrslj" path="res://momo_meadow/full/ui/close_pressed.png" id="16_close_p"]
+[ext_resource type="Texture2D" uid="uid://p42l5n6l3krx" path="res://momo_meadow/full/ui/toggle_on.png" id="17_tog_on"]
+[ext_resource type="Texture2D" uid="uid://dn6a5iiauvu05" path="res://momo_meadow/full/ui/track.png" id="19_track"]
+[ext_resource type="Texture2D" uid="uid://dsbmss3jwb2yb" path="res://momo_meadow/full/ui/fill.png" id="20_fill"]
+[ext_resource type="Texture2D" uid="uid://b7yr08qc04ytf" path="res://momo_meadow/full/ui/thumb.png" id="21_thumb"]
+[ext_resource type="Script" uid="uid://c40y7hxaa58fx" path="res://scenes/ui/meadow_volume_slider.gd" id="22_slider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/p2_key_settings.tscn" id="23_keys"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/双人小游戏木牌.png" id="24_badge"]
 
 [sub_resource type="SystemFont" id="SystemFont_menu"]
 font_names = PackedStringArray("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC")
 antialiasing = 0
-hinting = 1
 subpixel_positioning = 0
 
-[node name="MainMenu" type="Control"]
-layout_mode = 0
+[node name="MainMenu" type="Control" unique_id=859302227]
+layout_mode = 3
+anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 scale = Vector2(0.5, 0.5)
 script = ExtResource("1_main")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=356404757]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.322, 0.388, 0.263, 1)
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=96258066]
 texture_filter = 1
 layout_mode = 0
 offset_right = 1280.0
@@ -54,7 +52,7 @@ offset_bottom = 720.0
 mouse_filter = 2
 texture = ExtResource("2_bg")
 
-[node name="TitleLogo" type="TextureRect" parent="."]
+[node name="TitleLogo" type="TextureRect" parent="." unique_id=680470818]
 texture_filter = 1
 layout_mode = 0
 offset_left = 340.0
@@ -76,7 +74,7 @@ offset_bottom = 309.0
 mouse_filter = 2
 texture = ExtResource("24_badge")
 
-[node name="StartBtn" type="TextureButton" parent="."]
+[node name="StartBtn" type="TextureButton" parent="." unique_id=332267631]
 texture_filter = 1
 layout_mode = 0
 offset_left = 680.0
@@ -86,10 +84,10 @@ offset_bottom = 440.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("4_start_n")
-texture_hover = ExtResource("5_start_f")
 texture_pressed = ExtResource("6_start_p")
+texture_hover = ExtResource("5_start_f")
 
-[node name="QuitBtn" type="TextureButton" parent="."]
+[node name="QuitBtn" type="TextureButton" parent="." unique_id=1184264105]
 texture_filter = 1
 layout_mode = 0
 offset_left = 680.0
@@ -99,10 +97,10 @@ offset_bottom = 582.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("7_exit_n")
-texture_hover = ExtResource("8_exit_f")
 texture_pressed = ExtResource("9_exit_p")
+texture_hover = ExtResource("8_exit_f")
 
-[node name="SettingsBtn" type="TextureButton" parent="."]
+[node name="SettingsBtn" type="TextureButton" parent="." unique_id=2047387427]
 texture_filter = 1
 layout_mode = 0
 offset_left = 1172.0
@@ -112,18 +110,18 @@ offset_bottom = 106.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("10_gear_n")
-texture_hover = ExtResource("11_gear_f")
 texture_pressed = ExtResource("12_gear_p")
+texture_hover = ExtResource("11_gear_f")
 
-[node name="SettingsPanel" type="Control" parent="."]
+[node name="SettingsPanel" type="Control" parent="." unique_id=1689069356]
 visible = false
-layout_mode = 0
+anchors_preset = 0
 offset_left = 260.0
-offset_top = 238.0
+offset_top = 128.0
 offset_right = 1020.0
-offset_bottom = 716.0
+offset_bottom = 606.0
 
-[node name="PanelBg" type="TextureRect" parent="SettingsPanel"]
+[node name="PanelBg" type="TextureRect" parent="SettingsPanel" unique_id=702516465]
 texture_filter = 1
 layout_mode = 0
 offset_right = 760.0
@@ -131,7 +129,7 @@ offset_bottom = 478.0
 mouse_filter = 2
 texture = ExtResource("13_panel")
 
-[node name="CloseBtn" type="TextureButton" parent="SettingsPanel"]
+[node name="CloseBtn" type="TextureButton" parent="SettingsPanel" unique_id=1358071625]
 texture_filter = 1
 layout_mode = 0
 offset_left = 672.0
@@ -141,10 +139,10 @@ offset_bottom = 86.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("14_close_n")
-texture_hover = ExtResource("15_close_f")
 texture_pressed = ExtResource("16_close_p")
+texture_hover = ExtResource("15_close_f")
 
-[node name="SfxLabel" type="Label" parent="SettingsPanel"]
+[node name="SfxLabel" type="Label" parent="SettingsPanel" unique_id=1976844898]
 layout_mode = 0
 offset_left = 98.0
 offset_top = 65.0
@@ -156,7 +154,7 @@ theme_override_font_sizes/font_size = 32
 text = "音效"
 vertical_alignment = 1
 
-[node name="SfxToggle" type="TextureButton" parent="SettingsPanel"]
+[node name="SfxToggle" type="TextureButton" parent="SettingsPanel" unique_id=1350562983]
 texture_filter = 1
 layout_mode = 0
 offset_left = 182.0
@@ -167,8 +165,8 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("17_tog_on")
 
-[node name="SfxTrack" type="Control" parent="SettingsPanel"]
-layout_mode = 0
+[node name="SfxTrack" type="Control" parent="SettingsPanel" unique_id=27959203]
+anchors_preset = 0
 offset_left = 102.0
 offset_top = 122.0
 offset_right = 654.0
@@ -178,7 +176,7 @@ track_texture = ExtResource("19_track")
 fill_texture = ExtResource("20_fill")
 thumb_texture = ExtResource("21_thumb")
 
-[node name="MusicLabel" type="Label" parent="SettingsPanel"]
+[node name="MusicLabel" type="Label" parent="SettingsPanel" unique_id=1235122112]
 layout_mode = 0
 offset_left = 98.0
 offset_top = 178.0
@@ -190,7 +188,7 @@ theme_override_font_sizes/font_size = 32
 text = "音乐"
 vertical_alignment = 1
 
-[node name="MusicToggle" type="TextureButton" parent="SettingsPanel"]
+[node name="MusicToggle" type="TextureButton" parent="SettingsPanel" unique_id=1187102365]
 texture_filter = 1
 layout_mode = 0
 offset_left = 182.0
@@ -201,8 +199,8 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("17_tog_on")
 
-[node name="MusicTrack" type="Control" parent="SettingsPanel"]
-layout_mode = 0
+[node name="MusicTrack" type="Control" parent="SettingsPanel" unique_id=1447923094]
+anchors_preset = 0
 offset_left = 102.0
 offset_top = 235.0
 offset_right = 654.0
@@ -212,8 +210,8 @@ track_texture = ExtResource("19_track")
 fill_texture = ExtResource("20_fill")
 thumb_texture = ExtResource("21_thumb")
 
-[node name="P2KeySettings" parent="SettingsPanel" instance=ExtResource("23_keys")]
-layout_mode = 0
+[node name="P2KeySettings" parent="SettingsPanel" unique_id=973500037 instance=ExtResource("23_keys")]
+anchors_preset = 0
 offset_left = 100.0
 offset_top = 298.0
 offset_right = 380.0

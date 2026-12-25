@@ -1,0 +1,203 @@
+[gd_scene format=3 uid="uid://co2p85sp0padp"]
+
+[ext_resource type="Script" uid="uid://dkigmasfbpc3y" path="res://scenes/ui/intro_menu.gd" id="1_intro"]
+[ext_resource type="Texture2D" uid="uid://cb46fwxg4lae1" path="res://assets/sprites/player/buff_card_front.png" id="2_vsb5i"]
+[ext_resource type="Texture2D" uid="uid://xpo7e3hf6eg4" path="res://momo_meadow/full/ui/blank.png" id="4_blank"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_5qp73"]
+load_path = "res://.godot/imported/bg_main_menu.png-25b52414f2a2eab13f7c4ec6879cb78b.ctex"
+
+[sub_resource type="SystemFont" id="SystemFont_intro"]
+font_names = PackedStringArray("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC")
+antialiasing = 0
+subpixel_positioning = 0
+
+[node name="IntroMenu" type="Control" unique_id=694733997]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_intro")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1321707782]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.322, 0.388, 0.263, 1)
+
+[node name="Background" type="TextureRect" parent="." unique_id=1795531616]
+texture_filter = 1
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = SubResource("CompressedTexture2D_5qp73")
+expand_mode = 1
+
+[node name="InfoPanel1" type="Control" parent="." unique_id=646863889]
+anchors_preset = 0
+offset_left = 704.0
+offset_top = 96.0
+offset_right = 1056.0
+offset_bottom = 574.0
+
+[node name="Background" type="TextureRect" parent="InfoPanel1" unique_id=569070430]
+texture_filter = 1
+layout_mode = 0
+offset_right = 356.0
+offset_bottom = 486.0
+mouse_filter = 2
+texture = ExtResource("2_vsb5i")
+
+[node name="TitleLabel" type="Label" parent="InfoPanel1/Background" unique_id=1893479645]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 34.0
+offset_right = 332.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.333, 0.204, 0.106, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 26
+text = "玩家2 · 伙伴"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P2KeysLabel" type="Label" parent="InfoPanel1/Background" unique_id=1387302624]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 96.0
+offset_right = 332.0
+offset_bottom = 270.0
+theme_override_colors/font_color = Color(0.36, 0.24, 0.13, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 18
+text = "← / →　移动
+↑　　　二段跳
+小键盘4　拾取 / 互动
+小键盘5　攻击
+小键盘6　合作技能"
+
+[node name="P2SkillLabel" type="Label" parent="InfoPanel1/Background" unique_id=1328075478]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 292.0
+offset_right = 326.0
+offset_bottom = 450.0
+theme_override_colors/font_color = Color(0.47, 0.33, 0.2, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 14
+text = "苔藓团子
+按住合作键伸藤，主角靠近按 W / S 攀爬
+火狐
+按合作键冲刺，主角踩火尾三次焰斩"
+
+[node name="InfoPanel2" type="Control" parent="." unique_id=1242372687]
+anchors_preset = 0
+offset_left = 704.0
+offset_top = 96.0
+offset_right = 1056.0
+offset_bottom = 574.0
+
+[node name="Background" type="TextureRect" parent="InfoPanel2" unique_id=1518470136]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -2.0
+anchor_top = -0.201
+anchor_right = -2.0
+anchor_bottom = -0.201
+offset_left = 224.0
+offset_top = 96.078
+offset_right = 580.0
+offset_bottom = 582.078
+mouse_filter = 2
+texture = ExtResource("2_vsb5i")
+
+[node name="TitleLabel" type="Label" parent="InfoPanel2/Background" unique_id=1951955039]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 34.0
+offset_right = 332.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.333, 0.204, 0.106, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 26
+text = "玩家1 · 莫莫"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P1KeysLabel" type="Label" parent="InfoPanel2/Background" unique_id=267632260]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 96.0
+offset_right = 332.0
+offset_bottom = 450.0
+theme_override_colors/font_color = Color(0.36, 0.24, 0.13, 1)
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 18
+text = "A / D　移动
+空格　　跳跃
+W / S　攀爬
+J　　　挥刀
+K　　　疾冲
+E　　　拾取 / 互动
+1　　　旋风斩"
+
+[node name="ContinueBtn" type="TextureButton" parent="." unique_id=245246780]
+texture_filter = 1
+layout_mode = 0
+offset_left = 672.0
+offset_top = 576.0
+offset_right = 1020.0
+offset_bottom = 648.0
+scale = Vector2(1.2, 1.2)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_blank")
+texture_pressed = ExtResource("4_blank")
+texture_hover = ExtResource("4_blank")
+
+[node name="ButtonLabel" type="Label" parent="ContinueBtn" unique_id=1584972796]
+layout_mode = 0
+offset_right = 348.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(0.96, 0.91, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 28
+text = "开始冒险"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BackBtn" type="TextureButton" parent="." unique_id=590826334]
+texture_filter = 1
+layout_mode = 0
+offset_left = 192.0
+offset_top = 576.0
+offset_right = 540.0
+offset_bottom = 648.0
+scale = Vector2(1.2, 1.2)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_blank")
+texture_pressed = ExtResource("4_blank")
+texture_hover = ExtResource("4_blank")
+
+[node name="ButtonLabel" type="Label" parent="BackBtn" unique_id=375478365]
+layout_mode = 0
+offset_right = 348.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(0.96, 0.91, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = SubResource("SystemFont_intro")
+theme_override_font_sizes/font_size = 28
+text = "主菜单"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="pressed" from="ContinueBtn" to="." method="_on_continue_pressed"]
+[connection signal="pressed" from="BackBtn" to="." method="_on_back_pressed"]
