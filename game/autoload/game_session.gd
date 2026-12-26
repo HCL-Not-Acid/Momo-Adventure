@@ -13,6 +13,7 @@ const LEVEL_SCENES := {
 }
 
 var level := 1
+var next_level_growth: Dictionary = {}
 
 
 func set_level(value: int) -> void:
