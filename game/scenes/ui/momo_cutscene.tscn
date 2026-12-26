@@ -1,8 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c472viordkoqr"]
 
 [ext_resource type="Script" uid="uid://bi1erbbdamsoc" path="res://scenes/ui/momo_cutscene.gd" id="1_cutscene"]
+[ext_resource type="Texture2D" uid="uid://cn50qmhkfdd0w" path="res://momo_ui/buttons/start_normal.png" id="2_4vhdj"]
+[ext_resource type="Texture2D" uid="uid://c4tan601dhvi6" path="res://momo_ui/buttons/start_pressed.png" id="3_tr5b2"]
+[ext_resource type="Texture2D" uid="uid://bfg8nvjjj8vak" path="res://momo_ui/buttons/start_focus.png" id="4_cf667"]
 
-[node name="MomoCutscene" type="Control"]
+[node name="MomoCutscene" type="Control" unique_id=831508903]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 1280.0
@@ -10,16 +13,27 @@ offset_bottom = 720.0
 scale = Vector2(0.5, 0.5)
 script = ExtResource("1_cutscene")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=2038335710]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.322, 0.388, 0.263, 1)
 
-[node name="VideoPlayer" type="VideoStreamPlayer" parent="."]
+[node name="VideoPlayer" type="VideoStreamPlayer" parent="." unique_id=1823342243]
 layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 expand = true
-audio_bus_name = "Music"
+
+[node name="ContinueBtn" type="TextureButton" parent="." unique_id=1932327226]
+visible = false
+texture_filter = 1
+layout_mode = 0
+offset_left = 1152.0
+offset_top = 672.0
+offset_right = 1256.0
+offset_bottom = 704.0
+texture_normal = ExtResource("2_4vhdj")
+texture_pressed = ExtResource("3_tr5b2")
+texture_hover = ExtResource("4_cf667")
