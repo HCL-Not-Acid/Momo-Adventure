@@ -50,6 +50,8 @@ func _process(_delta: float) -> bool:
 			_step_menu()
 		2:
 			_step_cutscene()
+		20:
+			_step_cutscene_paused()
 		3:
 			_step_intro()
 		4:
@@ -90,16 +92,35 @@ func _step_cutscene() -> void:
 		_phase = 99
 		return
 	_check((vsp as VideoStreamPlayer).stream != null, "过场视频流已加载")
+	_check(int(cs.get("_phase")) == 0, "过场初始处于 PLAYING 阶段")
 	var btn: Node = cs.find_child("ContinueBtn", true, false)
-	if not _check(btn is BaseButton and not (btn as CanvasItem).visible, "继续按钮初始隐藏"):
+	if not _check(btn is BaseButton and (btn as CanvasItem).visible, "继续按钮一开始就在画面上（可见）"):
 		_phase = 99
 		return
-	print("[verify] 模拟视频播完 → 显示继续按钮 → 点击")
-	cs.call("_on_video_finished")
-	if not _check((btn as CanvasItem).visible, "视频播完后继续按钮显示"):
-		_phase = 99
-		return
+	print("[verify] 模拟第一次点击按钮：快进到最后一帧并暂停")
 	(btn as BaseButton).pressed.emit()
+	_phase = 20
+	_next = _frame + 10
+
+
+func _step_cutscene_paused() -> void:
+	var cs: Node = current_scene
+	if not _check(cs != null and cs.name == "MomoCutscene", "第一次点击后仍停留在 MomoCutscene（%s）" % _node_name(cs)):
+		_phase = 99
+		return
+	var vsp := cs.find_child("VideoPlayer", true, false) as VideoStreamPlayer
+	var btn := cs.find_child("ContinueBtn", true, false) as TextureButton
+	_check(int(cs.get("_phase")) == 1, "第一次点击后进入 PAUSED_AT_END 阶段")
+	_check(vsp.paused, "第一次点击后视频已暂停")
+	var total: float = vsp.get_stream_length()
+	var pos: float = vsp.stream_position
+	var expected: float = maxf(total - 1.0 / 30.0, 0.0)
+	_check(absf(pos - expected) < 0.25, "第一次点击后停在最后一帧（pos %.3f / 期望 %.3f / 总长 %.3f）" % [pos, expected, total])
+	if not _check(btn != null and btn.visible, "第一次点击后 ContinueBtn 仍可见"):
+		_phase = 99
+		return
+	print("[verify] 模拟第二次点击按钮：进入旅人手记")
+	btn.pressed.emit()
 	_phase = 3
 	_next = _frame + 20
 

@@ -3,13 +3,12 @@ extends Control
 ## Level select（森林原木 UI 版）
 ## 画面使用 res://momo_ui/choose.tscn（640×360，两关卡片：月影墓园 / 雾光菌林），
 ## 交互统一走该页面的 action_requested(action, level) 信号：
-##   back  → 返回主菜单
+##   back  → 返回旅人手记页（玩家手记页）
 ##   start → 进入所选关卡（level 从 1 开始）
 ## 旧版的 3 张卡片、锁提示弹窗、通关弹窗已由本页内置的卡片锁定态与结算页取代。
 
-const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
-## 主菜单预先打包好：后台加载关卡期间返回也能用 change_scene_to_packed 立即切换，不触发同步读盘
-const MENU_PACKED := preload("res://scenes/ui/main_menu.tscn")
+## 旅人手记页预先打包好：点返回时用 change_scene_to_packed 立即切换，不触发同步读盘
+const INTRO_PACKED := preload("res://scenes/ui/intro_menu.tscn")
 ## 正式整合：选关直接进入对应的关卡运行器（关卡+玩家+敌人+HUD 已组装好）。
 ## 旧的 res://main.tscn 只是空 Node2D，已不再作为关卡入口。
 const LEVEL_SCENES := {
@@ -167,7 +166,7 @@ func _on_action_requested(action: String, level: int) -> void:
 		"back":
 			_clear_pending()
 			_play_menu_music()
-			get_tree().change_scene_to_packed(MENU_PACKED)
+			get_tree().change_scene_to_packed(INTRO_PACKED)
 		"start":
 			# 已在载入中时忽略重复点击；只能进入已解锁且已点选的关卡
 			if _pending_level > 0 or level < 1 or level > unlocked:
