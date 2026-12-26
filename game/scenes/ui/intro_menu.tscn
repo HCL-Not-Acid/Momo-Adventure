@@ -3,9 +3,9 @@
 [ext_resource type="Script" uid="uid://dkigmasfbpc3y" path="res://scenes/ui/intro_menu.gd" id="1_intro"]
 [ext_resource type="Texture2D" uid="uid://cb46fwxg4lae1" path="res://assets/sprites/player/buff_card_front.png" id="2_vsb5i"]
 [ext_resource type="Texture2D" uid="uid://xpo7e3hf6eg4" path="res://momo_meadow/full/ui/blank.png" id="4_blank"]
-[ext_resource type="Texture2D" uid="uid://dwj0vvwba72g" path="res://assets/ui/hud_portrait_frame.png" id="portrait_frame"]
-[ext_resource type="Texture2D" uid="uid://c00u3u3nvw4li" path="res://assets/ui/hud_portrait_player_1.png" id="portrait_player"]
-[ext_resource type="Texture2D" uid="uid://iey5l484p7fe" path="res://assets/ui/hud_portrait_player_2.png" id="portrait_unknown"]
+[ext_resource type="Texture2D" uid="uid://d2lk2fvshv1ko" path="res://assets/ui/hud_portrait_frame.png" id="portrait_frame"]
+[ext_resource type="Texture2D" uid="uid://c56cpq4l01j6i" path="res://assets/ui/hud_portrait_player_1.png" id="portrait_player"]
+[ext_resource type="Texture2D" uid="uid://dwivukb4pvqac" path="res://assets/ui/hud_portrait_player_2.png" id="portrait_unknown"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_5qp73"]
 load_path = "res://.godot/imported/bg_main_menu.png-25b52414f2a2eab13f7c4ec6879cb78b.ctex"
@@ -103,9 +103,9 @@ vertical_alignment = 1
 [node name="P2KeysLabel" type="Label" parent="InfoPanel1/Background" unique_id=395811082]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 232.0
+offset_top = 234.0
 offset_right = 332.0
-offset_bottom = 454.0
+offset_bottom = 456.0
 theme_override_colors/font_color = Color(0.3, 0.19, 0.1, 1)
 theme_override_fonts/font = SubResource("SystemFont_intro")
 theme_override_font_sizes/font_size = 22
@@ -114,18 +114,16 @@ vertical_alignment = 1
 
 [node name="InfoPanel2" type="Control" parent="." unique_id=1242372687]
 anchors_preset = 0
-offset_left = 225.0
+offset_left = 208.0
 offset_top = 96.0
-offset_right = 577.0
+offset_right = 560.0
 offset_bottom = 574.0
 
 [node name="Background" type="TextureRect" parent="InfoPanel2" unique_id=1518470136]
 texture_filter = 1
 layout_mode = 0
-offset_left = -10.0
-offset_top = -2.0
-offset_right = 346.0
-offset_bottom = 484.0
+offset_right = 356.0
+offset_bottom = 486.0
 mouse_filter = 2
 texture = ExtResource("2_vsb5i")
 
@@ -171,7 +169,13 @@ offset_bottom = 454.0
 theme_override_colors/font_color = Color(0.3, 0.19, 0.1, 1)
 theme_override_fonts/font = SubResource("SystemFont_intro")
 theme_override_font_sizes/font_size = 22
-text = "A / D　移动\nSpace　跳跃 / 二段跳\nW / S　攀爬\nJ　挥刀\nK　疾冲\nE　拾取 / 互动\n1　旋风斩"
+text = "A / D　移动
+Space　跳跃 / 二段跳
+W / S　攀爬
+J　挥刀
+K　疾冲
+E　拾取 / 互动
+1　旋风斩"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -180,9 +184,8 @@ texture_filter = 1
 layout_mode = 0
 offset_left = 700.0
 offset_top = 576.0
-offset_right = 1048.0
+offset_right = 1052.0
 offset_bottom = 648.0
-scale = Vector2(1.2, 1.2)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("4_blank")
@@ -191,7 +194,7 @@ texture_hover = ExtResource("4_blank")
 
 [node name="ButtonLabel" type="Label" parent="ContinueBtn" unique_id=1584972796]
 layout_mode = 0
-offset_right = 348.0
+offset_right = 352.0
 offset_bottom = 72.0
 theme_override_colors/font_color = Color(0.96, 0.91, 0.76, 1)
 theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
@@ -205,11 +208,10 @@ vertical_alignment = 1
 [node name="BackBtn" type="TextureButton" parent="." unique_id=590826334]
 texture_filter = 1
 layout_mode = 0
-offset_left = 200.0
+offset_left = 208.0
 offset_top = 576.0
-offset_right = 548.0
+offset_right = 560.0
 offset_bottom = 648.0
-scale = Vector2(1.2, 1.2)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("4_blank")
@@ -218,7 +220,7 @@ texture_hover = ExtResource("4_blank")
 
 [node name="ButtonLabel" type="Label" parent="BackBtn" unique_id=375478365]
 layout_mode = 0
-offset_right = 348.0
+offset_right = 352.0
 offset_bottom = 72.0
 theme_override_colors/font_color = Color(0.96, 0.91, 0.76, 1)
 theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)

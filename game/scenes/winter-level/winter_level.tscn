@@ -150,7 +150,6 @@ position = Vector2(9104, 128)
 position = Vector2(9472, 176)
 
 [node name="Chests" type="Node2D" parent="." unique_id=811446843]
-visible = false
 
 [node name="W01" parent="Chests" unique_id=2027779490 instance=ExtResource("4_wntchst")]
 position = Vector2(832, 48)
