@@ -90,8 +90,16 @@ func _step_cutscene() -> void:
 		_phase = 99
 		return
 	_check((vsp as VideoStreamPlayer).stream != null, "过场视频流已加载")
-	print("[verify] 模拟跳过开场过场")
-	cs.call("_go_next")
+	var btn: Node = cs.find_child("ContinueBtn", true, false)
+	if not _check(btn is BaseButton and not (btn as CanvasItem).visible, "继续按钮初始隐藏"):
+		_phase = 99
+		return
+	print("[verify] 模拟视频播完 → 显示继续按钮 → 点击")
+	cs.call("_on_video_finished")
+	if not _check((btn as CanvasItem).visible, "视频播完后继续按钮显示"):
+		_phase = 99
+		return
+	(btn as BaseButton).pressed.emit()
 	_phase = 3
 	_next = _frame + 20
 
