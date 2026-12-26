@@ -6,7 +6,7 @@
 [ext_resource type="TileSet" uid="uid://lkywr8uhcmu1" path="res://scenes/forest_level/Floor.tres" id="4_ear4l"]
 [ext_resource type="TileSet" uid="uid://dwdqsbh1o3kxk" path="res://scenes/forest_level/JumpFloor.tres" id="5_t4t13"]
 [ext_resource type="PackedScene" uid="uid://v3ni6nkwg1qf" path="res://scenes/forest_level/chest_normal.tscn" id="5_xua56"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
+[ext_resource type="Texture2D" uid="uid://diimh7ajgcuif" path="res://assets/backgrounds/river-sheet.png" id="6_go3ga"]
 [ext_resource type="PackedScene" uid="uid://ba6hxw3rfv1ah" path="res://scenes/forest_level/river.tscn" id="8_2v4xf"]
 [ext_resource type="Script" uid="uid://dgjifosnngq6d" path="res://scenes/forest_level/enemy_spawner.gd" id="9_ypumc"]
 [ext_resource type="Texture2D" uid="uid://dbn7mhgeb1t57" path="res://assets/backgrounds/玩法板.png" id="10_ypumc"]
@@ -130,9 +130,9 @@ size = Vector2(36, 70)
 
 [sub_resource type="Curve2D" id="Curve2D_camtrack"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 208, 256, 0, 0, 0, 0, 960, 256, 0, 0, 0, 0, 1248, 256, 0, 0, 0, 0, 1792, 256, 0, 0, 0, 0, 2080, 256, 0, 0, 0, 0, 2848, 256, 0, 0, 0, 0, 2944, 224, 0, 0, 0, 0, 3328, 224, 0, 0, 0, 0, 4960, 224, 0, 0, 0, 0, 5440, 224, 0, 0, 0, 0, 5888, 224, 0, 0, 0, 0, 5984, 272, 0, 0, 0, 0, 6272, 272, 0, 0, 0, 0, 6368, 272, 0, 0, 0, 0, 6496, 320, 0, 0, 0, 0, 6656, 320, 0, 0, 0, 0, 6910.504, 320.19452, 0, 0, 0, 0, 7392, 320, 0, 0, 0, 0, 7680, 192, 0, 0, 0, 0, 8208, 192, 0, 0, 0, 0, 8624, 192, 0, 0, 0, 0, 8704, 144, 0, 0, 0, 0, 8832, 128, 0, 0, 0, 0, 8928, 64, 0, 0, 0, 0, 8960, 64, 0, 0, 0, 0, 9472, 64, 0, 0, 0, 0, 9984, 64)
+"points": PackedVector2Array(0, 0, 0, 0, 208, 256, 0, 0, 0, 0, 960, 256, 0, 0, 0, 0, 1248, 256, 0, 0, 0, 0, 1792, 256, 0, 0, 0, 0, 2080, 256, 0, 0, 0, 0, 2848, 256, 0, 0, 0, 0, 2944, 224, 0, 0, 0, 0, 3328, 224, 0, 0, 0, 0, 4960, 224, 0, 0, 0, 0, 5440, 224, 0, 0, 0, 0, 5888, 224, 0, 0, 0, 0, 5984, 272, 0, 0, 0, 0, 6272, 272, 0, 0, 0, 0, 6368, 272, 0, 0, 0, 0, 6496, 320, 0, 0, 0, 0, 6656, 320, 0, 0, 0, 0, 6910.504, 320.19452, 0, 0, 0, 0, 7392, 320, 0, 0, 0, 0, 7680, 192, 0, 0, 0, 0, 8208, 192, 0, 0, 0, 0, 8624, 192, 0, 0, 0, 0, 8720, 192, 0, 0, 0, 0, 8928, 192, 0, 0, 0, 0, 8928, 144, 0, 0, 0, 0, 9472, 144, 0, 0, 0, 0, 9984, 144)
 }
-point_count = 27
+point_count = 26
 
 [node name="NewForest" type="Node2D" unique_id=1087167295]
 script = ExtResource("1_2v4xf")
