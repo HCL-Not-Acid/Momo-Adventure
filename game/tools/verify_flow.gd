@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 无头流程自检：主菜单 → 旅人手记 → 选关 → 第一关 → 移动 → 死亡失败页。
+## 无头流程自检：主菜单 → 开场过场(momo.ogv) → 旅人手记 → 选关 → 第一关 → 移动 → 死亡失败页。
 ## 不需要窗口、不依赖截图，逐条打印 [verify] OK / FAIL，最后打印 RESULT 并用退出码表示结果。
 ##
 ## 用法（仓库根目录）：
@@ -49,14 +49,16 @@ func _process(_delta: float) -> bool:
 		1:
 			_step_menu()
 		2:
-			_step_intro()
+			_step_cutscene()
 		3:
-			_step_select()
+			_step_intro()
 		4:
-			_step_level()
+			_step_select()
 		5:
-			_step_move()
+			_step_level()
 		6:
+			_step_move()
+		7:
 			_step_death_poll()
 		_:
 			return _finish()
@@ -78,6 +80,22 @@ func _step_menu() -> void:
 	_next = _frame + 20
 
 
+func _step_cutscene() -> void:
+	var cs: Node = current_scene
+	if not _check(cs != null and cs.name == "MomoCutscene", "点开始后进入开场过场 MomoCutscene（%s）" % _node_name(cs)):
+		_phase = 99
+		return
+	var vsp: Node = cs.find_child("VideoPlayer", true, false)
+	if not _check(vsp is VideoStreamPlayer, "过场里有 VideoStreamPlayer 加载 momo.ogv"):
+		_phase = 99
+		return
+	_check((vsp as VideoStreamPlayer).stream != null, "过场视频流已加载")
+	print("[verify] 模拟跳过开场过场")
+	cs.call("_go_next")
+	_phase = 3
+	_next = _frame + 20
+
+
 func _step_intro() -> void:
 	var cs: Node = current_scene
 	if not _check(cs != null and cs.name == "IntroMenu", "点开始后进入 IntroMenu（%s）" % _node_name(cs)):
@@ -91,7 +109,7 @@ func _step_intro() -> void:
 		return
 	print("[verify] 模拟点击 继续·选择关卡")
 	(btn as BaseButton).pressed.emit()
-	_phase = 3
+	_phase = 4
 	_next = _frame + 20
 
 
@@ -112,7 +130,7 @@ func _step_select() -> void:
 	ui.call("pick", _level)
 	print("[verify] 选第 %d 关，模拟点击 开始" % _level)
 	ui.call("send", "start")
-	_phase = 4
+	_phase = 5
 	_next = _frame + 30
 
 
@@ -135,7 +153,7 @@ func _step_level() -> void:
 	print("[verify] 玩家位置 %s，按 D 跑 45 帧" % str(body.global_position))
 	_x0 = body.global_position.x
 	Input.action_press("move_right")
-	_phase = 5
+	_phase = 6
 	_next = _frame + 45
 
 
@@ -150,7 +168,7 @@ func _step_move() -> void:
 	_check(x1 > _x0 + 8.0, "按 D 能移动：x %.1f → %.1f" % [_x0, x1])
 	print("[verify] 模拟受伤致死")
 	p.call("take_damage", 999)
-	_phase = 6
+	_phase = 7
 	_death_deadline = _frame + 300
 
 
