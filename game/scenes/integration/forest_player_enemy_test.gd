@@ -535,6 +535,7 @@ func _show_victory_card() -> void:
 	_results_screen = RESULTS_SCREEN_SCENE.instantiate() as CanvasLayer
 	_results_screen.name = "VictoryResults"
 	_results_screen.set("level", 1)
+	_results_screen.set("next_level_growth", player.get_level_info())
 	add_child(_results_screen)
 	if _results_screen.has_method("mark_cleared"):
 		_results_screen.call("mark_cleared")

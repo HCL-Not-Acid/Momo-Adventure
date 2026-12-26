@@ -18,6 +18,7 @@ const FINAL_PAGE := preload("res://momo_ui/final.tscn")
 @export var level := 0
 
 var ui: Control
+var next_level_growth: Dictionary = {}
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _on_action_requested(action: String, _level: int) -> void:
 			var session := get_node_or_null("/root/GameSession")
 			if session != null:
 				session.call("set_level", 2)
+				session.set("next_level_growth", next_level_growth.duplicate())
 			get_tree().change_scene_to_file(LEVEL_SCENE)
 		"select":
 			_play_menu_music()

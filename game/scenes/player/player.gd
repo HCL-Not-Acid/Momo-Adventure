@@ -1197,6 +1197,15 @@ func _xp_required() -> int:
 
 
 ## HUD 绑定用：返回当前等级信息
+func restore_level_growth(growth: Dictionary) -> void:
+	if growth.is_empty():
+		return
+	var restored_level := clampi(int(growth.get("level", 1)), 1, MAX_LEVEL)
+	max_health += (restored_level - level) * MAX_HEALTH_PER_LEVEL
+	level = restored_level
+	xp = clampi(int(growth.get("xp", 0)), 0, maxi(0, _xp_required() - 1))
+
+
 func get_level_info() -> Dictionary:
 	return {"level": level, "xp": xp, "required": _xp_required(), "maxed": level >= MAX_LEVEL}
 

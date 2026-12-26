@@ -118,7 +118,13 @@ var _boss_trigger_x := BOSS_TRIGGER_X
 var _boss_born := Vector2(BOSS_X, 112.0)
 
 
+var _starting_growth: Dictionary = {}
+var _exit_sign: Area2D
+
+
 func _ready() -> void:
+	_starting_growth = GameSession.next_level_growth.duplicate()
+	GameSession.next_level_growth.clear()
 	# 正式整合：本场景由选关界面直接进入，启动即搭建关卡世界，不再自带封面/选关。
 	_start_test()
 
@@ -165,7 +171,11 @@ func _start_test() -> void:
 	player.level_changed.connect(_on_player_level_changed)
 	player.notice_requested.connect(_on_player_notice)
 	player.death_animation_finished.connect(_on_player_died)
+	player.restore_level_growth(_starting_growth)
 	add_child(player)
+	_exit_sign = winter.get_node("LevelExitSignpost") as Area2D
+	_exit_sign.hide()
+	_exit_sign.body_entered.connect(_on_exit_sign_entered)
 	game_hud.call("bind_player", player)
 	var pet_manager := player.get_node("PetManager")
 	pet_manager.connect("pet_spawned", _on_pet_spawned)
@@ -657,12 +667,17 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated = true
 	MusicManager.stop_boss_music(boss)
-	print("[Boss] 幽林古树灵被击败，第二关通关卡片即将出现")
-	var timer := get_tree().create_timer(1.0)
-	timer.timeout.connect(_show_victory_card)
+	_exit_sign.show()
+	if is_instance_valid(player) and _exit_sign.overlaps_body(player):
+		_on_exit_sign_entered(player)
 
 
-## 击败第二关 Boss 后弹出通关结算（final.tscn：返回选关 / 退出），并记录第二关已通关。
+func _on_exit_sign_entered(body: Node2D) -> void:
+	if body == player and not player.get("dead"):
+		_show_victory_card()
+
+
+## 击败第二关 Boss 并抵达终点牌后弹出通关结算（final.tscn：返回选关 / 退出），并记录第二关已通关。
 func _show_victory_card() -> void:
 	if not _boss_defeated:
 		return
