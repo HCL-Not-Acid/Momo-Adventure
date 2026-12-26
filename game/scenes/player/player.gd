@@ -1157,9 +1157,9 @@ func receive_pickup(item_id: String, amount: int, pickup_position: Vector2 = Vec
 		"coin":
 			coins += amount
 		"xp_shard":
-			_gain_player_exp(20 * amount)
+			_gain_player_exp(10 * amount)
 		"health_potion":
-			var restored := heal(30 * amount)
+			var restored := heal(15 * amount)
 			PickupFeedback.potion(self, restored)
 			if restored == 0:
 				return false

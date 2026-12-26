@@ -355,7 +355,7 @@ func receive_pickup(item_id: String, amount: int, _pickup_position: Vector2 = Ve
 			rainbow_effect_acquired.emit(&"pet_splash")
 		return true
 	if item_id == "health_potion":
-		var restored := heal(30 * amount)
+		var restored := heal(15 * amount)
 		PickupFeedback.potion(self, restored)
 		return restored > 0
 	if item_id == "xp_shard":
